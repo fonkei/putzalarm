@@ -205,7 +205,17 @@ private fun mixRewards(seed: Int, base: Int): List<Reward> {
 private val rewardCache = java.util.concurrent.ConcurrentHashMap<Long, List<Reward>>()
 
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
-val Child.rewards: List<Reward> get() = rewardsFor(rewardSeed, rewardBase)
+val Child.rewards: List<Reward>
+    get() {
+        val list = rewardsFor(rewardSeed, rewardBase)
+        if (!isChristmasYet()) return list
+        // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
+        return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }
+            .sortedBy { it.stars }
+    }
+
+private val ChristmasEve: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 24)
+private fun isChristmasYet(): Boolean = !java.time.LocalDate.now().isBefore(ChristmasEve)
 
 /** Sterne, ab denen ein Kostüm, ein Umhang oder ein Move für dieses Kind frei ist (0 = von Anfang an). */
 fun Child.costumeStars(c: Costume) = rewards.filterIsInstance<CostumeReward>().firstOrNull { it.costume == c }?.stars ?: 0
