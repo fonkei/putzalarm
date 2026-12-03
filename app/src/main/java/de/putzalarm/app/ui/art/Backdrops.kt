@@ -190,3 +190,58 @@ fun EffectPreview(e: Effect, modifier: Modifier) {
         drawEffect(e, 0.4f, seeds)
     }
 }
+
+/** Weihnachtszeit für Weihnachtssprüche: 1. Dezember bis 6. Januar. */
+fun isChristmasSeason(): Boolean {
+    val d = java.time.LocalDate.now()
+    return d.monthValue == 12 || (d.monthValue == 1 && d.dayOfMonth <= 6)
+}
+
+/** Ob es auf dem Startbildschirm schneien darf: im Winter (Dezember bis Februar) ab und zu, an Weihnachten immer. */
+fun snowToday(): Boolean {
+    val d = java.time.LocalDate.now()
+    if (d.monthValue == 12 && d.dayOfMonth in 24..26) return true
+    return d.monthValue in listOf(12, 1, 2) && Random.nextFloat() < 0.4f
+}
+
+/**
+ * Leise rieselnder Schnee über dem Startbildschirm. Sparsam fürs Tablet: 45 Flocken, 20 Bilder pro Sekunde,
+ * eigene Ebene, und die Zeit wird nur beim Zeichnen gelesen. Tippen geht durch die Flocken hindurch.
+ */
+@Composable
+fun SnowOverlay(modifier: Modifier = Modifier.fillMaxSize()) {
+    val time = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val start = System.nanoTime()
+        while (true) {
+            time.floatValue = ((System.nanoTime() - start) / 1e9).toFloat()
+            delay(50)
+        }
+    }
+    val flakes = remember { List(45) { floatArrayOf(Random.nextFloat(), Random.nextFloat(), Random.nextFloat(), Random.nextFloat()) } }
+    Canvas(modifier.graphicsLayer()) {
+        val t = time.floatValue
+        val w = size.width
+        val h = size.height
+        val u = w / 100f
+        // leichter Einstieg, damit der Schnee nicht schlagartig da ist
+        val fade = (t / 2f).coerceAtMost(1f)
+        flakes.forEachIndexed { i, (x0, y0, sz, sp) ->
+            val big = i % 6 == 0
+            val fall = (0.035f + sp * 0.05f) * (if (big) 0.8f else 1f)   // Bildschirmhöhen pro Sekunde
+            val y = ((y0 + t * fall) % 1f) * (h + 6 * u) - 3 * u
+            val x = x0 * w + sin(t * (0.6f + sp) + i) * 2.2f * u
+            val r = (0.35f + sz * 0.55f) * u * (if (big) 1.7f else 1f)
+            val a = (0.55f + sz * 0.4f) * fade
+            val p = Offset(x, y)
+            // dünner bläulicher Rand, damit die Flocken auch auf hellen Hintergründen zu sehen sind
+            drawCircle(Color(0xFF7FA6C9).copy(alpha = 0.35f * a), r * 1.25f, p)
+            drawCircle(Color.White.copy(alpha = a), r, p)
+            if (big) rotate(t * 20f + i * 30f, p) {
+                for (k in 0 until 3) rotate(k * 60f, p) {
+                    drawLine(Color.White.copy(alpha = a), Offset(p.x - r * 1.9f, p.y), Offset(p.x + r * 1.9f, p.y), r * 0.38f)
+                }
+            }
+        }
+    }
+}

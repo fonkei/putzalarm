@@ -254,7 +254,7 @@ class BrushGame(
             else -> 0f
         }
         val speed = (26f + Random.nextFloat() * 22f) * u * when { vz > 0f -> 0.6f; vz < 0f -> 0.35f; else -> 1f }
-        val scream = if (Random.nextFloat() < 0.35f) Screams.keys.random().takeIf { events.onScream(it) } else null
+        val scream = if (Random.nextFloat() < 0.35f) pickScream().takeIf { events.onScream(it) } else null
         // Etwa jedes dritte Monster ist ein alter Bekannter aus dem Album
         val pick = if (album.isNotEmpty() && Random.nextFloat() < 0.35f) album.random() else null
         germs += FlyingGerm(
@@ -306,7 +306,24 @@ class BrushGame(
     }
 
     companion object {
-        /** Was die Monster rufen: Sprechblasen-Text und, wie die Sprachausgabe es sprechen soll. */
+        /** Weihnachtsrufe der Monster: nur vom 1. Dezember bis 6. Januar (dann etwa jeder dritte Ruf). */
+        val XmasScreams = linkedMapOf(
+            "Nicht meine Plätzchen!" to "Nicht meine Plätzchen!",
+            "Ich wollte doch nur Lebkuchen!" to "Ich wollte doch nur Lebkuchen!",
+            "Der Weihnachtsmann hilft uns bestimmt!" to "Der Weihnachtsmann hilft uns bestimmt!",
+            "Mein Lebkuchenhaus!" to "Mein Lebkuchenhaus!",
+            "Ich bin doch nur ein Zuckerstern!" to "Ich bin doch nur ein Zuckerstern!",
+            "Mir ist kalt! Ich will zurück!" to "Mir ist kalt! Ich will zurück!",
+            "Ich schreib dem Christkind einen Brief!" to "Ich schreib dem Christkind einen Brief!",
+            "Ho ho ho, nix wie weg!" to "Ho ho ho, nix wie weg!",
+            "Mein Schokoladen-Nikolaus!" to "Mein Schokoladen-Nikolaus!",
+            "Ich fahr mit dem Schlitten weg!" to "Ich fahr mit dem Schlitten weg!",
+            "Schnell, ins Plätzchenglas!" to "Schnell, ins Plätzchenglas!",
+            "Rentiere, holt mich hier raus!" to "Rentiere, holt mich hier raus!",
+            "Im Schnee ist es auch nicht schön!" to "Im Schnee ist es auch nicht schön!",
+            "Ich wollte doch nur\nunterm Tannenbaum wohnen!" to "Ich wollte doch nur unterm Tannenbaum wohnen!",
+        )
+        /** Was die Monster rufen: Sprechblasen-Text und, wie die Sprachausgabe es sprechen soll (inklusive Weihnachtsrufe). */
         val Screams = linkedMapOf(
             "Hilfe!" to "Hilfe!",
             "Mamaaa!" to "Mamaa!",
@@ -382,7 +399,10 @@ class BrushGame(
             "Ich flieg in die Badewanne!" to "Ich flieg in die Badewanne!",
             "Bis morgen, du Bürste!" to "Bis morgen, du Bürste!",
             "Ich zieh in den Mülleimer!" to "Ich zieh in den Mülleimer!",
-        )
+        ).apply { putAll(XmasScreams) }
+        private val NormalScreams = Screams.keys.filter { it !in XmasScreams }
+        fun pickScream(): String =
+            if (de.putzalarm.app.ui.art.isChristmasSeason() && Random.nextFloat() < 0.35f) XmasScreams.keys.random() else NormalScreams.random()
         val ZoneLines = listOf("Los! Erst oben!", "Jetzt die andere Seite oben!", "Jetzt unten!", "Und jetzt die andere Seite unten!")
     }
 }

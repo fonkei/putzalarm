@@ -28,6 +28,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,6 +73,7 @@ fun HomeScreen(
     val isDarth = child.outfit.costume == de.putzalarm.app.ui.art.Costume.DARTH
     LaunchedEffect(child.id) { greet(Greetings.next(child, isDarth)) }
     BackHandler(onBack = onSwitch)
+    val snow = remember { de.putzalarm.app.ui.art.snowToday() }
     BackdropBox(child.backdropNow) {
         Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).fillMaxHeight(0.86f), onTap = { greet(Greetings.poke(child, isDarth)) })
         Row(Modifier.align(Alignment.TopStart).padding(3.5.u), verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +181,8 @@ fun HomeScreen(
                 }
             }
         }
+        // Im Winter schneit es ab und zu (über allem, Tippen geht hindurch)
+        if (snow) de.putzalarm.app.ui.art.SnowOverlay()
     }
 }
 
@@ -212,6 +216,16 @@ private object Greetings {
             val s = c.streak
             if (s >= 2) add("Wow, $n! Schon $s Tage hintereinander geputzt. Du bist ein echter Held!")
             if (c.stickers.isNotEmpty()) add("Hallo $n! Schon ${c.stickers.size} Monster im Album. Wer kommt heute dazu?")
+            if (de.putzalarm.app.ui.art.isChristmasSeason()) {
+                add("Ho ho ho, $n! Der Weihnachtsmann hat mir verraten: Er liebt blitzsaubere Zähne!")
+                add("Hallo $n! Draußen ist Winter, und drinnen jagen wir Monster!")
+                add("Psst, $n! Die Zuckermonster haben sich in den Plätzchen versteckt. Wir finden sie!")
+                add("Hey $n! Nach den Weihnachtsplätzchen kommt Super Bürsti. Bereit?")
+                add("Jingle Bells, Jingle Bells, Zähne putzen schnell! Los geht's, $n!")
+                add("Weißt du, was Rentiere vor dem Schlafen machen, $n? Genau, Zähne putzen!")
+                add("Hallo $n! Auf meinem Wunschzettel steht nur eins: saubere Zähne für $n!")
+                add("Schneeweiße Zähne zu Weihnachten? Das schaffen wir, $n!")
+            }
         }
     }
 
@@ -233,7 +247,14 @@ private object Greetings {
             "$n, du bist ein super Putz-Held!",
             "Jeden Morgen und jeden Abend putzen. Das ist unser Geheimplan!",
             "Bereit, $n? Ich bin so was von bereit!",
-        )
+        ) + (if (de.putzalarm.app.ui.art.isChristmasSeason()) listOf(
+            "Ho ho ho! Hihi, das kitzelt!",
+            "Ich bin so sauber wie frischer Schnee!",
+            "Hast du schon Plätzchen genascht? Dann putzen wir gleich doppelt gut!",
+            "Zu Weihnachten wünsche ich mir nur eins: monsterfreie Zähne!",
+            "Kling, Glöckchen, klingelingeling! Die Monster müssen raus!",
+            "Ein Schneemann hat keine Zähne. Zum Glück hast du welche, $n!",
+        ) else emptyList())
     }
 
     /** Witze, sobald sie freigeschaltet sind. */
