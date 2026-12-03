@@ -18,8 +18,6 @@ import kotlin.math.sin
 /** Vom 20. bis 24. Dezember fliegt beim Putzen der Weihnachtsschlitten vorbei. */
 fun isSleighTime(): Boolean {
     val d = java.time.LocalDate.now()
-    // Zum Ausprobieren auch am 3. und 4. Dezember 2026 (danach von selbst wieder aus)
-    if (d.year == 2026 && d.monthValue == 12 && d.dayOfMonth in 3..4) return true
     return d.monthValue == 12 && d.dayOfMonth in 20..24
 }
 
