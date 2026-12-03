@@ -103,16 +103,18 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 StarChip(child.stars)
                 NextRewardChip(child)
             }
-            // Anzüge in Reihen zu sechst, damit Bürsti in den Kacheln groß genug bleibt
-            for (row in Costume.entries.chunked(6)) Shelf {
-                row.forEach { c ->
+            // Alle Anzüge in einer Reihe zum Wischen, nach Sternen geordnet (freie zuerst); etwa sechs passen, der nächste schaut an.
+            LazyRow(
+                Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.45.u).padding(1.2.u),
+                horizontalArrangement = Arrangement.spacedBy(1.2.u),
+            ) {
+                items(Costume.entries.sortedBy { child.costumeStars(it) }) { c ->
                     val need = child.costumeStars(c)
                     Tile(
-                        Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.costume == c,
+                        Modifier.fillParentMaxWidth(0.155f).aspectRatio(0.8f), need, child.stars, selected = outfit.costume == c,
                         onClick = { if (child.stars >= need) onPick(child.copy(costume = c.key)) else locked(need) },
                     ) { Mascot(Modifier.fillMaxSize(), pose = HeroPose.FLEX, outfit = outfit.copy(costume = c), still = true) }
                 }
-                repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
             Shelf {
                 CapeColors.forEachIndexed { i, col ->
