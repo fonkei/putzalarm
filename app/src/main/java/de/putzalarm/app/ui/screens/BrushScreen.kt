@@ -135,6 +135,11 @@ fun BrushScreen(
             }
         }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant)
     }
+    // 20. bis 24. Dezember: Der Weihnachtsschlitten fliegt mehrmals vorbei, der Weihnachtsmann ruft „Ho, ho, ho!“
+    val sleigh = remember {
+        if (!isSleighTime()) null
+        else SleighFlights(child.brushSeconds) { first -> voice.say(if (first) "Ho, ho, ho! Frohe Weihnachten!" else "Ho, ho, ho!", 0.7f) }
+    }
     var paused by remember { mutableStateOf(false) }
     // Lustige Putzmusik, leise unter Ansagen und Monster-Rufen; läuft nur, solange geputzt wird
     val context = LocalContext.current
@@ -187,6 +192,7 @@ fun BrushScreen(
                 track.mouth = if (m == Offset.Zero) target else m + (target - m) * 0.35f
                 val intensity = if (!cameraOk) 0.5f else if (face) r.strength else 0f
                 game.step(dt, active, intensity, track.mouth, unitPx, w, h)
+                if (game.phase == Phase.RUN) sleigh?.step(game.elapsed)
             }
         }
     }
@@ -210,6 +216,7 @@ fun BrushScreen(
             }
         }
         GameLayer(game, track, cameraOk, if (showMeter) sensitivity else null, Modifier.fillMaxSize().onSizeChanged { viewSize = Size(it.width.toFloat(), it.height.toFloat()) })
+        sleigh?.let { SleighLayer(it) }
         Hud(game, Modifier.fillMaxSize(), cameraOk, onPause = { paused = true })
         if (game.phase == Phase.COUNTDOWN) CountdownOverlay(game.countdown)
         if (game.phase == Phase.DONE) DoneOverlay()

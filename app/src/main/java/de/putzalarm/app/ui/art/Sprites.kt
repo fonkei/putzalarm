@@ -116,6 +116,9 @@ object Sprites {
     /** Riesen-Boss [id] mit hochgerissenen (0) oder gesenkten (1) Ärmchen. */
     fun giant(id: Int, frame: Int): ImageBitmap = get("giant_${id}_f${frame and 1}")
 
+    /** Weihnachtsschlitten (vier Bilder, aus tools/render_sleigh.js). */
+    fun sleigh(frame: Int): ImageBitmap = get("sleigh_f${frame and 3}")
+
     /** Lädt alle Bilder eines Kostüms (und der getragenen Ausrüstung) vor und gibt die Bilder anderer Kostüme frei (bis auf ihr Vorschaubild). */
     fun preload(costume: Costume, gear: List<Gear> = emptyList()) {
         synchronized(cache) {
