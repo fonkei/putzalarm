@@ -28,7 +28,9 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
 }
 
 /** Kostüme von Super Bürsti (Körperbilder je Kostüm, der Umhang wird extra eingefärbt). */
-enum class Costume(val key: String) { GOLD("gold"), CHROM("chrom"), NEON("neon"), DARTH("darth"), FEUER("feuer"), EIS("eis") }
+enum class Costume(val key: String) { GOLD("gold"), CHROM("chrom"), NEON("neon"), DARTH("darth"), FEUER("feuer"), EIS("eis"),
+    // Neu im Dezember 2026 (nur hinten anhängen, gespeichert wird [key])
+    FUSSBALL("fussball"), BALLERINA("ballerina"), SPINNE("spinne"), WEIHNACHT("weihnacht"), EINHORN("einhorn") }
 
 /** Wo ein Ausrüstungsteil sitzt: auf dem Kopf oder vor den Augen. */
 enum class GearSlot { HAT, GLASSES }

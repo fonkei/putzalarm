@@ -210,6 +210,12 @@ data class Child(
     val glasses: String = "",
     /** Eigene Reihenfolge der Schätze in den Schatzkisten (Gear-Keys), damit jedes Kind etwas anderes findet. */
     val chestOrder: List<String> = emptyList(),
+    /**
+     * Eigene Reihenfolge der Sterne-Gewinne (Anzüge, Umhänge, Moves ...): Zufallszahl zum Mischen (0 = noch keine)
+     * und bis zu welcher Sternzahl alles wie früher bleibt (was das Kind damals schon hatte).
+     */
+    val rewardSeed: Int = 0,
+    val rewardBase: Int = 0,
 ) {
     /** Geöffnete Schatzkisten und das Feld auf der aktuellen Karte (0 bis MapLen - 1). */
     val chests: Int get() = mapSteps / MapLen
@@ -339,7 +345,9 @@ class ProfileStore(context: Context) {
     fun get(id: String): Child? = children.firstOrNull { it.id == id }
 
     fun upsert(child0: Child) {
-        val child = if (child0.chestOrder.isEmpty()) chestOrderFor(child0, children.filter { it.id != child0.id }) else child0
+        val others = children.filter { it.id != child0.id }
+        val child = (if (child0.chestOrder.isEmpty()) chestOrderFor(child0, others) else child0)
+            .let { if (it.rewardSeed == 0) rewardOrderFor(it, others) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -418,7 +426,26 @@ class ProfileStore(context: Context) {
                 done += chestOrderFor(c, done + list.filter { hasValidOrder(it) })
             }
         }
-        return done
+        // Dann die Reihenfolge der Sterne-Gewinne
+        val all = done.toMutableList()
+        for (i in all.indices) if (all[i].rewardSeed == 0) {
+            chestOrdersAdded = true
+            all[i] = rewardOrderFor(all[i], all.filterIndexed { k, o -> k != i && o.rewardSeed != 0 })
+        }
+        return all
+    }
+
+    /**
+     * Mischt die Sterne-Gewinne für [c]: Was es bis jetzt hat, bleibt. Von vielen Zufallszahlen nehmen wir die, bei der
+     * an den kommenden Stellen möglichst selten dasselbe liegt wie bei den [others] (z. B. ein anderer Anzug als nächster).
+     */
+    private fun rewardOrderFor(c: Child, others: List<Child>): Child {
+        val base = c.stars
+        val theirs = others.map { o -> o.rewards.associateBy { it.stars } }
+        val seed = (1..200).map { kotlin.random.Random.nextInt(1, Int.MAX_VALUE) }.minBy { s ->
+            rewardsFor(s, base, remember = false).filter { it.stars > base }.sumOf { r -> theirs.count { it[r.stars] == r } }
+        }
+        return c.copy(rewardSeed = seed, rewardBase = base)
     }
 
     private fun hasValidOrder(c: Child) = c.chestOrder.sorted() == ChestGear.map { it.key }.sorted()
@@ -474,6 +501,8 @@ class ProfileStore(context: Context) {
                     hat = o.optString("hat"),
                     glasses = o.optString("glasses"),
                     chestOrder = o.optJSONArray("chestOrder").strings(),
+                    rewardSeed = o.optInt("rewardSeed"),
+                    rewardBase = o.optInt("rewardBase"),
                 )
             }
         }
@@ -502,7 +531,8 @@ class ProfileStore(context: Context) {
                     .put("chases", JSONObject().apply { c.chases.forEach { (k, v) -> put(k.toString(), v) } })
                     .put("eggTimer", c.eggTimer).put("mapSteps", c.mapSteps)
                     .put("giantTimer", c.giantTimer).put("giantWins", JSONArray(c.giantWins))
-                    .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder)),
+                    .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder))
+                    .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase),
             )
         }
         synchronized(this) {

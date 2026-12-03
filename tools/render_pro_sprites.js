@@ -10,7 +10,10 @@ const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
 const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4 };
-const COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis'];
+const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn'];
+// Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
+const ONLY = process.env.NUR ? process.env.NUR.split(',') : null;
+const COSTUMES = ONLY || ALL_COSTUMES;
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
@@ -22,7 +25,7 @@ const COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis'];
   await page.goto('file://' + path.join(root, 'design/super-buersti-pro.html') + '?test');
   await page.waitForFunction(() => window.PUTZ && window.PUTZ.R);
 
-  const shots = await page.evaluate(({ POSES, COSTUMES }) => {
+  const shots = await page.evaluate(({ POSES, COSTUMES, ONLY }) => {
     const P = window.PUTZ, R = P.R, T = THREE, res = {};
     const { renderer, scene } = P;
     const W = 450, H = 600, MW = 84, MH = 64;
@@ -108,6 +111,7 @@ const COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis'];
           R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy - MH / 2, MW, MH);
           R.setMouth(...MOUTH.rest);
         }
+        if (ONLY) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
         P.costume('gold');
         R.mini.visible = !!clip.brush;
         layer('cape');
@@ -123,11 +127,20 @@ const COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis'];
     }
     res.__layout = JSON.stringify({ w: W, h: H, mw: MW, mh: MH, mouth: mouths, at });
     return res;
-  }, { POSES, COSTUMES });
+  }, { POSES, COSTUMES, ONLY });
 
-  fs.writeFileSync(path.join(root, 'app/src/main/res/raw/hero_layout.json'), shots.__layout);
+  const layoutFile = path.join(root, 'app/src/main/res/raw/hero_layout.json');
+  let layout = JSON.parse(shots.__layout);
   delete shots.__layout;
-  for (const f of fs.readdirSync(out)) if (/^(hero|cape|acc)_/.test(f)) fs.unlinkSync(path.join(out, f));
+  if (ONLY) {
+    // in die bestehende Lage-Datei einfügen und nur die Bilder dieser Kostüme ersetzen
+    const old = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
+    Object.assign(old.at, layout.at);
+    layout = old;
+    const mine = new RegExp('^hero_(' + ONLY.join('|') + ')_');
+    for (const f of fs.readdirSync(out)) if (mine.test(f)) fs.unlinkSync(path.join(out, f));
+  } else for (const f of fs.readdirSync(out)) if (/^(hero|cape|acc)_/.test(f)) fs.unlinkSync(path.join(out, f));
+  fs.writeFileSync(layoutFile, JSON.stringify(layout));
   for (const [name, url] of Object.entries(shots)) fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
   console.log(Object.keys(shots).length, 'Bilder in', out);
   await browser.close();

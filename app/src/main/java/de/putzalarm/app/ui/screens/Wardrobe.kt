@@ -59,6 +59,7 @@ import de.putzalarm.app.data.capeStars
 import de.putzalarm.app.data.costumeStars
 import de.putzalarm.app.data.moveStars
 import de.putzalarm.app.data.nextReward
+import de.putzalarm.app.data.rewards
 import de.putzalarm.app.data.outfit
 import de.putzalarm.app.ui.art.Costume
 import de.putzalarm.app.ui.art.Gear
@@ -100,20 +101,22 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.u)) {
                 StarChip(child.stars)
-                NextRewardChip(child.stars)
+                NextRewardChip(child)
             }
-            Shelf {
-                Costume.entries.forEach { c ->
-                    val need = costumeStars(c)
+            // Anzüge in Reihen zu sechst, damit Bürsti in den Kacheln groß genug bleibt
+            for (row in Costume.entries.chunked(6)) Shelf {
+                row.forEach { c ->
+                    val need = child.costumeStars(c)
                     Tile(
                         Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.costume == c,
                         onClick = { if (child.stars >= need) onPick(child.copy(costume = c.key)) else locked(need) },
                     ) { Mascot(Modifier.fillMaxSize(), pose = HeroPose.FLEX, outfit = outfit.copy(costume = c), still = true) }
                 }
+                repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
             Shelf {
                 CapeColors.forEachIndexed { i, col ->
-                    val need = capeStars(i)
+                    val need = child.capeStars(i)
                     Tile(
                         Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.cape == col,
                         onClick = { if (child.stars >= need) onPick(child.copy(cape = i)) else locked(need) },
@@ -133,17 +136,17 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                             onClick = { onPick(if (slot == GearSlot.HAT) child.copy(hat = "") else child.copy(glasses = "")) },
                         ) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { IconArt(Icon.CLOSE, Modifier.fillMaxWidth(0.4f)) } }
                     }
-                    items(Gear.entries.filter { it.slot == slot }.sortedBy { if (it in ChestGear) 10_000 + child.chestGear.indexOf(it) else gearStars(it) }) { g ->
+                    items(Gear.entries.filter { it.slot == slot }.sortedBy { if (it in ChestGear) 10_000 + child.chestGear.indexOf(it) else child.gearStars(it) }) { g ->
                         val chestIdx = child.chestGear.indexOf(g)
                         val have = child.hasGear(g)
                         Tile(
-                            Modifier.fillMaxHeight().aspectRatio(0.75f), if (chestIdx >= 0) -1 else gearStars(g), child.stars, selected = worn == g.key && have,
+                            Modifier.fillMaxHeight().aspectRatio(0.75f), if (chestIdx >= 0) -1 else child.gearStars(g), child.stars, selected = worn == g.key && have,
                             open = have,
                             onClick = {
                                 when {
                                     have -> onPick(child.wearing(g))
                                     chestIdx >= 0 -> say("Das ist in einer Schatzkiste versteckt. Putz fleißig, dann findest du sie auf der Schatzkarte!")
-                                    else -> locked(gearStars(g))
+                                    else -> locked(child.gearStars(g))
                                 }
                             },
                         ) { GearPreview(g, Modifier.fillMaxSize()) }
@@ -152,7 +155,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
             }
             Shelf {
                 Backdrop.entries.forEach { b ->
-                    val need = backdropStars(b)
+                    val need = child.backdropStars(b)
                     Tile(
                         Modifier.weight(1f).aspectRatio(1.2f), need, child.stars, selected = child.backdropNow == b,
                         onClick = { if (child.stars >= need) onPick(child.copy(backdrop = b.ordinal)) else locked(need) },
@@ -161,7 +164,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
             }
             Shelf {
                 Effect.entries.forEach { e ->
-                    val need = effectStars(e)
+                    val need = child.effectStars(e)
                     Tile(
                         Modifier.weight(1f).aspectRatio(1.2f), need, child.stars, selected = child.effectNow == e,
                         onClick = { if (child.stars >= need) onPick(child.copy(effect = e.ordinal)) else locked(need) },
@@ -176,7 +179,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
                 items(HeroPose.entries.toList()) { p ->
-                    val need = moveStars(p)
+                    val need = child.moveStars(p)
                     Tile(
                         Modifier.fillMaxHeight().aspectRatio(0.75f), need, child.stars, selected = preview == p,
                         onClick = { if (child.stars >= need) preview = p else locked(need) },
@@ -262,9 +265,10 @@ fun StarChip(stars: Int, size: Dp = 4.u, text: Double = 3.2) {
 
 /** Was als Nächstes frei wird: kleines Bild und ein Balken, der sich mit Sternen füllt. */
 @Composable
-fun NextRewardChip(stars: Int, modifier: Modifier = Modifier) {
-    val next = nextReward(stars) ?: return
-    val prev = de.putzalarm.app.data.Rewards.lastOrNull { it.stars <= stars }?.stars ?: 0
+fun NextRewardChip(child: Child, modifier: Modifier = Modifier) {
+    val stars = child.stars
+    val next = child.nextReward() ?: return
+    val prev = child.rewards.lastOrNull { it.stars <= stars }?.stars ?: 0
     val k = ((stars - prev).toFloat() / (next.stars - prev)).coerceIn(0f, 1f)
     Row(
         modifier.comic(Color.White, 3.u, 0.45.u, 0.6.u).padding(horizontal = 1.2.u, vertical = 0.5.u),
