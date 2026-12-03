@@ -69,6 +69,8 @@ data class SessionResult(
     /** Riesen-Boss dieser Runde (Id) und ob er besiegt wurde. */
     val giant: Int? = null,
     val giantBeaten: Boolean = false,
+    /** Vor dem Putzen den Mund ausgespült (gibt einen Extra-Stern). */
+    val rinsed: Boolean = false,
 ) {
     val stars get() = zoneStars.sum()
 }

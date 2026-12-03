@@ -97,6 +97,8 @@ fun BrushScreen(
     voice: Voice,
     sfx: Sfx,
     giant: de.putzalarm.app.data.Giant? = null,
+    /** Vorher Mund ausgespült: kommt als Extra-Stern ins Ergebnis. */
+    rinsed: Boolean = false,
     onFinished: (SessionResult) -> Unit,
     onQuit: () -> Unit,
 ) {
@@ -203,7 +205,7 @@ fun BrushScreen(
             var waited = 0
             while (voice.speaking && waited < 8000) { delay(100); waited += 100 }
             delay(300)
-            finished(game.result)
+            finished(game.result.copy(rinsed = rinsed))
         }
     }
 

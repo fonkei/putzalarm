@@ -63,10 +63,16 @@ fun ProfilePickerScreen(
     onMusic: (Boolean) -> Unit = {},
     newVoices: Boolean = true,
     onNewVoices: (Boolean) -> Unit = {},
+    rinse: Boolean = true,
+    onRinse: (Boolean) -> Unit = {},
 ) {
     DottedBackground {
         Row(Modifier.align(Alignment.TopEnd).padding(3.5.u), horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
             if (editMode) {
+                // Mundspülen vor und Ausspucken nach dem Putzen; aus = Ablauf wie früher
+                ComicButton({ onRinse(!rinse) }, bg = if (rinse) M.Ink else Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
+                    BasicText(if (rinse) "Mundspülen an" else "Mundspülen aus", style = lilita(2.4, if (rinse) M.Yellow else M.Ink))
+                }
                 ComicButton(onDoneEditing, bg = M.Ink, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
                     BasicText("Fertig", style = lilita(2.4, M.Yellow))
                 }
