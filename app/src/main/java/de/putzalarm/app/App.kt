@@ -27,6 +27,8 @@ import de.putzalarm.app.ui.screens.HomeScreen
 import de.putzalarm.app.ui.screens.ParentGateScreen
 import de.putzalarm.app.ui.screens.ProfilePickerScreen
 import de.putzalarm.app.ui.screens.ResultScreen
+import de.putzalarm.app.ui.screens.RinseScreen
+import de.putzalarm.app.ui.screens.SpitScreen
 import de.putzalarm.app.ui.screens.SessionResult
 import de.putzalarm.app.ui.screens.WardrobeScreen
 import de.putzalarm.app.data.outfit
@@ -56,7 +58,11 @@ sealed interface Screen {
     data class Edit(val childId: String?) : Screen
     data class Home(val childId: String) : Screen
     /** [giant]: Riesen-Boss, der in dieser Runde auftaucht (Id), oder null. */
-    data class Brush(val childId: String, val camera: Boolean, val giant: Int? = null) : Screen
+    data class Brush(val childId: String, val camera: Boolean, val giant: Int? = null, val rinsed: Boolean = false) : Screen
+    /** Vor dem Putzen Mund ausspülen (Elternbereich), danach geht es mit [Brush] weiter. */
+    data class Rinse(val childId: String, val camera: Boolean, val giant: Int? = null) : Screen
+    /** Nach dem Putzen ausspucken, danach das Ergebnis. */
+    data class Spit(val childId: String, val result: SessionResult, val outcome: SessionOutcome) : Screen
     data class Result(val childId: String, val result: SessionResult, val outcome: SessionOutcome) : Screen
     data class TreasureMap(val childId: String) : Screen
     data class Album(val childId: String, val highlight: Int? = null, val back: Screen? = null) : Screen
@@ -68,6 +74,8 @@ private val Screen.childId: String?
     get() = when (this) {
         is Screen.Home -> childId
         is Screen.Brush -> childId
+        is Screen.Rinse -> childId
+        is Screen.Spit -> childId
         is Screen.Result -> childId
         is Screen.Album -> childId
         is Screen.Wardrobe -> childId
@@ -87,14 +95,18 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
     // Ob ein Riesen-Boss kommt, wird beim Start gewürfelt
     fun giantFor(childId: String) = store.get(childId)?.rollGiant()?.id
 
+    // Mit Mundspülen (Elternbereich) kommt vor dem Putzen erst das Ausspülen
+    fun brushFor(childId: String, camera: Boolean): Screen =
+        if (store.rinse) Screen.Rinse(childId, camera, giantFor(childId)) else Screen.Brush(childId, camera, giantFor(childId))
+
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        pendingBrush?.let { screen = Screen.Brush(it, granted, giantFor(it)) }
+        pendingBrush?.let { screen = brushFor(it, granted) }
         pendingBrush = null
     }
 
     fun startBrushing(childId: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            screen = Screen.Brush(childId, true, giantFor(childId))
+            screen = brushFor(childId, true)
         } else {
             pendingBrush = childId
             cameraPermission.launch(Manifest.permission.CAMERA)
@@ -127,6 +139,8 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                 onMusic = store::updateMusic,
                 newVoices = store.newVoices,
                 onNewVoices = store::updateNewVoices,
+                rinse = store.rinse,
+                onRinse = store::updateRinse,
             )
             is Screen.Gate -> ParentGateScreen(onPass = { screen = s.then }, onCancel = { screen = Screen.Picker() })
             is Screen.Edit -> EditChildScreen(
@@ -159,8 +173,11 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                     voice = voice,
                     sfx = sfx,
                     giant = s.giant?.let { Giants.getOrNull(it) },
+                    rinsed = s.rinsed,
                     onFinished = { r ->
-                        val outcome = store.recordSession(c.id, r.monsters, r.stars, r.chased, r.giant, r.giantBeaten) ?: SessionOutcome()
+                        val outcome = store.recordSession(
+                            c.id, r.monsters, r.stars, r.chased, r.giant, r.giantBeaten, bonusStars = if (r.rinsed) 1 else 0,
+                        ) ?: SessionOutcome()
                         // Ein neues Kostüm, ein neuer Umhang oder ein neuer Hut wird gleich angezogen
                         store.get(c.id)?.let { now ->
                             var dressed = now
@@ -175,11 +192,19 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                             outcome.chest?.let { now.chestGear.getOrNull(it) }?.let { dressed = dressed.wearing(it) }
                             if (dressed != now) store.upsert(dressed)
                         }
-                        screen = Screen.Result(c.id, r, outcome)
+                        // Wer vorher ausgespült hat, spuckt nachher noch aus (nicht nachspülen, wegen dem Fluorid)
+                        screen = if (r.rinsed) Screen.Spit(c.id, r, outcome) else Screen.Result(c.id, r, outcome)
                     },
                     onQuit = { screen = Screen.Home(c.id) },
                 )
             } ?: LaunchedEffect(Unit) { screen = Screen.Picker() }
+            is Screen.Rinse -> RinseScreen(
+                voice = voice,
+                sfx = sfx,
+                onDone = { screen = Screen.Brush(s.childId, s.camera, s.giant, rinsed = true) },
+                onQuit = { screen = Screen.Home(s.childId) },
+            )
+            is Screen.Spit -> SpitScreen(voice = voice, sfx = sfx, onDone = { screen = Screen.Result(s.childId, s.result, s.outcome) })
             is Screen.Result -> store.get(s.childId)?.let { c ->
                 ResultScreen(
                     child = c,

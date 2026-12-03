@@ -307,6 +307,15 @@ class ProfileStore(context: Context) {
     var newVoices by mutableStateOf(prefs.getBoolean("neue_stimmen", true))
         private set
 
+    /** Mundspülen vor dem Putzen und Ausspucken danach (mit Extra-Stern). Aus = Ablauf wie früher. */
+    var rinse by mutableStateOf(prefs.getBoolean("mundspuelen", true))
+        private set
+
+    fun updateRinse(on: Boolean) {
+        rinse = on
+        prefs.edit().putBoolean("mundspuelen", on).apply()
+    }
+
     fun updateNewVoices(on: Boolean) {
         newVoices = on
         prefs.edit().putBoolean("neue_stimmen", on).apply()
@@ -368,6 +377,8 @@ class ProfileStore(context: Context) {
     fun recordSession(
         id: String, monstersChased: Int, zoneStars: Int,
         chased: Map<Int, Int> = emptyMap(), giant: Int? = null, giantBeaten: Boolean = false,
+        /** Extra-Sterne, z. B. 1 fürs Mundausspülen vor dem Putzen. */
+        bonusStars: Int = 0,
     ): SessionOutcome? {
         val c = get(id) ?: return null
         // Nach sehr gründlichem Putzen gibt es ein seltenes Monster, sonst ein normales (Schlüpflinge nur aus dem Ei)
@@ -392,7 +403,7 @@ class ProfileStore(context: Context) {
         val chest = if (steps % MapLen == 0) steps / MapLen - 1 else null
         val chestStars = if (chest != null && chest >= c.chestGear.size) ChestStars else 0
         val giantStars = if (giant != null && giantBeaten) GiantStars else 0
-        val total = zoneStars + giantStars + eggStars + chestStars
+        val total = zoneStars + giantStars + eggStars + chestStars + bonusStars
         upsert(
             c.copy(
                 monsters = c.monsters + monstersChased,
