@@ -126,6 +126,12 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(750, Costume.EIS, "der glitzernde Eis-Anzug"),
     CapeReward(820, 9),
     CapeReward(900, 10),
+    // Neu im Dezember 2026: fünf neue Anzüge (noch vor dem ersten Mischen dazugekommen, darum mit gemischt)
+    CostumeReward(130, Costume.FUSSBALL, "der Fußball-Anzug"),
+    CostumeReward(320, Costume.SPINNE, "der Spinnen-Held-Anzug"),
+    CostumeReward(500, Costume.BALLERINA, "das Ballerina-Kostüm"),
+    CostumeReward(720, Costume.EINHORN, "das Einhorn-Kostüm"),
+    CostumeReward(960, Costume.WEIHNACHT, "das Weihnachtsmann-Kostüm"),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
 )
@@ -134,7 +140,7 @@ private val RewardDecl: List<Reward> = listOf(
 val Rewards: List<Reward> = RewardDecl.sortedBy { it.stars }
 
 /** So viele der ersten Gewinne in [RewardDecl] werden je Kind gemischt. Nie ändern (sonst mischt es bei den Kindern anders). */
-private const val MixedCount = 42
+private const val MixedCount = 47
 private val Mixable: Set<Reward> = RewardDecl.take(MixedCount).toSet()
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */

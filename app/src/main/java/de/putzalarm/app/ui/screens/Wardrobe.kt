@@ -103,14 +103,16 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 StarChip(child.stars)
                 NextRewardChip(child)
             }
-            Shelf {
-                Costume.entries.forEach { c ->
+            // Anzüge in Reihen zu sechst, damit Bürsti in den Kacheln groß genug bleibt
+            for (row in Costume.entries.chunked(6)) Shelf {
+                row.forEach { c ->
                     val need = child.costumeStars(c)
                     Tile(
                         Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.costume == c,
                         onClick = { if (child.stars >= need) onPick(child.copy(costume = c.key)) else locked(need) },
                     ) { Mascot(Modifier.fillMaxSize(), pose = HeroPose.FLEX, outfit = outfit.copy(costume = c), still = true) }
                 }
+                repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
             Shelf {
                 CapeColors.forEachIndexed { i, col ->

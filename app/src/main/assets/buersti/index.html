@@ -74,6 +74,8 @@ const mat={
   cheek:new THREE.MeshStandardMaterial({color:0xff6b9a,transparent:true,opacity:.55,roughness:.6}),
   glow:new THREE.MeshBasicMaterial({color:0x58f0ff}),
 };
+// Eigene Stoffe für die Körperteile (für Kostüme mit Muster, siehe KSKIN)
+const suitMats={torso:mat.suit.clone(),arm:mat.suit.clone(),leg:mat.suit.clone(),chest:mat.suit.clone(),elbow:mat.suit.clone(),knee:mat.suit.clone()};
 const shadowAll=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});
 function roundedRect(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;
   s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
@@ -137,7 +139,7 @@ function chainW(list,y,w=.1){for(let i=0;i<list.length-1;i++){const [b,top]=list
 
 // Rumpf: Heldenkörper aus einem Stück (V-Form, schmale Taille, Hals)
 const torsoPts=[[0,1.08],[.15,1.1],[.215,1.22],[.21,1.4],[.19,1.6],[.215,1.82],[.29,2.02],[.35,2.18],[.36,2.3],[.31,2.42],[.2,2.53],[.12,2.63],[.105,2.8],[.1,2.95]];
-skin(latheGeo(torsoPts,1.45,.78,72),v=>chainW([['hips',1.44],['spine',1.86],['chest',2.5],['neck',2.78],['head',99]],v.y,v.y>2.45?.07:.12),mat.suit);
+skin(latheGeo(torsoPts,1.45,.78,72),v=>chainW([['hips',1.44],['spine',1.86],['chest',2.5],['neck',2.78],['head',99]],v.y,v.y>2.45?.07:.12),suitMats.torso);
 const chestParts=new THREE.Group();B.chest.add(chestParts);
 function pecGeo(s){const g=new THREE.SphereGeometry(.2,LO?36:56,LO?24:36),p=g.attributes.position,v=new THREE.Vector3();
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let {x,y,z}=v;const u=x*s;            // u > 0 = Richtung Schulter
@@ -149,10 +151,10 @@ function pecGeo(s){const g=new THREE.SphereGeometry(.2,LO?36:56,LO?24:36),p=g.at
     if(z<0)z*=.6;
     p.setXYZ(i,x,y,z);}
   g.computeVertexNormals();return g;}
-for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),mat.suit);pec.position.set(s*.19,.15,.205);pec.rotation.z=-s*.06;chestParts.add(pec);}
+for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),suitMats.chest);pec.position.set(s*.19,.15,.205);pec.rotation.z=-s*.06;chestParts.add(pec);}
 // Schlüsselbein-Übergang und Brustbein-Linie
-{const ster=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.2,6,12),mat.suit);ster.position.set(0,.14,.245);ster.scale.z=.6;chestParts.add(ster);}
-{const traps=ball(.22,mat.suit);traps.scale.set(1.7,.5,.9);traps.position.set(0,.5,-.03);chestParts.add(traps);}
+{const ster=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.2,6,12),suitMats.chest);ster.position.set(0,.14,.245);ster.scale.z=.6;chestParts.add(ster);}
+{const traps=ball(.22,suitMats.chest);traps.scale.set(1.7,.5,.9);traps.position.set(0,.5,-.03);chestParts.add(traps);}
 const emb=slab(shield,.03,.025,mat.trim);emb.scale.setScalar(1.15);emb.position.set(0,.13,.315);emb.rotation.x=-.08;chestParts.add(emb);
 const bPlane=new THREE.Mesh(new THREE.PlaneGeometry(.25,.25),new THREE.MeshStandardMaterial({map:bTex,transparent:true,roughness:.3}));bPlane.scale.setScalar(1.15);bPlane.position.set(0,.135,.37);bPlane.rotation.x=-.08;chestParts.add(bPlane);
 const beltG=new THREE.Group();B.spine.add(beltG);
@@ -163,13 +165,13 @@ const neonRings=[];hero.traverse(o=>{if(o.userData.neon)neonRings.push(o);});
 
 // Arme: Schulter, Bizeps, Ellbogen und Unterarm als eine weiche Haut
 const armPts=[[0,.16],[.1,.14],[.165,.06],[.172,-.04],[.145,-.15],[.13,-.24],[.137,-.32],[.118,-.42],[.097,-.5],[.106,-.58],[.116,-.66],[.1,-.8],[.084,-.92],[0,-.96]].reverse();
-const hands={};
+const hands={},cuffs=[],shafts=[];
 for(const [k,s] of SIDES){
   const sp=wpos('ua'+k);
   const g=latheGeo(armPts,1,1,40);g.translate(sp.x,sp.y,sp.z);
-  skin(g,v=>{const d=sp.y-v.y;return d<.02?[['ua'+k,.8],['cl'+k,.2]]:blend2('ua'+k,'fa'+k,.5,.075,d);},mat.suit);
-  const elbowBall=ball(.096,mat.suit);B['fa'+k].add(elbowBall);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.105,.035,12,32),mat.trim);cuff.rotation.x=Math.PI/2;cuff.position.y=-.39;B['fa'+k].add(cuff);
+  skin(g,v=>{const d=sp.y-v.y;return d<.02?[['ua'+k,.8],['cl'+k,.2]]:blend2('ua'+k,'fa'+k,.5,.075,d);},suitMats.arm);
+  const elbowBall=ball(.096,suitMats.elbow);B['fa'+k].add(elbowBall);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.105,.035,12,32),mat.trim);cuff.rotation.x=Math.PI/2;cuff.position.y=-.39;B['fa'+k].add(cuff);cuffs.push(cuff);
   hands[k]=buildHand(k,s);
 }
 // Handschuh mit drei Fingern und Daumen; c = Faust, b = Daumen abspreizen
@@ -200,10 +202,10 @@ const legPts=[[0,.12],[.1,.1],[.155,.04],[.165,-.1],[.155,-.28],[.125,-.44],[.10
 for(const [k,s] of SIDES){
   const hp=wpos('th'+k);
   const g=latheGeo(legPts,1,.95,40);g.translate(hp.x,hp.y,hp.z);
-  skin(g,v=>{const d=hp.y-v.y;return d<-.02?[['th'+k,.75],['hips',.25]]:blend2('th'+k,'sn'+k,.51,.07,d);},mat.suit);
-  const knee=ball(.104,mat.suit);B['sn'+k].add(knee);
+  skin(g,v=>{const d=hp.y-v.y;return d<-.02?[['th'+k,.75],['hips',.25]]:blend2('th'+k,'sn'+k,.51,.07,d);},suitMats.leg);
+  const knee=ball(.104,suitMats.knee);B['sn'+k].add(knee);
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.14,.125,.26,32),mat.boot);shaft.position.y=-.42;B['sn'+k].add(shaft);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.14,.03,12,40),mat.boot);rim.rotation.x=Math.PI/2;rim.position.y=-.3;B['sn'+k].add(rim);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.14,.03,12,40),mat.boot);rim.rotation.x=Math.PI/2;rim.position.y=-.3;B['sn'+k].add(rim);shafts.push(shaft,rim);
   const foot=roundBox(.27,.18,.42,.085,mat.boot);foot.position.set(0,-.085,.06);B['ft'+k].add(foot);
 }
 
@@ -468,6 +470,206 @@ shadowAll(hero);hero.traverse(o=>{if(o.material&&o.material.envMapIntensity!==un
 // Mund und Augen werfen keinen Schatten auf sich selbst
 mouthG.traverse(o=>{o.castShadow=false;});eyes.forEach(e=>e.eg.traverse(o=>{o.castShadow=false;}));
 
+// =====================================================================
+// NEUE KOSTÜME (Dezember 2026): Fußball, Ballerina, Spinnen-Held, Weihnachtsmann, Einhorn
+// Muster liegen als Bild auf Rumpf, Armen und Beinen (Drehkörper: u = einmal herum, v = von unten nach oben),
+// dazu eigene Teile, die nur im jeweiligen Kostüm sichtbar sind.
+// =====================================================================
+const vOf=(pts,y)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i][1],b=pts[i+1][1];if((y-a)*(y-b)<=0)return (i+(b===a?0:(y-a)/(b-a)))/(pts.length-1);}return y<pts[0][1]?0:1;};
+const TEXN=LO?256:512;
+function tex(draw){const c=document.createElement('canvas');c.width=c.height=TEXN;const x=c.getContext('2d');x.scale(TEXN/512,TEXN/512);draw(x);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.anisotropy=4;return t;}
+const rowOf=v=>(1-v)*512;
+// Band von Höhe y0 bis y1 (Körper-Koordinaten des Teils) in einer Farbe
+const band=(x,pts,y0,y1,col)=>{const r0=rowOf(vOf(pts,Math.max(y0,y1))),r1=rowOf(vOf(pts,Math.min(y0,y1)));x.fillStyle=col;x.fillRect(0,r0,512,r1-r0);};
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+// Eigene Stoffe für die Körperteile, damit jedes sein eigenes Muster bekommen kann
+const fur=new THREE.MeshStandardMaterial({color:0xfdfbf7,roughness:1});
+{ // Fell: kleine Noppen als Oberflächen-Rauigkeit
+  const t=tex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);for(let i=0;i<5000;i++){const g=200+Math.random()*55|0;x.fillStyle=`rgb(${g},${g},${g})`;x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*3,0,7);x.fill();}});
+  t.repeat.set(3,3);t.wrapT=THREE.RepeatWrapping;fur.map=t;}
+const furRing=(r,t,sx=1,sz=1)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,LO?10:16,LO?36:56),fur);m.rotation.x=Math.PI/2;m.scale.set(sx,sz,1);return m;};
+const KP={};   // Teile je Kostüm
+const KHEAD={}; // Kopfteile je Kostüm (weg, wenn ein Hut auf ist)
+function kpart(k,parent,obj,headPart){parent.add(obj);obj.visible=false;shadowAll(obj);(KP[k]=KP[k]||[]).push(obj);if(headPart)(KHEAD[k]=KHEAD[k]||[]).push(obj);return obj;}
+const headTop=.47;
+const PM=(color,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color,roughness:.3,clearcoat:.6},o));
+const armYs=[armPts[0][1],armPts[armPts.length-1][1]],legYs=[legPts[0][1],legPts[legPts.length-1][1]];
+
+// ---------- Fußball: rotes Trikot mit weißen Streifen und der 10 auf dem Rücken, weiße Hose, Ringelstutzen, Schuhe mit Stollen
+const FB={red:0xe0262f,white:0xffffff};
+const fbTorso=tex(x=>{x.fillStyle=hex(FB.red);x.fillRect(0,0,512,512);
+  // feine weiße Nadelstreifen
+  x.fillStyle='rgba(255,255,255,.9)';for(let u=0;u<512;u+=32)x.fillRect(u+13,0,6,512);
+  band(x,torsoPts,1.08,1.47,'#fff');                 // Hose
+  band(x,torsoPts,1.47,1.53,hex(FB.red));            // Hosenbund
+  band(x,torsoPts,2.6,2.68,'#fff');                  // Kragen
+  band(x,torsoPts,2.68,2.95,hex(FB.red));
+  // Seitenstreifen an der Hose
+  x.fillStyle=hex(FB.red);for(const u of [.25,.75])x.fillRect(u*512-7,rowOf(vOf(torsoPts,1.47)),14,rowOf(vOf(torsoPts,1.08))-rowOf(vOf(torsoPts,1.47)));
+  // Rückennummer 10 und kleine 10 vorn
+  x.font='900 120px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  const ry=rowOf(vOf(torsoPts,2.06));x.lineWidth=10;x.strokeStyle='#7a0d14';x.strokeText('10',256,ry);x.fillStyle='#fff';x.fillText('10',256,ry);
+  x.font='900 46px "Arial Black",Arial,sans-serif';x.lineWidth=6;x.strokeText('10',512*.92,rowOf(vOf(torsoPts,1.7)));x.fillText('10',512*.92,rowOf(vOf(torsoPts,1.7)));});
+const fbArm=tex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);
+  band(x,armPts,-.36,.2,hex(FB.red));band(x,armPts,-.36,-.3,'#fff');x.fillStyle='#fff';x.fillRect(250,0,12,rowOf(vOf(armPts,-.36)));});
+const fbLeg=tex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);
+  band(x,legPts,-1.1,-.36,hex(FB.red));            // Stutzen
+  for(const y of [-.5,-.62])band(x,legPts,y-.03,y+.03,'#fff');
+  x.fillStyle=hex(FB.red);x.fillRect(128-7,0,14,rowOf(vOf(legPts,-.3)));x.fillRect(384-7,0,14,rowOf(vOf(legPts,-.3)));});
+// Wappen mit Fußball auf der Brust
+{const g=new THREE.Group();g.position.set(-.17,.2,.3);g.rotation.y=-.25;
+  const ballTex=tex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);x.fillStyle='#111';
+    for(let r=0;r<4;r++)for(let c=0;c<6;c++){const cx=c*86+(r%2)*43,cy=r*128+64;x.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;x.lineTo(cx+Math.cos(a)*22,cy+Math.sin(a)*22);}x.fill();}});
+  const ballM=new THREE.Mesh(new THREE.SphereGeometry(.075,24,16),new THREE.MeshPhysicalMaterial({map:ballTex,roughness:.3,clearcoat:1}));ballM.scale.z=.55;g.add(ballM);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,8,32),PM(0xffc928,{metalness:.8}));g.add(ring);
+  kpart('fussball',B.chest,g);}
+// Stollenschuhe: weiße Streifen an der Seite und Stollen unten
+for(const [k,s] of SIDES){const g=new THREE.Group();
+  for(let i=0;i<3;i++){const st=roundBox(.02,.1,.16,.008,PM(0xffffff));st.position.set(s*.14,-.08,.0+i*.06);st.rotation.x=.5;g.add(st);}
+  for(const [x,z] of [[-.07,-.08],[.07,-.08],[-.07,.12],[.07,.12],[0,.22]]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.025,.018,.04,10),PM(0xdddddd,{metalness:.6}));c.position.set(x,-.19,z);g.add(c);}
+  kpart('fussball',B['ft'+k],g);}
+
+// Echter Fußball neben seinem Fuß: klassisch weiß mit 12 schwarzen Fünfecken; liegt am Boden und rollt mit, wenn Bürsti sich bewegt
+const fbBall=(()=>{const R0=.2,g=new THREE.IcosahedronGeometry(R0,4).toNonIndexed();
+  const ico=new THREE.IcosahedronGeometry(1,0),ip=ico.attributes.position,dirs=[];
+  for(let i=0;i<ip.count;i++){const v=new THREE.Vector3().fromBufferAttribute(ip,i).normalize();if(!dirs.some(d=>d.distanceTo(v)<1e-3))dirs.push(v);}
+  const pos=g.attributes.position,col=[],nrm=[],c=new THREE.Vector3();
+  for(let i=0;i<pos.count;i+=3){c.set(0,0,0);for(let j=0;j<3;j++)c.add(new THREE.Vector3().fromBufferAttribute(pos,i+j));c.normalize();
+    let best=0;for(const d of dirs)best=Math.max(best,c.dot(d));
+    const k=best>.945?.08:.97;for(let j=0;j<3;j++){col.push(k,k,k);const v=new THREE.Vector3().fromBufferAttribute(pos,i+j).normalize();nrm.push(v.x,v.y,v.z);}}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
+  const m=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.35,clearcoat:.8}));
+  const grp=new THREE.Group();grp.add(m);grp.userData={R:R0,home:new THREE.Vector3(.62,R0,.48),last:null,spin:m};
+  grp.position.copy(grp.userData.home);return kpart('fussball',hero,grp);})();
+
+// ---------- Ballerina: rosa Body mit Glitzer, Tüll-Tutu, Strumpfhose, Spitzenschuhe mit Bändern, Schleife und Diadem
+const BAL={body:0xff8fc4,tights:0xffd9ea};
+const balTorso=tex(x=>{x.fillStyle=hex(BAL.body);x.fillRect(0,0,512,512);
+  // Glitzer-Pünktchen
+  for(let i=0;i<500;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.85)':'rgba(255,230,120,.8)';x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*2.2,0,7);x.fill();}
+  // Herz-Ausschnitt oben: Kante in hellrosa
+  band(x,torsoPts,2.58,2.95,'#ffd9ea');});
+const balArm=tex(x=>{x.fillStyle=hex(BAL.tights);x.fillRect(0,0,512,512);band(x,armPts,.02,.2,hex(BAL.body));});
+const balLeg=tex(x=>{x.fillStyle=hex(BAL.tights);x.fillRect(0,0,512,512);
+  // Schuhbänder kreuzen sich am Unterschenkel
+  x.strokeStyle='#ff5fa8';x.lineWidth=9;const y0=rowOf(vOf(legPts,-.62)),y1=rowOf(vOf(legPts,-.98));
+  for(let k=0;k<4;k++){x.beginPath();x.moveTo(k*128,y1);x.lineTo(k*128+128,y0);x.stroke();x.beginPath();x.moveTo(k*128+128,y1);x.lineTo(k*128,y0);x.stroke();}});
+{ // Tutu: drei gekräuselte Tüll-Lagen
+  const tutu=new THREE.Group();tutu.position.y=.16;tutu.scale.set(1.45,1,.82);
+  const layers=[[0xffb3d6,.66,0],[0xffc9e2,.6,.035],[0xffe1ef,.52,.07]];
+  for(const [col,R,dy] of layers){
+    const seg=LO?72:120,geo=new THREE.RingGeometry(.2,R,seg,3),p=geo.attributes.position,v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const r=Math.hypot(v.x,v.y),a=Math.atan2(v.y,v.x),k=(r-.2)/(R-.2);
+      p.setXYZ(i,v.x,v.y,-k*.13+Math.sin(a*26)*.035*k);}
+    geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:col,roughness:.6,sheen:1,sheenColor:new THREE.Color(0xffffff),side:THREE.DoubleSide,transparent:true,opacity:.92}));
+    m.rotation.x=Math.PI/2;m.position.y=dy;tutu.add(m);}
+  kpart('ballerina',B.hips,tutu);}
+{ // Schleife auf der Brust
+  const g=new THREE.Group();g.position.set(0,.2,.33);const pink=PM(0xff4fa0,{sheen:1});
+  for(const s of [-1,1]){const loop=new THREE.Mesh(new THREE.TorusGeometry(.06,.025,10,24),pink);loop.scale.set(1.3,.8,.6);loop.position.x=s*.075;loop.rotation.z=s*.25;g.add(loop);
+    const tail=roundBox(.04,.11,.02,.01,pink);tail.position.set(s*.04,-.08,0);tail.rotation.z=s*.35;g.add(tail);}
+  const knot=ball(.035,pink);knot.scale.z=.7;g.add(knot);kpart('ballerina',B.chest,g);}
+{ // Diadem mit Steinchen
+  const g=new THREE.Group();g.position.set(0,headTop-.02,.02);const silver=PM(0xe6ecf5,{metalness:.95,roughness:.12});
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.2,.014,8,40,Math.PI),silver);arc.scale.set(1,.55,1);g.add(arc);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,4),silver);tip.position.set(0,.14,0);g.add(tip);
+  for(const [x,y,c] of [[0,.11,0xff4fa0],[-.11,.08,0x7fd6ff],[.11,.08,0x7fd6ff]]){const gem=ball(.024,PM(c,{metalness:.2,roughness:.05,clearcoat:1}));gem.position.set(x,y,.01);g.add(gem);}
+  kpart('ballerina',headG,g,true);}
+// Spitzenschuhe: Bänder oben am Schuh und kleine Schleife
+for(const [k,s] of SIDES){const g=new THREE.Group();const rib=PM(0xff5fa8,{sheen:1});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.115,.016,8,28),rib);ring.rotation.x=Math.PI/2;ring.position.y=.02;g.add(ring);
+  const bow=ball(.03,rib);bow.position.set(0,.02,.12);g.add(bow);kpart('ballerina',B['ft'+k],g);}
+
+// ---------- Spinnen-Held: nachtblauer Anzug mit silbernem Netz, rote Spinne auf der Brust, Netz-Schleudern an den Handgelenken
+const SP={suit:0x1d2a78,web:'rgba(220,235,255,.85)',accent:0xe8323c};
+const webTex=(base,lines,scale=1)=>tex(x=>{x.fillStyle=base;x.fillRect(0,0,512,512);x.strokeStyle=lines;x.lineWidth=3;
+  const n=Math.round(16*scale),dx=512/n,dy=dx*.9;
+  for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*dx,0);x.lineTo(i*dx,512);x.stroke();}
+  for(let y=dy/2;y<512+dy;y+=dy)for(let i=0;i<n;i++){x.beginPath();x.moveTo(i*dx,y);x.quadraticCurveTo(i*dx+dx/2,y+dy*.35,i*dx+dx,y);x.stroke();}});
+const spTorso=webTex(hex(SP.suit),SP.web,1.2),spArm=webTex(hex(SP.suit),SP.web,.7),spLeg=webTex(hex(SP.suit),SP.web,.7),spChest=webTex(hex(SP.suit),SP.web,.5);
+{ // rote Spinne mit acht Beinen
+  const g=new THREE.Group();g.position.set(0,.16,.335);g.rotation.x=-.08;const red=PM(SP.accent,{clearcoat:1,roughness:.2});
+  const body=ball(.06,red);body.scale.set(.8,1.25,.4);body.position.y=-.03;g.add(body);
+  const head=ball(.04,red);head.scale.z=.45;head.position.y=.06;g.add(head);
+  for(const s of [-1,1])for(let i=0;i<4;i++){const a=(-.75+i*.5);
+    const c=new THREE.CatmullRomCurve3([V3(s*.03,.02-i*.025,0),V3(s*(.1+.02*Math.abs(1.5-i)),.05+a*-.06,.01),V3(s*.15,(a)*-.14,0)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c,12,.009,6,false),red));}
+  kpart('spinne',B.chest,g);}
+for(const [k,s] of SIDES){ // Netz-Schleuder am Handgelenk
+  const g=new THREE.Group();g.position.y=-.36;
+  const band2=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.07,24),PM(0xc9d3e6,{metalness:.9,roughness:.2}));g.add(band2);
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.06,12),PM(SP.accent));nozzle.rotation.x=Math.PI/2;nozzle.position.z=.11;g.add(nozzle);
+  kpart('spinne',B['fa'+k],g);}
+for(const [k,s] of SIDES){const g=new THREE.Group(); // rote Streifen an den Stiefeln
+  const st=new THREE.Mesh(new THREE.TorusGeometry(.143,.018,8,32),PM(SP.accent));st.rotation.x=Math.PI/2;st.position.y=-.36;g.add(st);kpart('spinne',B['sn'+k],g);}
+
+// ---------- Weihnachtsmann: roter Samt-Anzug mit weißem Fell, schwarzer Gürtel mit Goldschnalle, Zipfelmütze mit Bommel
+const SANTA={red:0xc8102e};
+{ const g=new THREE.Group();   // Gürtel
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.055,12,56),PM(0x16161c,{roughness:.35}));belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=.06;g.add(belt);
+  const buckle=roundBox(.22,.18,.05,.03,PM(0xffc928,{metalness:.9,roughness:.15}));buckle.position.set(0,.06,.215);g.add(buckle);
+  const hole=roundBox(.11,.08,.06,.02,PM(0x16161c));hole.position.set(0,.06,.225);g.add(hole);
+  kpart('weihnacht',B.spine,g);
+  // Fellsaum unten am Mantel und Fellkragen
+  const hem=furRing(.31,.065,1.45,.82);hem.position.y=-.02;kpart('weihnacht',B.hips,hem);
+  const collar=furRing(.17,.07,1.25,.9);collar.position.y=.6;kpart('weihnacht',B.chest,collar);
+  // Fell-Knöpfe vorn
+  const btns=new THREE.Group();for(const [y,z] of [[.36,.3],[.2,.33],[.04,.3]]){const b=ball(.045,fur);b.scale.z=.7;b.position.set(0,y,z);btns.add(b);}
+  kpart('weihnacht',B.chest,btns);}
+for(const [k,s] of SIDES){
+  const cuff=furRing(.12,.05);cuff.position.y=-.38;kpart('weihnacht',B['fa'+k],cuff);
+  const boot=furRing(.155,.05);boot.position.y=-.29;kpart('weihnacht',B['sn'+k],boot);}
+{ // Zipfelmütze, die nach hinten kippt, mit Fellrand und Bommel
+  const g=new THREE.Group();g.position.set(0,headTop-.04,0);
+  const red=new THREE.MeshPhysicalMaterial({color:SANTA.red,roughness:.6,sheen:1,sheenColor:new THREE.Color(0xff8a9a)});
+  const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector2(.36*(1-t)+.02,t*.5));}
+  const cone=new THREE.Mesh(new THREE.LatheGeometry(pts,LO?24:40),red);cone.scale.set(1,1,.7);
+  {const p=cone.geometry.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setZ(i,p.getZ(i)-y*y*1.4);p.setY(i,y-y*y*.35);}cone.geometry.computeVertexNormals();}
+  g.add(cone);
+  const brim=furRing(.36,.07,1,.7);brim.position.y=.0;g.add(brim);
+  const pom=ball(.09,fur);pom.position.set(0,.36,-.33);g.add(pom);
+  kpart('weihnacht',headG,g,true);}
+
+// ---------- Einhorn: perlweißer Anzug mit Regenbogen und Sternchen, goldenes Horn, Ohren, bunte Mähne, Hufe
+const UNI={suit:0xfbf7ff,rainbow:['#ff6b8b','#ffa64d','#ffe14d','#6be38b','#5ec8ff','#a98bff']};
+const uniStars=x=>{for(let i=0;i<60;i++){const cx=Math.random()*512,cy=Math.random()*512,r=6+Math.random()*7;x.fillStyle=UNI.rainbow[i%6];x.beginPath();
+  for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?r*.45:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}x.fill();}};
+const uniTorso=tex(x=>{x.fillStyle=hex(UNI.suit);x.fillRect(0,0,512,512);uniStars(x);
+  UNI.rainbow.forEach((c,i)=>band(x,torsoPts,1.5+i*.045,1.545+i*.045,c));});
+const uniArm=tex(x=>{x.fillStyle=hex(UNI.suit);x.fillRect(0,0,512,512);uniStars(x);UNI.rainbow.forEach((c,i)=>band(x,armPts,-.36+i*.025,-.335+i*.025,c));});
+const uniLeg=tex(x=>{x.fillStyle=hex(UNI.suit);x.fillRect(0,0,512,512);uniStars(x);});
+{ // Horn: goldener Kegel mit Spirale
+  const g=new THREE.Group();g.position.set(0,headTop+.02,.08);g.rotation.x=.35;
+  const gold=PM(0xffd36b,{metalness:.85,roughness:.18,clearcoat:1});
+  const horn=new THREE.Mesh(new THREE.ConeGeometry(.075,.42,LO?20:32),gold);horn.position.y=.21;g.add(horn);
+  const sp=[];for(let i=0;i<=60;i++){const t=i/60,a=t*Math.PI*8,r=.075*(1-t)+.004;sp.push(V3(Math.cos(a)*r,t*.42,Math.sin(a)*r));}
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),120,.012,6,false),PM(0xfff1c2,{metalness:.6,roughness:.2})));
+  kpart('einhorn',headG,g,true);
+  // Ohren
+  for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.25,headTop-.04,-.02);e.rotation.z=-s*.35;
+    const outer=new THREE.Mesh(new THREE.ConeGeometry(.07,.18,16),PM(0xfbf7ff));outer.scale.z=.5;outer.position.y=.08;e.add(outer);
+    const inner=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,16),PM(0xffa8d2));inner.scale.z=.3;inner.position.set(0,.07,.02);e.add(inner);
+    kpart('einhorn',headG,e,true);}
+  // Mähne: bunte Locken oben auf dem Kopf nach hinten
+  const mane=new THREE.Group();
+  for(let i=0;i<9;i++){const t=i/8,c=UNI.rainbow[i%6];const curl=ball(.075-.02*t,PM(new THREE.Color(c).getHex(),{roughness:.45}));
+    curl.position.set(Math.sin(i*1.7)*.05,headTop-.02-t*.25,-.08-t*.12);curl.scale.set(1.1,.9,1);mane.add(curl);}
+  kpart('einhorn',headG,mane);}
+for(const [k,s] of SIDES){ // goldene Hufkante
+  const g=new THREE.Group();const r=new THREE.Mesh(new THREE.TorusGeometry(.145,.02,8,32),PM(0xffd36b,{metalness:.85,roughness:.2}));r.rotation.x=Math.PI/2;r.position.y=-.3;g.add(r);
+  kpart('einhorn',B['sn'+k],g);}
+
+// Was die Kostüme an den Körper-Stoffen ändern: Bild je Teil oder eigene Farbe
+const KSKIN={
+  fussball:{torso:fbTorso,arm:fbArm,leg:fbLeg,chest:FB.red,elbow:FB.white,knee:FB.white,belt:false,emblem:false,cuffs:false,rough:.55},
+  ballerina:{torso:balTorso,arm:balArm,leg:balLeg,chest:BAL.body,elbow:BAL.tights,knee:BAL.tights,belt:false,emblem:false,cuffs:false,shaft:false,rough:.35},
+  spinne:{torso:spTorso,arm:spArm,leg:spLeg,chest:spChest,elbow:SP.suit,knee:SP.suit,belt:false,emblem:false,cuffs:false,rough:.3},
+  weihnacht:{chest:SANTA.red,belt:false,emblem:false,cuffs:false,rough:.7},
+  einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
+};
+
 // --- Kostüme ---
 const COSTUMES={
   gold:{suit:0x2f6bff,suitM:.25,trim:0xffc928,cape:0xff3d7f,head:0x3ee0b0,boot:0xff3d7f,glove:0xffffff,b:'#2f6bff',neon:false},
@@ -476,16 +678,31 @@ const COSTUMES={
   darth:{suit:0xf1f3f8,suitM:.15,trim:0x7d889c,cape:0xf1f3f8,head:0xe9eef6,boot:0xf6f8fc,glove:0x2a2b36,b:'#8a96aa',neon:false,mask:0xf6f8fc,darth:true},
   feuer:{suit:0xe8322b,suitM:.3,trim:0xffa41b,cape:0xffa41b,head:0x3ee0b0,boot:0x2a2b36,glove:0xffd23f,b:'#e8322b',neon:false},
   eis:{suit:0x9fdcff,suitM:.7,trim:0xffffff,cape:0x2f6bff,head:0x3ee0b0,boot:0x2f6bff,glove:0xffffff,b:'#2f6bff',neon:false},
+  // Neu im Dezember 2026 (Teile und Muster siehe KP und KSKIN)
+  fussball:{suit:0xe0262f,suitM:.05,trim:0xffffff,cape:0x2f6bff,head:0x3ee0b0,boot:0x1b1b22,glove:0xffffff,b:'#e0262f',neon:false},
+  ballerina:{suit:0xff8fc4,suitM:.15,trim:0xffd9ea,cape:0xffa8d2,head:0x3ee0b0,boot:0xff9ccc,glove:0xffd9ea,b:'#ff4fa0',neon:false},
+  spinne:{suit:0x1d2a78,suitM:.2,trim:0xe8323c,cape:0xe8323c,head:0x3ee0b0,boot:0x1d2a78,glove:0xe8323c,b:'#1d2a78',neon:false},
+  weihnacht:{suit:0xc8102e,suitM:.02,trim:0xffc928,cape:0x1e8a3c,head:0x3ee0b0,boot:0x16161c,glove:0xffffff,b:'#c8102e',neon:false},
+  einhorn:{suit:0xfbf7ff,suitM:.1,trim:0xc49bff,cape:0xffa8d2,head:0x3ee0b0,boot:0xc49bff,glove:0xffffff,b:'#a98bff',neon:false},
 };
 const faceParts=[mask,mouthG,bristles,...cheeks,...brows.map(b=>b.g),...eyes.map(e=>e.eg)];
 let currentCostume='gold';
 const CAPES=[0xff3d7f,0x2f6bff,0xffc928,0x4cd964,0x9b5bff,0x2a2a3a,0xff3b30,0xdde3ec,0xff8a00,0x00c2c7,0xffa8d2];let capeSel=null,hatSel=null,glassSel=null;
-function applyGear(){const darth=currentCostume==='darth';Object.entries(ACC).forEach(([k,g])=>{g.visible=!darth&&(k===hatSel||k===glassSel);});if(capeSel!==null)mat.cape.color.setHex(CAPES[capeSel]);}
+function applyGear(){const darth=currentCostume==='darth';Object.entries(ACC).forEach(([k,g])=>{g.visible=!darth&&(k===hatSel||k===glassSel);});if(capeSel!==null)mat.cape.color.setHex(CAPES[capeSel]);
+  // Mütze, Horn und Diadem der Kostüme weichen einem echten Hut
+  (KHEAD[currentCostume]||[]).forEach(o=>{o.visible=!hatSel;});}
+function skinFor(k,c){const ks=KSKIN[k]||{};
+  Object.keys(suitMats).forEach(n=>{const m=suitMats[n],v=ks[n],isTex=!!(v&&v.isTexture),had=!!m.map;
+    m.map=isTex?v:null;m.color.setHex(isTex?0xffffff:(typeof v==='number'?v:c.suit));m.metalness=c.suitM;
+    m.roughness=ks.rough!==undefined?ks.rough:(c.suitM>.5?.18:.28);if(had!==isTex)m.needsUpdate=true;});
+  beltG.visible=ks.belt!==false;cuffs.forEach(o=>{o.visible=ks.cuffs!==false;});shafts.forEach(o=>{o.visible=ks.shaft!==false;});
+  Object.keys(KP).forEach(n=>KP[n].forEach(o=>{o.visible=n===k;}));
+  return ks;}
 function costume(k){currentCostume=k;const c=COSTUMES[k];mat.suit.color.setHex(c.suit);mat.suit.metalness=c.suitM;mat.suit.roughness=c.suitM>.5?.18:.28;
   mat.trim.color.setHex(c.trim);mat.cape.color.setHex(c.cape);mat.head.color.setHex(c.head);mat.boot.color.setHex(c.boot);mat.glove.color.setHex(c.glove);
   neonRings.forEach(r=>r.visible=c.neon);
   mat.mask.color.setHex(c.mask||0x221436);helmet.visible=saber.visible=!!c.darth;faceParts.forEach(p=>p.visible=!c.darth);
-  emb.visible=bPlane.visible=!c.darth;
+  const ks=skinFor(k,c);emb.visible=bPlane.visible=!c.darth&&ks.emblem!==false;
   bx.clearRect(0,0,128,128);bx.strokeText('B',64,70);bx.fillStyle=c.b;bx.fillText('B',64,70);bTex.needsUpdate=true;applyGear();}
 costume('gold');
 
@@ -603,6 +820,10 @@ const CLIPS={
 };
 CLIPS.dab={T:2.2,stiff:2,keys:(()=>{const d={L:{f:1.25,h:.6,r:.95,e:2.25,c:1,b:0},R:{r:2.35,f:.35,e:.03,c:1,b:0},hd:[.5,-.55,.15],sp:[.12,-.1,.08],ch:[.08,-.1,0],hp:[.05,-.08,0]},n={L:{r:.3,e:.5,c:.6},R:{r:.3,e:.5,c:.6},up:.08,hp:[0,-.03,0]};
   return [d,d,n,mir(d),mir(d),n];})()};
+// Jonglieren (nur im Fußball-Anzug): rechter Fuß tippt den Ball immer wieder hoch, Arme zum Ausbalancieren, Blick auf den Ball
+CLIPS.kickup={T:.9,stiff:2.4,ball:true,keys:[
+  {L:{r:.75,e:.6,c:.4,f:.15},R:{r:.7,e:.6,c:.4,f:-.05},FR:[-.02,0,.04],FL:[-.02,0,0],hp:[.06,-.1,0],hr:[0,.05,-.03],ch:[.12,0,0],hd:[.35,0,0],nk:[.12,0,0]},
+  {L:{r:.95,e:.75,c:.4,f:.3},R:{r:.6,e:.5,c:.4,f:-.25},FR:[-.06,.36,.22,0,.15],FL:[-.02,0,0],hp:[.09,-.06,0],hr:[0,.08,-.06],ch:[.16,0,0],hd:[.4,0,0],nk:[.15,0,0],up:.03}]};
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;
@@ -835,6 +1056,24 @@ function brushIK(t){
   mini.parent.getWorldQuaternion(_q3);mini.quaternion.copy(_q3.invert().multiply(wq));
 }
 const lookTmp=new THREE.Vector3();let lookY=0,lookX=0;
+// Fußball: liegt neben dem Fuß und rollt mit; beim Jonglieren fliegt er vom rechten Fuß hoch und landet wieder darauf
+const _bf=new THREE.Vector3(),_bi=new THREE.Matrix4();let ballW=0;
+function ballStep(dt){const u=fbBall.userData,x=u.home.x+rig.position.x,z=u.home.z+rig.position.z;
+  ballW+=((clip.ball?1:0)-ballW)*Math.min(1,dt*(clip.ball?6:4));
+  let px=x,py=u.R,pz=z;
+  if(ballW>.001){B.ftR.getWorldPosition(_bf);_bi.copy(hero.matrixWorld).invert();_bf.applyMatrix4(_bi);
+    const ph=((clipT/CLIPS.kickup.T)+.5)%1,hgt=1.15*4*ph*(1-ph);   // 0 = Fuß ganz oben, Ball berührt ihn
+    const jx=_bf.x+.02,jy=_bf.y+.1+u.R+hgt,jz=_bf.z+.2;
+    px=lerp(px,jx,ballW);py=lerp(py,jy,ballW);pz=lerp(pz,jz,ballW);}
+  if(u.last){const dx=px-u.last.x,dz=pz-u.last.z,d=Math.hypot(dx,dz);
+    if(ballW>.5)u.spin.rotation.x-=dt*6;   // Drall beim Jonglieren
+    else if(d>1e-5)u.spin.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz/d,0,-dx/d),d/u.R));}
+  fbBall.position.set(px,py,pz);u.last={x:px,z:pz};}
+// Im Fußball-Anzug fängt er beim Stehen immer wieder an zu jonglieren (ein paar Kicks, dann wieder normal)
+let juggleAt=3,juggleEnd=0;
+function autoJuggle(t){if(currentCostume!=='fussball'||talk.on||show){juggleAt=t+3;if(clipName==='kickup'&&(talk.on||currentCostume!=='fussball'))setClip('idle');return;}
+  if(clipName==='kickup'){if(t>juggleEnd){setClip('idle');juggleAt=t+3+Math.random()*3;}return;}
+  if(clipName==='idle'&&t>juggleAt){setClip('kickup');juggleEnd=t+CLIPS.kickup.T*(4+Math.floor(Math.random()*3))-.02;}}
 function applyRig(){
   const g=n=>cur[IX[n]];
   rig.position.set(g('mvx0'),g('up0'),g('mvz0'));
@@ -870,7 +1109,7 @@ let show=false,showNext=0,simT=0;
 const SHOW=['wave','flex','jubel','dance','brush','box','moonwalk','karate','jack','spin','robot','guitar','fly','floss','dab','chicken','hula','stomp','run'];
 function step(dt){
   simT+=dt;const t=simT;clipT+=dt;
-  if(APP)appDirector(t);
+  if(APP)appDirector(t);else autoJuggle(t);
   if(show&&t>showNext){const all=SHOW.filter(k=>k!==clipName);setClip(all[Math.floor(Math.random()*all.length)]);showNext=t+4.5;markPose();}
   // Ziel-Pose
   evalClip(clip,reduce?0:clipT,tgt);
@@ -899,6 +1138,7 @@ function step(dt){
   // Skelett
   rig.rotation.y=cur[IX.rt0];hero.rotation.y=rotY;
   applyRig();hero.updateMatrixWorld(true);solveLegs();hero.updateMatrixWorld(true);if(clip.brush)brushIK(clipT);
+  if(fbBall.visible)ballStep(dt);
   // Gesicht
   updateFace(dt,t,ly,lx);
   // Borsten wackeln nach
@@ -999,7 +1239,7 @@ const clock=new THREE.Clock();
 // --- Knöpfe ---
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
-group('c-',['gold','chrom','neon','darth','feuer','eis'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
+group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
 group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer'],k=>{hatSel=k==='none'?null:k;applyGear();});
 group('g-',['none','sonnenbrille','herzbrille','taucher'],k=>{glassSel=k==='none'?null:k;applyGear();});
 group('u-',['auto','0','1','2','3','4','5','6','7','8','9','10'],k=>{capeSel=k==='auto'?null:+k;if(capeSel===null)costume(currentCostume);else applyGear();});
@@ -1021,13 +1261,16 @@ function appDirector(t){
   if(talk.on)talkHold=t+.9;
   if(fixedPose){if(clipName!==fixedPose)setClip(fixedPose);return;}
   if(t<talkHold){if(clipName!=='idle')setClip('idle');nextMove=t+.6;return;}
-  if(t>nextMove){const all=appMoves.filter(k=>k!==clipName&&CLIPS[k]);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=t+2.6+Math.random()*1.6;}
+  if(t>nextMove){
+    // Im Fußball-Anzug jongliert er zwischendurch immer wieder
+    if(currentCostume==='fussball'&&clipName!=='kickup'&&Math.random()<.45){setClip('kickup');nextMove=t+CLIPS.kickup.T*(4+Math.floor(Math.random()*3))-.02;return;}
+    const all=appMoves.filter(k=>k!==clipName&&CLIPS[k]);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=t+2.6+Math.random()*1.6;}
   if(faceSel==='lachen'&&t>pokeUntil)faceSel='auto';
 }
 const applyGear0=applyGear;
 applyGear=function(){applyGear0();if(capeHex!==null&&capeSel===null)mat.cape.color.set(capeHex);};
 function appSet(o){
-  if(o.costume&&COSTUMES[o.costume]&&o.costume!==currentCostume){costume(o.costume);mini.visible=!!clip.brush&&o.costume!=='darth';}
+  if(o.costume&&COSTUMES[o.costume]&&o.costume!==currentCostume){costume(o.costume);mini.visible=!!clip.brush&&o.costume!=='darth';if(clipName==='kickup')setClip('idle');}
   if('hat' in o)hatSel=ACC[o.hat]?o.hat:null;
   if('glasses' in o)glassSel=ACC[o.glasses]?o.glasses:null;
   if(o.cape)capeHex=o.cape;
