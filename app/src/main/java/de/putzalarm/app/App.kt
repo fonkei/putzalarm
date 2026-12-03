@@ -164,7 +164,7 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                         // Ein neues Kostüm, ein neuer Umhang oder ein neuer Hut wird gleich angezogen
                         store.get(c.id)?.let { now ->
                             var dressed = now
-                            for (rw in newRewards(c.stars, now.stars)) when (rw) {
+                            for (rw in now.newRewards(c.stars, now.stars)) when (rw) {
                                 is CostumeReward -> dressed = dressed.copy(costume = rw.costume.key)
                                 is CapeReward -> dressed = dressed.copy(cape = rw.cape)
                                 is BackdropReward -> dressed = dressed.copy(backdrop = rw.backdrop.ordinal)

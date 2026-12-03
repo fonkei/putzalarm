@@ -80,7 +80,7 @@ enum class Effect(val spoken: String) {
 }
 
 /** Pro Putzrunde gibt es bis zu 12 Sterne, so kommt etwa alle ein bis zwei Tage etwas Neues. */
-val Rewards: List<Reward> = listOf(
+private val RewardDecl: List<Reward> = listOf(
     MoveReward(10, HeroPose.MOONWALK, "der Moonwalk"),
     CapeReward(20, 1),
     MoveReward(35, HeroPose.KARATE, "Karate-Kicks"),
@@ -126,16 +126,77 @@ val Rewards: List<Reward> = listOf(
     CostumeReward(750, Costume.EIS, "der glitzernde Eis-Anzug"),
     CapeReward(820, 9),
     CapeReward(900, 10),
-).sortedBy { it.stars }
+    // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
+    // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
+)
 
-/** Sterne, ab denen ein Kostüm, ein Umhang oder ein Move frei ist (0 = von Anfang an). */
-fun costumeStars(c: Costume) = Rewards.filterIsInstance<CostumeReward>().firstOrNull { it.costume == c }?.stars ?: 0
-fun capeStars(i: Int) = Rewards.filterIsInstance<CapeReward>().firstOrNull { it.cape == i }?.stars ?: 0
-fun moveStars(p: HeroPose) = Rewards.filterIsInstance<MoveReward>().firstOrNull { it.pose == p }?.stars ?: 0
-fun backdropStars(b: Backdrop) = Rewards.filterIsInstance<BackdropReward>().firstOrNull { it.backdrop == b }?.stars ?: 0
-fun effectStars(e: Effect) = Rewards.filterIsInstance<EffectReward>().firstOrNull { it.effect == e }?.stars ?: 0
+/** Alle Gewinne nach Sternen sortiert, in der Grund-Reihenfolge. */
+val Rewards: List<Reward> = RewardDecl.sortedBy { it.stars }
+
+/** So viele der ersten Gewinne in [RewardDecl] werden je Kind gemischt. Nie ändern (sonst mischt es bei den Kindern anders). */
+private const val MixedCount = 42
+private val Mixable: Set<Reward> = RewardDecl.take(MixedCount).toSet()
+
+/** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
+private fun Reward.at(stars: Int): Reward = when (this) {
+    is MoveReward -> copy(stars = stars)
+    is CapeReward -> copy(stars = stars)
+    is CostumeReward -> copy(stars = stars)
+    is BackdropReward -> copy(stars = stars)
+    is EffectReward -> copy(stars = stars)
+    is GearReward -> copy(stars = stars)
+    is JokesReward -> this
+}
+
+/** Gewinne, deren Reihenfolge je Kind gemischt wird (jede Art für sich: Anzüge unter Anzügen, Umhänge unter Umhängen ...). */
+private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeReward::class, BackdropReward::class, EffectReward::class, GearReward::class)
+
+/**
+ * Die Gewinne für ein Kind mit Zufallszahl [seed]: Die Sternzahlen bleiben, aber welcher Anzug (welcher Umhang usw.)
+ * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
+ * [seed] 0 = die feste Grund-Reihenfolge.
+ */
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true): List<Reward> {
+    if (seed == 0) return Rewards
+    val key = seed.toLong() shl 32 or (base.toLong() and 0xffffffffL)
+    if (!remember) return mixRewards(seed, base)
+    return rewardCache.getOrPut(key) { mixRewards(seed, base) }
+}
+
+private fun mixRewards(seed: Int, base: Int): List<Reward> {
+    // Eigener, fester Zufallsgenerator (nicht der von Kotlin), damit dieselbe Zahl auch nach Updates genau gleich mischt.
+    // Sonst könnte sich nach einem Update ändern, was ein Kind schon gewonnen hat.
+    var x = seed.toLong() * 2654435761L + 1442695040888963407L
+    fun next(bound: Int): Int {
+        x = x * 6364136223846793005L + 1442695040888963407L
+        return ((x ushr 33) % bound).toInt()
+    }
+    val mixes = { r: Reward -> r in Mixable && Shuffled.any { it.isInstance(r) } && r.stars > base }
+    val out = Rewards.filterNot(mixes).toMutableList()
+    for (kind in Shuffled) {
+        val open = Rewards.filter { mixes(it) && kind.isInstance(it) }
+        val mixed = open.toMutableList()
+        for (i in mixed.size - 1 downTo 1) {
+            val j = next(i + 1)
+            val t = mixed[i]; mixed[i] = mixed[j]; mixed[j] = t
+        }
+        open.forEachIndexed { i, r -> out += mixed[i].at(r.stars) }
+    }
+    return out.sortedBy { it.stars }
+}
+private val rewardCache = java.util.concurrent.ConcurrentHashMap<Long, List<Reward>>()
+
+/** Die Gewinne in der Reihenfolge dieses Kindes. */
+val Child.rewards: List<Reward> get() = rewardsFor(rewardSeed, rewardBase)
+
+/** Sterne, ab denen ein Kostüm, ein Umhang oder ein Move für dieses Kind frei ist (0 = von Anfang an). */
+fun Child.costumeStars(c: Costume) = rewards.filterIsInstance<CostumeReward>().firstOrNull { it.costume == c }?.stars ?: 0
+fun Child.capeStars(i: Int) = rewards.filterIsInstance<CapeReward>().firstOrNull { it.cape == i }?.stars ?: 0
+fun Child.moveStars(p: HeroPose) = rewards.filterIsInstance<MoveReward>().firstOrNull { it.pose == p }?.stars ?: 0
+fun Child.backdropStars(b: Backdrop) = rewards.filterIsInstance<BackdropReward>().firstOrNull { it.backdrop == b }?.stars ?: 0
+fun Child.effectStars(e: Effect) = rewards.filterIsInstance<EffectReward>().firstOrNull { it.effect == e }?.stars ?: 0
 /** Ausrüstung: Kisten-Teile sind mit der passenden Schatzkiste frei, die übrigen ab ihren Sternen. */
-fun gearStars(g: Gear) = Rewards.filterIsInstance<GearReward>().firstOrNull { it.gear == g }?.stars ?: 0
+fun Child.gearStars(g: Gear) = rewards.filterIsInstance<GearReward>().firstOrNull { it.gear == g }?.stars ?: 0
 /** Die Kisten-Schätze in der Reihenfolge dieses Kindes. */
 val Child.chestGear: List<Gear>
     get() = chestOrder.mapNotNull { Gear.of(it) }.takeIf { it.toSet() == ChestGear.toSet() && it.size == ChestGear.size } ?: ChestGear
@@ -150,10 +211,10 @@ val Child.backdropNow: Backdrop
 val Child.effectNow: Effect
     get() = Effect.entries.getOrNull(effect)?.takeIf { stars >= effectStars(it) } ?: Effect.NONE
 
-/** Was beim Sprung von [before] auf [after] Sterne neu dazukommt. */
-fun newRewards(before: Int, after: Int) = Rewards.filter { it.stars in (before + 1)..after }
+/** Was beim Sprung von [before] auf [after] Sterne für dieses Kind neu dazukommt. */
+fun Child.newRewards(before: Int, after: Int) = rewards.filter { it.stars in (before + 1)..after }
 
-fun nextReward(stars: Int) = Rewards.firstOrNull { it.stars > stars }
+fun Child.nextReward() = rewards.firstOrNull { it.stars > stars }
 
 /** So sieht Super Bürsti für dieses Kind aus: gewähltes Kostüm und Umhang (wenn frei) und alle freien Moves. */
 val Child.outfit: Outfit

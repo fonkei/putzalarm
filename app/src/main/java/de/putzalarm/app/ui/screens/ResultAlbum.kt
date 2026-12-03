@@ -82,7 +82,7 @@ fun ResultScreen(
     val clean = result.zones.count { it }
     val stars = when { result.stars >= 10 -> 3; result.stars >= 6 -> 2; else -> 1 }
     val missed = result.zones.indexOfFirst { !it }
-    val unlocked = newRewards(child.stars - earned, child.stars)
+    val unlocked = child.newRewards(child.stars - earned, child.stars)
     // Erst die Überraschungen (Ei, dann Schatzkiste), danach das Ergebnis mit Ansage
     val scenes = remember { listOfNotNull("ei".takeIf { outcome.egg != null || outcome.eggStars > 0 }, "kiste".takeIf { outcome.chest != null }) }
     var scene by remember { mutableStateOf(0) }

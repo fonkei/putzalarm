@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import de.putzalarm.app.data.Child
+import de.putzalarm.app.data.nextReward
 import de.putzalarm.app.data.Monsters
 import de.putzalarm.app.ui.art.GermImage
 import de.putzalarm.app.ui.art.MonsterImage
@@ -173,7 +174,7 @@ fun HomeScreen(
                         IconArt(Icon.HANGER, Modifier.size(5.u))
                         de.putzalarm.app.ui.art.Star(true, Modifier.size(3.4.u))
                         BasicText("${child.stars}", style = lilita(2.6))
-                        de.putzalarm.app.data.nextReward(child.stars)?.let { RewardImage(it, Modifier.height(5.u)) }
+                        child.nextReward()?.let { RewardImage(it, Modifier.height(5.u)) }
                     }
                 }
             }
