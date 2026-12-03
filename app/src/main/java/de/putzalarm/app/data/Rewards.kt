@@ -142,6 +142,8 @@ val Rewards: List<Reward> = RewardDecl.sortedBy { it.stars }
 /** So viele der ersten Gewinne in [RewardDecl] werden je Kind gemischt. Nie ändern (sonst mischt es bei den Kindern anders). */
 private const val MixedCount = 47
 private val Mixable: Set<Reward> = RewardDecl.take(MixedCount).toSet()
+/** Die fünf Anzüge vom Dezember 2026: Wer beim Update schon mehr Sterne hatte, bekommt sie nicht geschenkt, sondern sie rücken über seine Sterne. */
+private val LateCostumes: Set<Reward> = RewardDecl.subList(42, 47).toSet()
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -177,10 +179,20 @@ private fun mixRewards(seed: Int, base: Int): List<Reward> {
         x = x * 6364136223846793005L + 1442695040888963407L
         return ((x ushr 33) % bound).toInt()
     }
-    val mixes = { r: Reward -> r in Mixable && Shuffled.any { it.isInstance(r) } && r.stars > base }
-    val out = Rewards.filterNot(mixes).toMutableList()
+    // Neue Anzüge, die unter den Sternen beim Update lägen, bekommen neue Plätze darüber (etwa alle 45 Sterne einer)
+    val late = Rewards.filter { it in LateCostumes && it.stars <= base }
+    val taken = Rewards.map { it.stars }.toMutableSet()
+    val moved = late.mapIndexed { i, r ->
+        var s = base + 30 + 45 * i
+        while (s in taken) s += 5
+        taken += s
+        r.at(s)
+    }
+    val src = (Rewards - late.toSet() + moved).sortedBy { it.stars }
+    val mixes = { r: Reward -> (r in Mixable || r in moved) && Shuffled.any { it.isInstance(r) } && r.stars > base }
+    val out = src.filterNot(mixes).toMutableList()
     for (kind in Shuffled) {
-        val open = Rewards.filter { mixes(it) && kind.isInstance(it) }
+        val open = src.filter { mixes(it) && kind.isInstance(it) }
         val mixed = open.toMutableList()
         for (i in mixed.size - 1 downTo 1) {
             val j = next(i + 1)
