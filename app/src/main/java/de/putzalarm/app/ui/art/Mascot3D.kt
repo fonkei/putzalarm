@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import org.json.JSONArray
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 /**
@@ -88,9 +90,38 @@ private fun Outfit.toJson(pose: HeroPose?) = JSONObject().apply {
  * Bürsti in 3D. Bis die Szene steht, zeigt [fallback] die alten Bilder darunter (die WebView ist so lange durchsichtig).
  * Antippen geht an die App ([onTap]) und lässt ihn eine neue Bewegung machen.
  */
-@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility", "JavascriptInterface")
 @Composable
 fun Mascot3D(
+    modifier: Modifier,
+    pose: HeroPose?,
+    look: Outfit,
+    onTap: (() -> Unit)?,
+    fallback: @Composable (Modifier) -> Unit,
+) {
+    // Die WebView anzulegen hält das Tablet kurz an. Darum erst, wenn der Bildschirmwechsel vorbei ist:
+    // bis dahin steht Bürsti als fertiges Bild da, und Überblenden und Lade-Hüpfen laufen flüssig.
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(StartDelayMs)
+        withFrameNanos { }
+        started = true
+    }
+    if (started) {
+        Mascot3DLive(modifier, pose, look, onTap, fallback)
+    } else {
+        Box(modifier.aspectRatio(3f / 4f)) {
+            fallback(Modifier.fillMaxSize())
+            if (onTap != null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { onTap() })
+        }
+    }
+}
+
+/** So lange nach dem Erscheinen eines Bildschirms wartet der 3D-Bürsti, bevor seine WebView entsteht. */
+private const val StartDelayMs = 900L
+
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility", "JavascriptInterface")
+@Composable
+private fun Mascot3DLive(
     modifier: Modifier,
     pose: HeroPose?,
     look: Outfit,
@@ -100,7 +131,8 @@ fun Mascot3D(
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
     val web = remember {
-        WebView(context).apply {
+        val t0 = android.os.SystemClock.uptimeMillis()
+        WebView(context).also { Log.i(Tempo.TAG, "WebView angelegt in ${android.os.SystemClock.uptimeMillis() - t0} ms") }.apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             // ohne feste Größe meldet die WebView der Seite 0 px Höhe und Bürsti wird unsichtbar gezeichnet
             layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
