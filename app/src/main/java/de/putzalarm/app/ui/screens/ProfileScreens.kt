@@ -31,16 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.keyframes
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import de.putzalarm.app.data.Child
 import de.putzalarm.app.ui.art.Icon
@@ -106,10 +107,10 @@ fun ProfilePickerScreen(
                 horizontalArrangement = Arrangement.spacedBy(2.6.u),
             ) {
                 for (c in children) {
-                    ProfileCard(onClick = { onPick(c) }) {
+                    val loading = c.id == opening
+                    ProfileCard(onClick = { onPick(c) }, held = loading) {
                         Box {
-                            ChildAvatar(c, photoDir, 16.u)
-                            if (c.id == opening) LoadingRing(Modifier.matchParentSize())
+                            if (loading) HopGlow { ChildAvatar(c, photoDir, 16.u) } else ChildAvatar(c, photoDir, 16.u)
                             if (editMode) {
                                 Box(Modifier.align(Alignment.BottomEnd).size(5.u).comic(M.Pink, 5.u, 0.45.u).padding(1.u)) {
                                     IconArt(Icon.PENCIL, color = Color.White)
@@ -172,8 +173,8 @@ private fun DetectionSettings(
 }
 
 @Composable
-private fun ProfileCard(onClick: () -> Unit, content: @Composable () -> Unit) {
-    ComicButton(onClick, Modifier.width(21.u), bg = Color.White, radius = 3.u, border = 0.6.u, shadow = 1.u, padding = 2.u) {
+private fun ProfileCard(onClick: () -> Unit, held: Boolean = false, content: @Composable () -> Unit) {
+    ComicButton(onClick, Modifier.width(21.u), bg = Color.White, radius = 3.u, border = 0.6.u, shadow = 1.u, padding = 2.u, held = held) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.8.u)) { content() }
     }
 }
@@ -197,18 +198,34 @@ private fun AddCard(onAdd: () -> Unit) {
     }
 }
 
-/** Drehender bunter Ring um das Profilbild: „Ich lade, gleich geht's los.“ Ohne Text. */
+/**
+ * Während der Startbildschirm lädt: Das Profilbild hüpft und leuchtet sanft (Karte bleibt eingedrückt). Ohne Text.
+ * Die Bewegung läuft nur auf der eigenen Ebene, so bleibt sie auch auf dem älteren Tablet ruhig.
+ */
 @Composable
-private fun LoadingRing(modifier: Modifier) {
-    val spin = rememberInfiniteTransition(label = "laden")
-    val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "drehen")
-    Canvas(modifier.graphicsLayer { rotationZ = turn }) {
-        val w = size.minDimension * 0.09f
-        val inset = w / 2
-        val box = Size(size.width - w, size.height - w)
-        drawCircle(Color.White.copy(alpha = 0.45f), size.minDimension / 2)
-        drawArc(M.Yellow, 0f, 120f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
-        drawArc(M.Pink, 180f, 120f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+private fun HopGlow(content: @Composable () -> Unit) {
+    val anim = rememberInfiniteTransition(label = "laden")
+    val hop by anim.animateFloat(
+        0f, 0f,
+        infiniteRepeatable(keyframes { durationMillis = 1000; 0f at 0; 0f at 150; 1f at 500 using FastOutSlowInEasing; 0f at 900 using LinearOutSlowInEasing }),
+        label = "huepfen",
+    )
+    val glow by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "leuchten")
+    val lift = 1.4.u
+    Box(contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize().graphicsLayer { scaleX = 1.2f + 0.1f * glow; scaleY = 1.2f + 0.1f * glow; alpha = 0.4f + 0.6f * glow }) {
+            drawCircle(Brush.radialGradient(0.6f to Color.White, 1f to Color.White.copy(alpha = 0f)), size.minDimension / 2)
+        }
+        Box(
+            Modifier.graphicsLayer {
+                translationY = -lift.toPx() * hop
+                // kurz zusammengedrückt beim Abspringen, gestreckt in der Luft
+                val squash = if (hop < 0.05f) 0.04f else -0.03f * hop
+                scaleX = 1f + squash
+                scaleY = 1f - squash
+                transformOrigin = TransformOrigin(0.5f, 1f)
+            },
+        ) { content() }
     }
 }
 
