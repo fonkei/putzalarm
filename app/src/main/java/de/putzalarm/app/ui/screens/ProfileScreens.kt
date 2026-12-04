@@ -31,6 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import de.putzalarm.app.data.Child
 import de.putzalarm.app.ui.art.Icon
 import de.putzalarm.app.ui.art.IconArt
@@ -65,6 +76,8 @@ fun ProfilePickerScreen(
     onNewVoices: (Boolean) -> Unit = {},
     rinse: Boolean = true,
     onRinse: (Boolean) -> Unit = {},
+    /** Kind, dessen Start gerade lädt: sein Profilbild bekommt einen drehenden Ring. */
+    opening: String? = null,
 ) {
     DottedBackground {
         Row(Modifier.align(Alignment.TopEnd).padding(3.5.u), horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
@@ -96,6 +109,7 @@ fun ProfilePickerScreen(
                     ProfileCard(onClick = { onPick(c) }) {
                         Box {
                             ChildAvatar(c, photoDir, 16.u)
+                            if (c.id == opening) LoadingRing(Modifier.matchParentSize())
                             if (editMode) {
                                 Box(Modifier.align(Alignment.BottomEnd).size(5.u).comic(M.Pink, 5.u, 0.45.u).padding(1.u)) {
                                     IconArt(Icon.PENCIL, color = Color.White)
@@ -180,6 +194,21 @@ private fun AddCard(onAdd: () -> Unit) {
         }
         BasicText("Neu", style = lilita(4))
         BasicText(" ", style = nunito(1.6))
+    }
+}
+
+/** Drehender bunter Ring um das Profilbild: „Ich lade, gleich geht's los.“ Ohne Text. */
+@Composable
+private fun LoadingRing(modifier: Modifier) {
+    val spin = rememberInfiniteTransition(label = "laden")
+    val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "drehen")
+    Canvas(modifier.graphicsLayer { rotationZ = turn }) {
+        val w = size.minDimension * 0.09f
+        val inset = w / 2
+        val box = Size(size.width - w, size.height - w)
+        drawCircle(Color.White.copy(alpha = 0.45f), size.minDimension / 2)
+        drawArc(M.Yellow, 0f, 120f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+        drawArc(M.Pink, 180f, 120f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 

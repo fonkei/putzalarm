@@ -61,7 +61,9 @@ object Sprites {
         .map { Color(it) }
     private lateinit var res: Resources
     private lateinit var pkg: String
-    private val cache = HashMap<String, ImageBitmap>()
+    // Lesen ohne Sperre: Während im Hintergrund vorgeladen wird, muss das Zeichnen nie auf ein Bild warten,
+    // das gerade für etwas anderes entpackt wird (das machte Animationen hakelig).
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
 
     /** Wo jedes zugeschnittene Bild und der Mund-Ausschnitt (Grinsen/Lachen) im ganzen Bild liegen. */
     private var at: Map<String, IntOffset> = emptyMap()
@@ -121,7 +123,7 @@ object Sprites {
 
     /** Lädt alle Bilder eines Kostüms (und der getragenen Ausrüstung) vor und gibt die Bilder anderer Kostüme frei (bis auf ihr Vorschaubild). */
     fun preload(costume: Costume, gear: List<Gear> = emptyList()) {
-        synchronized(cache) {
+        run {
             cache.keys.removeAll { k ->
                 (k.startsWith("hero_") && !k.startsWith("hero_${costume.key}_") && !k.endsWith("_flex_0")) ||
                     (k.startsWith("acc_") && gear.none { g -> k.startsWith("acc_${g.key}_") } && !k.endsWith("_flex_0"))
@@ -148,10 +150,21 @@ object Sprites {
     }
 
     @SuppressLint("DiscouragedApi")
-    private fun get(name: String): ImageBitmap = synchronized(cache) {
-        cache.getOrPut(name) {
-            val id = res.getIdentifier(name, "drawable", pkg)
-            BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+    private fun get(name: String): ImageBitmap {
+        cache[name]?.let { return it }
+        val id = res.getIdentifier(name, "drawable", pkg)
+        val img = BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+        return cache.putIfAbsent(name, img) ?: img
+    }
+
+    /**
+     * Nur die Bilder, die der Startbildschirm sofort braucht (Winken, Muskeln zeigen), für ein Kostüm.
+     * Läuft im Hintergrund, während das Profilbild sich dreht; den Rest lädt danach [preload].
+     */
+    fun preloadStart(costume: Costume, gear: List<Gear> = emptyList()) {
+        for (p in listOf(HeroPose.WAVE, HeroPose.FLEX)) for (i in 0 until p.frames) {
+            hero(costume, p, i); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
+            for (g in gear) gear(g, p, i)
         }
     }
 }

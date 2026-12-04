@@ -28,12 +28,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import de.putzalarm.app.audio.Sfx
 import de.putzalarm.app.audio.Voice
 import de.putzalarm.app.ui.art.GermKind
 import de.putzalarm.app.ui.art.HeroPose
 import de.putzalarm.app.ui.art.Mascot
+import de.putzalarm.app.ui.art.Sprites
 import de.putzalarm.app.ui.art.drawGerm
 import de.putzalarm.app.ui.art.drawStar
 import de.putzalarm.app.ui.theme.M
@@ -116,6 +118,54 @@ private class Layout(val w: Float, val h: Float) {
     val germ = 105f * s
     fun cupHit(o: Offset) = (o - cup(50f, 50f)).getDistance() < cupS * 0.9f
     fun sinkHit(o: Offset) = Rect(sink(0f, 0f), sink(160f, 100f)).inflate(ss * 20f).contains(o)
+
+    // Formen werden einmal gebaut und dann in jedem Bild wiederverwendet (spart Arbeit auf dem Tablet)
+    val mouthInner: Path = Path().apply { addOval(Rect(p(55f, 62f), Size(390f * s, 276f * s))) }
+    /** Wasser im Mund mit Wellen, Oberkante bei y = 0 im Mund-Raster; beim Zeichnen verschoben. */
+    val wave: Path = Path().apply {
+        var x = -300f
+        moveTo(p(x, 0f).x, p(x, 0f).y)
+        repeat(11) {
+            val c1 = p(x + 25f, -22f); val e1 = p(x + 50f, 0f)
+            val c2 = p(x + 75f, 22f); val e2 = p(x + 100f, 0f)
+            quadraticTo(c1.x, c1.y, e1.x, e1.y)
+            quadraticTo(c2.x, c2.y, e2.x, e2.y)
+            x += 100f
+        }
+        val br = p(x, 420f); val bl = p(-300f, 420f)
+        lineTo(br.x, br.y); lineTo(bl.x, bl.y); close()
+    }
+    val cupGlass: Path = Path().apply {
+        moveTo(cup(22f, 10f).x, cup(22f, 10f).y); lineTo(cup(78f, 10f).x, cup(78f, 10f).y)
+        lineTo(cup(70f, 92f).x, cup(70f, 92f).y); lineTo(cup(30f, 92f).x, cup(30f, 92f).y); close()
+    }
+    val cupWater: Path = Path().apply {
+        moveTo(cup(26f, 40f).x, cup(26f, 40f).y)
+        quadraticTo(cup(38f, 33f).x, cup(38f, 33f).y, cup(50f, 40f).x, cup(50f, 40f).y)
+        quadraticTo(cup(62f, 47f).x, cup(62f, 47f).y, cup(74f, 40f).x, cup(74f, 40f).y)
+        lineTo(cup(69f, 89f).x, cup(69f, 89f).y); lineTo(cup(31f, 89f).x, cup(31f, 89f).y); close()
+    }
+    val sinkBasin: Path = Path().apply {
+        moveTo(sink(8f, 34f).x, sink(8f, 34f).y); lineTo(sink(152f, 34f).x, sink(152f, 34f).y)
+        quadraticTo(sink(146f, 92f).x, sink(146f, 92f).y, sink(80f, 92f).x, sink(80f, 92f).y)
+        quadraticTo(sink(14f, 92f).x, sink(14f, 92f).y, sink(8f, 34f).x, sink(8f, 34f).y); close()
+    }
+    val sinkInner: Path = Path().apply {
+        moveTo(sink(20f, 40f).x, sink(20f, 40f).y); lineTo(sink(140f, 40f).x, sink(140f, 40f).y)
+        quadraticTo(sink(132f, 80f).x, sink(132f, 80f).y, sink(80f, 82f).x, sink(80f, 82f).y)
+        quadraticTo(sink(28f, 84f).x, sink(28f, 84f).y, sink(20f, 40f).x, sink(20f, 40f).y); close()
+    }
+}
+
+/** Hält das Layout, solange sich die Bildschirmgröße nicht ändert. */
+private class LayoutCache {
+    private var last: Layout? = null
+    fun of(w: Float, h: Float): Layout = last?.takeIf { it.w == w && it.h == h } ?: Layout(w, h).also { last = it }
+}
+
+/** Lädt die Monsterbilder für den Mund im Hintergrund, damit beim ersten Wackeln nichts hakt. */
+private suspend fun warmGerms() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    for ((kind, color) in MouthGerms) for (f in 0..1) Sprites.germ(kind, color, f)
 }
 
 private suspend fun waitQuiet(voice: Voice) {
@@ -141,6 +191,8 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
     val clock = rememberClock()
     var tapAt by remember { mutableStateOf<Float?>(null) }
     var starAt by remember { mutableStateOf<Float?>(null) }
+    val layouts = remember { LayoutCache() }
+    LaunchedEffect(Unit) { warmGerms() }
     BackHandler { voice.stop(); onQuit() }
     LaunchedEffect(Unit) {
         delay(400)
@@ -165,16 +217,18 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
         done()
     }
     DottedBackground(M.Cream) {
-        Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.FLEX)
+        // Fertige Bilder statt 3D-Szene: der Mund mit Wasser und Monstern braucht die ganze Kraft des Tablets
+        Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.FLEX, live3D = false)
         Canvas(
-            Modifier.fillMaxSize().pointerInput(Unit) {
+            // Eigene Ebene: pro Bild wird nur der Mund neu gemalt, nicht der Punkte-Hintergrund darunter
+            Modifier.fillMaxSize().graphicsLayer().pointerInput(Unit) {
                 detectTapGestures { pos ->
                     if (tapAt == null && Layout(size.width.toFloat(), size.height.toFloat()).cupHit(pos)) tapAt = clock()
                 }
             },
         ) {
             val now = clock()
-            val g = Layout(size.width, size.height)
+            val g = layouts.of(size.width, size.height)
             val t = tapAt?.let { now - it } ?: -1f
             // Wasserstand im Mund, Schwappen und Backen-Aufblasen
             val level = when {
@@ -254,6 +308,8 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
 @Composable
 fun SpitScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit) {
     val done by rememberUpdatedState(onDone)
+    val layouts = remember { LayoutCache() }
+    LaunchedEffect(Unit) { warmGerms() }
     val clock = rememberClock()
     var tapAt by remember { mutableStateOf<Float?>(null) }
     BackHandler { voice.stop(); done() }
@@ -286,16 +342,17 @@ fun SpitScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit) {
         }
     }
     DottedBackground(M.Cream) {
-        Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.JUBEL)
+        Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.JUBEL, live3D = false)
         Canvas(
-            Modifier.fillMaxSize().pointerInput(Unit) {
+            // Eigene Ebene: pro Bild wird nur der Mund neu gemalt, nicht der Punkte-Hintergrund darunter
+            Modifier.fillMaxSize().graphicsLayer().pointerInput(Unit) {
                 detectTapGestures { pos ->
                     if (tapAt == null && Layout(size.width.toFloat(), size.height.toFloat()).sinkHit(pos)) tapAt = clock()
                 }
             },
         ) {
             val now = clock()
-            val g = Layout(size.width, size.height)
+            val g = layouts.of(size.width, size.height)
             val t = tapAt?.let { now - it } ?: -1f
             val puffK = if (t in 0f..0.9f) sin(t / 0.9f * PI.toFloat()) else 0f
             val gather = if (t < 0f) 0f else ease(t / 0.5f) * 0.8f
@@ -367,8 +424,7 @@ private fun DrawScope.drawMouth(
         drawOval(M.Ink, g.p(18f, 28f), Size(464f * s, 344f * s), style = Stroke(9f * s))
         drawLine(Color(0xFFFFB3C6), g.p(95f, 112f), g.p(160f, 86f), 10f * s, StrokeCap.Round)
         drawLine(Color(0xFFFFB3C6), g.p(405f, 112f), g.p(340f, 86f), 10f * s, StrokeCap.Round)
-        val inner = Path().apply { addOval(Rect(g.p(55f, 62f), Size(390f * s, 276f * s))) }
-        clipPath(inner) {
+        clipPath(g.mouthInner) {
             drawRect(MouthDark, g.p(55f, 62f), Size(390f * s, 276f * s))
             drawOval(Tongue, g.p(130f, 192f), Size(240f * s, 116f * s))
             drawLine(Color(0xFFE86D8A), g.p(250f, 205f), g.p(250f, 265f), 6f * s, StrokeCap.Round)
@@ -385,20 +441,7 @@ private fun DrawScope.drawMouth(
             }
             if (level > 0f) {
                 val top = 410f - level * 280f
-                val wave = Path().apply {
-                    var x = -300f + waveShift
-                    moveTo(g.p(x, top).x, g.p(x, top).y)
-                    repeat(11) {
-                        val c1 = g.p(x + 25f, top - 22f); val e1 = g.p(x + 50f, top)
-                        val c2 = g.p(x + 75f, top + 22f); val e2 = g.p(x + 100f, top)
-                        quadraticTo(c1.x, c1.y, e1.x, e1.y)
-                        quadraticTo(c2.x, c2.y, e2.x, e2.y)
-                        x += 100f
-                    }
-                    val br = g.p(x, 480f); val bl = g.p(-300f, 480f)
-                    lineTo(br.x, br.y); lineTo(bl.x, bl.y); close()
-                }
-                withTransform({ translate(sloshX * s, 0f); rotate(sloshRot, g.c) }) { drawPath(wave, Water.copy(alpha = 0.78f)) }
+                withTransform({ rotate(sloshRot, g.c); translate((sloshX + waveShift - 100f) * s, top * s) }) { drawPath(g.wave, Water.copy(alpha = 0.78f)) }
             }
             for ((x, y, r) in foam) {
                 val c = g.p(x + (250f - x) * gather, y + (215f - y) * gather)
@@ -413,24 +456,12 @@ private fun DrawScope.drawMouth(
 
 private fun DrawScope.drawCup(g: Layout, water: Float) {
     fun pt(x: Float, y: Float) = g.cup(x, y)
-    val glass = Path().apply {
-        moveTo(pt(22f, 10f).x, pt(22f, 10f).y); lineTo(pt(78f, 10f).x, pt(78f, 10f).y)
-        lineTo(pt(70f, 92f).x, pt(70f, 92f).y); lineTo(pt(30f, 92f).x, pt(30f, 92f).y); close()
-    }
     val k = g.cupS / 100f
-    drawPath(glass, Color(0xFFE8F6FF))
-    if (water > 0f) {
-        val w = Path().apply {
-            moveTo(pt(26f, 40f).x, pt(26f, 40f).y)
-            quadraticTo(pt(38f, 33f).x, pt(38f, 33f).y, pt(50f, 40f).x, pt(50f, 40f).y)
-            quadraticTo(pt(62f, 47f).x, pt(62f, 47f).y, pt(74f, 40f).x, pt(74f, 40f).y)
-            lineTo(pt(69f, 89f).x, pt(69f, 89f).y); lineTo(pt(31f, 89f).x, pt(31f, 89f).y); close()
-        }
-        drawPath(w, Water, alpha = water)
-    }
+    drawPath(g.cupGlass, Color(0xFFE8F6FF))
+    if (water > 0f) drawPath(g.cupWater, Water, alpha = water)
     drawLine(Color.White, pt(32f, 52f), pt(42f, 52f), 4f * k, StrokeCap.Round)
     drawLine(Color.White, pt(34f, 66f), pt(43f, 66f), 4f * k, StrokeCap.Round)
-    drawPath(glass, M.Ink, style = Stroke(5f * k))
+    drawPath(g.cupGlass, M.Ink, style = Stroke(5f * k))
 }
 
 private fun DrawScope.drawSink(g: Layout) {
@@ -439,20 +470,10 @@ private fun DrawScope.drawSink(g: Layout) {
     drawLine(M.Ink, pt(104f, 6f), pt(104f, 22f), 7f * k, StrokeCap.Round)
     drawLine(M.Ink, pt(104f, 22f), pt(122f, 22f), 7f * k, StrokeCap.Round)
     drawLine(Color(0xFF9AA7B8), pt(100f, 6f), pt(110f, 6f), 9f * k, StrokeCap.Round)
-    val basin = Path().apply {
-        moveTo(pt(8f, 34f).x, pt(8f, 34f).y); lineTo(pt(152f, 34f).x, pt(152f, 34f).y)
-        quadraticTo(pt(146f, 92f).x, pt(146f, 92f).y, pt(80f, 92f).x, pt(80f, 92f).y)
-        quadraticTo(pt(14f, 92f).x, pt(14f, 92f).y, pt(8f, 34f).x, pt(8f, 34f).y); close()
-    }
-    drawPath(basin, Color.White)
-    val inner = Path().apply {
-        moveTo(pt(20f, 40f).x, pt(20f, 40f).y); lineTo(pt(140f, 40f).x, pt(140f, 40f).y)
-        quadraticTo(pt(132f, 80f).x, pt(132f, 80f).y, pt(80f, 82f).x, pt(80f, 82f).y)
-        quadraticTo(pt(28f, 84f).x, pt(28f, 84f).y, pt(20f, 40f).x, pt(20f, 40f).y); close()
-    }
-    drawPath(inner, Color(0xFFE8F6FF))
+    drawPath(g.sinkBasin, Color.White)
+    drawPath(g.sinkInner, Color(0xFFE8F6FF))
     drawOval(M.Ink, pt(71f, 66f), Size(18f * k, 8f * k))
-    drawPath(basin, M.Ink, style = Stroke(6f * k))
+    drawPath(g.sinkBasin, M.Ink, style = Stroke(6f * k))
 }
 
 /** Gelber, pulsierender Ring: hier tippen. */
