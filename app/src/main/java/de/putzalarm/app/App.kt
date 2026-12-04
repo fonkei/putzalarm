@@ -51,6 +51,8 @@ import de.putzalarm.app.ui.art.Sprites
 import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 sealed interface Screen {
     data class Picker(val editMode: Boolean = false) : Screen
@@ -89,6 +91,9 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
     val context = LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Picker()) }
     var pendingBrush by remember { mutableStateOf<String?>(null) }
+    // Kind, dessen Startbildschirm gerade vorbereitet wird (das Profilbild zeigt solange einen drehenden Ring)
+    var opening by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     // Neue oder alte Stimmen (Elternbereich)
     SideEffect { voice.useRecordings = store.newVoices; sfx.useRecordings = store.newVoices }
 
@@ -127,7 +132,21 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                 children = store.children,
                 photoDir = store.photoDir,
                 editMode = s.editMode,
-                onPick = { c -> screen = if (s.editMode) Screen.Edit(c.id) else Screen.Home(c.id) },
+                onPick = { c ->
+                    if (s.editMode) screen = Screen.Edit(c.id)
+                    else if (opening == null) {
+                        // Erst sofort ein sichtbares Zeichen, dann die Bilder für den Start im Hintergrund laden,
+                        // damit der Startbildschirm danach ohne Stocken erscheint
+                        opening = c.id
+                        scope.launch {
+                            val look = c.outfit
+                            runCatching { withContext(Dispatchers.Default) { Sprites.preloadStart(look.costume, look.gear) } }
+                            screen = Screen.Home(c.id)
+                            opening = null
+                        }
+                    }
+                },
+                opening = opening,
                 onAdd = { screen = if (s.editMode) Screen.Edit(null) else Screen.Gate(Screen.Edit(null)) },
                 onParents = { screen = Screen.Gate(Screen.Picker(editMode = true)) },
                 onDoneEditing = { screen = Screen.Picker() },

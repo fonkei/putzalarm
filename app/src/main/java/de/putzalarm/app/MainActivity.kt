@@ -38,6 +38,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             PutzalarmTheme { App(store, voice, sfx) }
         }
+        // Die erste WebView im Prozess startet erst die ganze Browser-Engine und braucht lange. Das passiert jetzt
+        // gleich nach dem Start, während das Kind noch sein Bild sucht, und nicht erst beim Öffnen des Startbildschirms.
+        window.decorView.postDelayed({
+            if (!isFinishing) runCatching { android.webkit.WebView(this).destroy() }
+        }, 1200)
     }
 
     override fun onDestroy() {
