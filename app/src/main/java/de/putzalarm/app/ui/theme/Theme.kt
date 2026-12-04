@@ -124,11 +124,13 @@ fun ComicButton(
     border: Dp = 0.6.u,
     shadow: Dp = 1.1.u,
     padding: Dp = 2.u,
+    /** true: bleibt eingedrückt wie ein gedrückter Knopf (z. B. während etwas lädt). */
+    held: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val sink = if (pressed) shadow * 0.8f else 0.dp
+    val sink = if (pressed || held) shadow * 0.8f else 0.dp
     Box(
         modifier
             .padding(bottom = shadow)
