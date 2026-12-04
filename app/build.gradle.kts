@@ -82,4 +82,9 @@ dependencies {
 
     // Gesichtserkennung läuft komplett auf dem Gerät (gebündeltes Modell, kein Netz nötig).
     implementation("com.google.mlkit:face-detection:16.1.7")
+
+    // QR-Code zum Koppeln zweier Tablets (Elternbereich: Teilen), läuft komplett auf dem Gerät.
+    implementation("com.google.zxing:core:3.5.3")
+
+    testImplementation("junit:junit:4.13.2")
 }

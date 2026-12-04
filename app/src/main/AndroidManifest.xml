@@ -4,6 +4,8 @@
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Nur fürs Teilen des Fortschritts zwischen Tablets (Firebase), sonst läuft alles offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>
         <intent>

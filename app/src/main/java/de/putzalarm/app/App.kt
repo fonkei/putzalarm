@@ -69,6 +69,8 @@ sealed interface Screen {
     data class TreasureMap(val childId: String) : Screen
     data class Album(val childId: String, val highlight: Int? = null, val back: Screen? = null) : Screen
     data class Wardrobe(val childId: String) : Screen
+    /** Elternbereich: Fortschritt mit einem anderen Tablet teilen. */
+    data class Share(val childId: String) : Screen
 }
 
 /** Zu welchem Kind ein Bildschirm gehört (für Super Bürstis Outfit). */
@@ -87,7 +89,7 @@ private val Screen.childId: String?
     }
 
 @Composable
-fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
+fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice, sfx: Sfx) {
     val context = LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Picker()) }
     var pendingBrush by remember { mutableStateOf<String?>(null) }
@@ -168,7 +170,11 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                 onSave = { c -> store.upsert(c); screen = Screen.Picker() },
                 onDelete = { c -> store.delete(c.id); screen = Screen.Picker() },
                 onCancel = { screen = Screen.Picker() },
+                onShare = { c -> store.upsert(c); screen = Screen.Share(c.id) },
             )
+            is Screen.Share -> store.get(s.childId)?.let { c ->
+                de.putzalarm.app.ui.screens.TeilenScreen(c, teilen, onBack = { screen = Screen.Edit(c.id) })
+            }
             is Screen.Home -> store.get(s.childId)?.let { c ->
                 HomeScreen(
                     child = c,
