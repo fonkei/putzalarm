@@ -353,6 +353,9 @@ class ProfileStore(context: Context) {
 
     fun get(id: String): Child? = children.firstOrNull { it.id == id }
 
+    /** Wird nach jedem Speichern der Kinder aufgerufen (z. B. damit geteilte Kinder abgeglichen werden). */
+    var onSaved: (() -> Unit)? = null
+
     fun upsert(child0: Child) {
         val others = children.filter { it.id != child0.id }
         val child = (if (child0.chestOrder.isEmpty()) chestOrderFor(child0, others) else child0)
@@ -558,6 +561,7 @@ class ProfileStore(context: Context) {
                 tmp.delete()
             }
         }
+        onSaved?.invoke()
     }
 }
 

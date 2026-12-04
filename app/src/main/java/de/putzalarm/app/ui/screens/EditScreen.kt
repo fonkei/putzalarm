@@ -73,6 +73,8 @@ fun EditChildScreen(
     onSave: (Child) -> Unit,
     onDelete: (Child) -> Unit,
     onCancel: () -> Unit,
+    /** Mit einem anderen Tablet teilen (speichert vorher die Änderungen). */
+    onShare: (Child) -> Unit = {},
 ) {
     val context = LocalContext.current
     var name by remember { mutableStateOf(initial?.name ?: "") }
@@ -182,6 +184,10 @@ fun EditChildScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
                     if (initial != null) {
                         RoundIconButton(Icon.TRASH, { askDelete = true }, bg = if (askDelete) M.Pink else Color.White, tint = if (askDelete) Color.White else M.Ink)
+                        ComicButton(
+                            onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar)) },
+                            bg = M.Yellow,
+                        ) { BasicText("Teilen", style = lilita(3.6, M.Ink, TextAlign.Center)) }
                     }
                     ComicButton(
                         onClick = {

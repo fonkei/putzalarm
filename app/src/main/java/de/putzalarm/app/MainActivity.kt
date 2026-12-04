@@ -16,6 +16,7 @@ import de.putzalarm.app.ui.theme.PutzalarmTheme
 class MainActivity : ComponentActivity() {
     private lateinit var voice: Voice
     private lateinit var sfx: Sfx
+    private lateinit var teilen: de.putzalarm.app.data.Teilen
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,19 +31,26 @@ class MainActivity : ComponentActivity() {
         de.putzalarm.app.ui.art.Sprites.init(resources, packageName)
         Thread { de.putzalarm.app.ui.art.Sprites.preload(de.putzalarm.app.ui.art.Costume.GOLD) }.start()
         val store = ProfileStore(applicationContext)
+        teilen = de.putzalarm.app.data.Teilen(applicationContext, store)
         voice = Voice(this)
         sfx = Sfx(this)
         voice.renderScreams(java.io.File(cacheDir, "rufe"), de.putzalarm.app.ui.screens.BrushGame.Screams) { shown, file ->
             sfx.addWord(shown, file)
         }
         setContent {
-            PutzalarmTheme { App(store, voice, sfx) }
+            PutzalarmTheme { App(store, teilen, voice, sfx) }
         }
         // Die erste WebView im Prozess startet erst die ganze Browser-Engine und braucht lange. Das passiert jetzt
         // gleich nach dem Start, während das Kind noch sein Bild sucht, und nicht erst beim Öffnen des Startbildschirms.
         window.decorView.postDelayed({
             if (!isFinishing) runCatching { android.webkit.WebView(this).destroy() }
         }, 1200)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Geteilte Kinder mit den anderen Tablets abgleichen (still im Hintergrund, ohne Internet passiert einfach nichts)
+        teilen.abgleichen()
     }
 
     override fun onDestroy() {
