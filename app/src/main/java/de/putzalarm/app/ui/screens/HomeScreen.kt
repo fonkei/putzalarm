@@ -71,7 +71,11 @@ fun HomeScreen(
     greet: (String) -> Unit,
 ) {
     val isDarth = child.outfit.costume == de.putzalarm.app.ui.art.Costume.DARTH
-    LaunchedEffect(child.id) { greet(Greetings.next(child, isDarth)) }
+    LaunchedEffect(child.id) {
+        androidx.compose.runtime.withFrameNanos { }
+        de.putzalarm.app.ui.art.Tempo.step("Startbildschirm erstes Bild")
+        greet(Greetings.next(child, isDarth))
+    }
     BackHandler(onBack = onSwitch)
     val snow = remember { de.putzalarm.app.ui.art.snowToday() }
     BackdropBox(child.backdropNow) {

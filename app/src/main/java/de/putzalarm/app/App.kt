@@ -138,9 +138,11 @@ fun App(store: ProfileStore, voice: Voice, sfx: Sfx) {
                         // Erst sofort ein sichtbares Zeichen, dann die Bilder für den Start im Hintergrund laden,
                         // damit der Startbildschirm danach ohne Stocken erscheint
                         opening = c.id
+                        de.putzalarm.app.ui.art.Tempo.start("Profil angetippt")
                         scope.launch {
                             val look = c.outfit
                             runCatching { withContext(Dispatchers.Default) { Sprites.preloadStart(look.costume, look.gear) } }
+                            de.putzalarm.app.ui.art.Tempo.step("Startbilder geladen")
                             screen = Screen.Home(c.id)
                             opening = null
                         }
