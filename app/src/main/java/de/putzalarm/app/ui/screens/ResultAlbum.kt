@@ -395,7 +395,8 @@ internal fun BossCard(b: de.putzalarm.app.data.Boss, wins: Int, onClose: () -> U
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            BossImage(b, Modifier.fillMaxWidth())
+            // Das Bild nimmt nur den Platz, der nach Name und Siegen übrig bleibt, damit lange Namen nie abgeschnitten werden
+            BossImage(b, Modifier.weight(1f, fill = false).fillMaxWidth())
             Spacer(Modifier.height(1.u))
             BasicText(b.name, style = lilita(5.4, align = TextAlign.Center), maxLines = 2)
             if (wins > 1) BasicText("×$wins", style = lilita(4))
@@ -426,7 +427,8 @@ internal fun MonsterCard(m: de.putzalarm.app.data.Monster, owned: Boolean, level
         ) {
             MonsterImage(
                 m,
-                Modifier.fillMaxWidth(0.9f).offset(y = (-2 * bounce).u).scale(1f + 0.04f * bounce, 1f - 0.04f * bounce),
+                // Das Bild nimmt nur den Platz, der nach Sternen und Name übrig bleibt, damit lange Namen nie abgeschnitten werden
+                Modifier.weight(1f, fill = false).fillMaxWidth(0.9f).offset(y = (-2 * bounce).u).scale(1f + 0.04f * bounce, 1f - 0.04f * bounce),
                 tint = if (owned) null else M.Ink.copy(alpha = 0.25f),
             )
             if (owned) LevelStars(level, star = 4.u)
