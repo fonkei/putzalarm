@@ -119,6 +119,9 @@ data class Giant(val id: Int, val name: String)
 val Giants = listOf(
     Giant(0, "Bonbon-Bulle"), Giant(1, "Schoko-Flatterich"), Giant(2, "Zacken-Zyklop"), Giant(3, "Kaugummi-Kaiser"),
     Giant(4, "Krakenkrümel"), Giant(5, "Lakritz-Drache"), Giant(6, "Karamell-König"), Giant(7, "Limo-Teufelchen"),
+    // Neu im Dezember 2026
+    Giant(8, "Zuckerwatte-Zottel"), Giant(9, "Streusel-Stinker"), Giant(10, "Cola-Kribbler"), Giant(11, "Pudding-Prinz"),
+    Giant(12, "Keks-Krawallo"), Giant(13, "Brause-Brüller"), Giant(14, "Zuckerstangen-Zyklop"), Giant(15, "Sahne-Schreck"),
 )
 
 /** Bonus-Sterne für einen besiegten Riesen-Boss. */

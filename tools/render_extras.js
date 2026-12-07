@@ -3,6 +3,7 @@
 //  - Ausrüstung als eigene Ebene je Bild: acc_<teil>_<pose>_<bild>
 //  - Schlüpflinge aus dem Überraschungsei: germ_<form>_egg_c<farbe>_f0
 //  - Riesen-Bosse: giant_<nr>_f<0|1>
+// Nur neue Riesen rendern: GIANTS_FROM=8 (die älteren Bilder bleiben dann unberührt).
 // Aufruf: node tools/render_extras.js <pfad/zu/three.min.js (three@0.149.0)> [Ausgabeordner]
 // Danach: python3 tools/to_webp.py (wandelt die PNGs in WebP um). hero_layout.json wird ergänzt, alte Einträge bleiben.
 const { chromium } = require('playwright');
@@ -30,6 +31,15 @@ const GIANTS = [
   ['cube', 0x3b2a55, { horns: 4, wings: true, wingColor: 0xff3d7f, fangs: true }],
   ['star', 0xffb627, { crown: true, spikes: true, fangs: true }],
   ['drop', 0xff7a5c, { horns: 2, wings: true, wingColor: 0xffd23f }],
+  // Dezember 2026: Bosse 8 bis 15
+  ['blob', 0xffc1cc, {puffs: true, puffColor: 0xbfe8ff, horns: 2, hornColor: 0xffecce, fangs: true}],
+  ['bean', 0x3f4455, {sprinkles: true, mohawk: true, mohawkColor: 0xffe14d, teeth: true}],
+  ['drop', 0x6b4b20, {antennae: true, antennaColor: 0xfff26b, fangs: true, spikes: true}],
+  ['jelly', 0xffb83c, {drips: true, dripColor: 0x703924, crown: true, fangs: true}],
+  ['cube', 0xd3963f, {chips: true, horns: 2, hornColor: 0x3b1f10, teeth: true}],
+  ['star', 0x2fd0ff, {pattern: 'stripes', mohawk: true, mohawkColor: 0xfff54d, wings: true, wingColor: 0xff3d7f, fangs: true}],
+  ['cyclops', 0xff3e4d, {antlers: true, lolli: true, teeth: true}],
+  ['blob', 0xff5c8a, {cherry: true, drips: true, dripColor: 0xffffff, pattern: 'dots', ears: true, fangs: true}],
 ];
 
 (async () => {
@@ -45,7 +55,7 @@ const GIANTS = [
 
   // QUICK=move1,move2: nur Körper (Gold) und Umhang dieser Moves, zum Ausprobieren
   const QUICK = process.env.QUICK ? process.env.QUICK.split(',') : null;
-  const shots = await page.evaluate(({ OLD_MOVES, OLD_COSTUMES, NEW_COSTUMES, EGGS, GIANTS, PALETTE, QUICK }) => {
+  const shots = await page.evaluate(({ OLD_MOVES, OLD_COSTUMES, NEW_COSTUMES, EGGS, GIANTS, PALETTE, QUICK, GFROM }) => {
     const P = window.PUTZ, T = THREE, res = {};
     const { renderer, scene, hero } = P;
     renderer.setPixelRatio(1);
@@ -187,6 +197,7 @@ const GIANTS = [
     const big = new T.OrthographicCamera(-0.82, 0.82, 0.86, -0.78, 0.1, 20);
     big.position.set(0, 0, 5); big.lookAt(0, 0, 0);
     GIANTS.forEach(([kind, hex, extra], i) => {
+      if (i < GFROM) return;
       const m = P.giant(kind, hex, extra);
       m.g.position.set(0, 0, 0); m.g.rotation.y = 0.18;
       [0.35, -0.35].forEach((w, f) => {
@@ -196,7 +207,7 @@ const GIANTS = [
       scene.remove(m.g);
     });
     return res;
-  }, { OLD_MOVES, OLD_COSTUMES, NEW_COSTUMES, EGGS, GIANTS, PALETTE, QUICK });
+  }, { OLD_MOVES, OLD_COSTUMES, NEW_COSTUMES, EGGS, GIANTS, PALETTE, QUICK, GFROM: +(process.env.GIANTS_FROM || 0) });
 
   // Lage-Datei ergänzen: vorhandene Einträge bleiben, wie sie sind
   const add = JSON.parse(shots.__layout);
