@@ -263,7 +263,8 @@ private fun ZoneStars(n: Int, zone: Int, modifier: Modifier) {
 @Composable
 fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String) -> Unit = {}) {
     var shown by remember { mutableStateOf<de.putzalarm.app.data.Monster?>(null) }
-    BackHandler { if (shown != null) shown = null else onBack() }
+    var shownBoss by remember { mutableStateOf<de.putzalarm.app.data.Boss?>(null) }
+    BackHandler { if (shown != null) shown = null else if (shownBoss != null) shownBoss = null else onBack() }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(M.Pink).padding(horizontal = 5.u, vertical = 3.5.u)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -277,7 +278,7 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
             )
         }
         Spacer(Modifier.height(1.6.u))
-        // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe mit rotem Kreuz, noch nie besiegte nur als Schatten.
+        // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe und antippbar für die Großansicht, noch nie besiegte nur als Schatten.
         // Je Reihe acht, seit Dezember 2026 gibt es 16 Bosse (zwei Reihen).
         Column(
             Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.5.u).padding(horizontal = 2.u, vertical = 0.6.u),
@@ -293,11 +294,12 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
                         val wins = child.bossWinsOf(b.id)
                         Row(
                             Modifier.clickable(remember { MutableInteractionSource() }, null) {
+                                if (wins > 0) shownBoss = b
                                 say(if (wins > 0) "${b.name}! Den hast du schon ${if (wins == 1) "einmal" else "$wins mal"} besiegt." else "Diesen Boss hast du noch nicht besiegt. Vielleicht kommt er bald!")
                             },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BossImage(b, Modifier.width(7.u), beaten = wins > 0, tint = if (wins > 0) null else M.Ink.copy(alpha = 0.25f))
+                            BossImage(b, Modifier.width(7.u), tint = if (wins > 0) null else M.Ink.copy(alpha = 0.25f))
                             if (wins > 1) BasicText("×$wins", style = lilita(2.4))
                         }
                     }
@@ -362,6 +364,31 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
         }
     }
     shown?.let { m -> MonsterCard(m, owned = m.id in child.stickers, level = child.level(m.id), onClose = { shown = null }) }
+    shownBoss?.let { b -> BossCard(b, wins = child.bossWinsOf(b.id), onClose = { shownBoss = null }) }
+    }
+}
+
+/** Großansicht eines besiegten Bosses aus dem Album (zappelt, ohne Kreuz); antippen schließt sie wieder. */
+@Composable
+private fun BossCard(b: de.putzalarm.app.data.Boss, wins: Int, onClose: () -> Unit) {
+    val pop = remember { Animatable(0.4f) }
+    LaunchedEffect(b) { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)) }
+    Box(
+        Modifier.fillMaxSize().background(M.Ink.copy(alpha = 0.55f))
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.scale(pop.value).fillMaxHeight(0.86f).aspectRatio(0.8f)
+                .comic(RareGold, 4.u, 0.7.u, 1.2.u).padding(3.u),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            BossImage(b, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(1.u))
+            BasicText(b.name, style = lilita(5.4, align = TextAlign.Center), maxLines = 2)
+            if (wins > 1) BasicText("×$wins", style = lilita(4))
+        }
     }
 }
 
