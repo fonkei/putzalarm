@@ -40,12 +40,17 @@ import kotlin.random.Random
  * rechts bunt, so weit Bürstis 3D-Szene im Hintergrund schon geladen ist. Ganz bunt: kurzes Glitzern, dann [onDone].
  */
 @Composable
-fun LoadingScreen(onDone: () -> Unit) {
+fun LoadingScreen(start: () -> Unit = {}, onDone: () -> Unit) {
     val shown = remember { mutableFloatStateOf(0f) }
     val clock = remember { mutableFloatStateOf(0f) }
     val sparkle = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
+        // erst die Zahnbürste zeigen, dann das schwere Laden anstoßen (die WebView anzulegen hält alles kurz an)
+        withFrameNanos { }
+        withFrameNanos { }
+        kotlinx.coroutines.delay(150)
+        start()
         val t0 = withFrameNanos { it }
         var last = t0
         while (true) {
