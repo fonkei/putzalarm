@@ -150,6 +150,7 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                             if (de.putzalarm.app.ui.art.Buersti3D.lastChild != c.id) {
                                 de.putzalarm.app.ui.art.Buersti3D.lastChild = c.id
                                 de.putzalarm.app.ui.art.Buersti3D.introShown = false
+                                de.putzalarm.app.ui.art.Buersti3D.arriving = true
                             }
                             screen = Screen.Home(c.id)
                             opening = null

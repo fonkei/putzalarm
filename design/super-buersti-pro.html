@@ -190,7 +190,7 @@ THREE.ColorManagement.legacyMode=false;
 const TEST=location.search.includes('test');
 // In der App (assets/buersti/index.html) setzt die Seite window.PUTZ_APP: keine Knöpfe, durchsichtig, sparsam
 const APP=!!window.PUTZ_APP;
-const Android=window.Android||{ready(){},fail(){},slow(){},log(){}};
+const Android=window.Android||{ready(){},fail(){},slow(){},log(){},landed(){}};
 const alog=m=>{try{Android.log&&Android.log(String(m));}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer;
@@ -1378,7 +1378,7 @@ if(APP)cvs.style.opacity='0';
 function introStep(dt){intro.t+=dt;const u=Math.min(1,intro.t/intro.T),e=1-Math.pow(1-u,3),f=1-e;
   // von oben rechts schräg herein, leicht in die Kurve gelegt, und auf der Stelle landen
   hero.position.set(f*3.2,f*f*7.5+f*1.2,-f*1.5);hero.rotation.z=f*.45;introK=e;
-  if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;}}
+  if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;try{Android.landed&&Android.landed();}catch(e){}}}
 function startIntro(mode){if(shown||dead)return;shown=true;
   if(mode==='fly'&&!reduce){intro={t:0,T:1.6};setClip('fly');introStep(0);}
   else cvs.style.transition='opacity .35s ease-out';

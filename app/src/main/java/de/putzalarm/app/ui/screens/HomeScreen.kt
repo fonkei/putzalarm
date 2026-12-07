@@ -83,6 +83,8 @@ fun HomeScreen(
         androidx.compose.runtime.withFrameNanos { }
         de.putzalarm.app.ui.art.Tempo.step("Startbildschirm erstes Bild")
         // Beim Auspacken redet Bürsti zu den Geschenken, die Begrüßung entfällt dann
+        // Fliegt Bürsti gerade erst herein, spricht er erst nach dem Landen
+        de.putzalarm.app.ui.art.Buersti3D.awaitArrival()
         if (!unpacking) greet(Greetings.next(child, isDarth))
     }
     BackHandler(onBack = onSwitch)
