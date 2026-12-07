@@ -50,6 +50,14 @@ object Buersti3D {
 
     private var warm: BuerstiScene? = null
 
+    /** Die beim Start vorgeladene Szene, solange der Ladebildschirm auf sie wartet (bleibt auch nach [takeWarm]). */
+    var loading by mutableStateOf<BuerstiScene?>(null)
+        private set
+
+    /** Vorladen ging gar nicht: der Ladebildschirm wartet dann nicht. */
+    var loadFailed by mutableStateOf(false)
+        private set
+
     /**
      * Lädt die Szene gleich beim App-Start unsichtbar hinter der App (die Seite malt nichts, bis sie auftreten soll).
      * Der erste Bürsti übernimmt sie dann fertig geladen.
@@ -66,7 +74,8 @@ object Buersti3D {
             // ganz nach hinten, hinter die Oberfläche der App
             (activity.window.decorView as android.view.ViewGroup).addView(s.web, 0)
             warm = s
-        }.onFailure { Log.w(TAG, "Vorladen ging nicht: ${it.message}") }
+            loading = s
+        }.onFailure { Log.w(TAG, "Vorladen ging nicht: ${it.message}"); loadFailed = true }
     }
 
     fun takeWarm(): BuerstiScene? = warm?.also {
@@ -77,6 +86,7 @@ object Buersti3D {
     fun dropWarm() {
         warm?.destroy()
         warm = null
+        loading = null
     }
 
     /** true, solange Bürsti gleich erst hereinfliegt: so lange wartet seine Begrüßung (siehe [awaitArrival]). */
@@ -189,6 +199,10 @@ class BuerstiScene(context: android.content.Context, json: String) {
     private val main = Handler(Looper.getMainLooper())
     var ready by mutableStateOf(false)
         private set
+
+    /** Wie weit die Shader übersetzt sind (0..1), für den Ladebildschirm. */
+    var progress by mutableStateOf(0f)
+        private set
     val web: WebView
 
     init {
@@ -214,6 +228,7 @@ class BuerstiScene(context: android.content.Context, json: String) {
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
             addJavascriptInterface(object {
                 @JavascriptInterface fun landed() { Log.i(TAG, "gelandet"); main.post { Buersti3D.arriving = false } }
+                @JavascriptInterface fun progress(f: Float) { main.post { progress = f } }
                 @JavascriptInterface fun ready() { Log.i(TAG, "bereit"); main.post { ready = true } }
                 @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); main.post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); main.post { Buersti3D.enabled = false } }

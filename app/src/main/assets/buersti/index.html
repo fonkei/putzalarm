@@ -1336,12 +1336,27 @@ if(TEST){window.PUTZ={camFit,setClip,step,say,talk,renderer,scene,camera,camFar,
 // sie sich das Programm mit den lackierten (gleiches Aussehen, weniger Programme).
 if(APP){const seen=new Set();scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
   for(const m of ms){if(seen.has(m))continue;seen.add(m);if(m.isMeshPhysicalMaterial&&!(m.clearcoat>0)){m.clearcoat=1e-4;m.clearcoatRoughness=1;}}});}
-if(APP){tlog('Szene fertig, übersetze Shader');const mv=mini.visible;mini.visible=true;
-  const now={costume:currentCostume,hat:hatSel,glasses:glassSel};
+// Shader Stück für Stück übersetzen (dauert auf dem Tablet beim ersten Mal viele Sekunden) und dabei den Ladestand
+// melden: der Ladebildschirm der App färbt damit seine Zahnbürste ein
+async function prepare(){
+  const prog=f=>{try{Android.progress&&Android.progress(Math.min(1,f));}catch(e){}};
+  const pause=()=>new Promise(r=>setTimeout(r,0));
+  tlog('Szene fertig, übersetze Shader');prog(0);
+  const mv=mini.visible;const now={costume:currentCostume,hat:hatSel,glasses:glassSel};
   // auch die Anzüge, Hüte und Brillen der anderen Kinder gleich mit übersetzen (sonst stockt es später beim Wechsel)
-  for(const l of [now,...warmLooks]){try{appSet({costume:l.costume,hat:l.hat||null,glasses:l.glasses||null});mini.visible=currentCostume!=='darth';renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}}
-  appSet(now);mini.visible=mv;tlog('Shader übersetzt ('+renderer.info.programs.length+' Programme)');}
-frame();
+  const looks=[now,...warmLooks];
+  for(let li=0;li<looks.length;li++){const l=looks[li];
+    try{appSet({costume:l.costume,hat:l.hat||null,glasses:l.glasses||null});mini.visible=currentCostume!=='darth';
+      // alles Sichtbare sammeln, verstecken und in Portionen wieder zeigen: jede Portion übersetzt nur ihre neuen Programme
+      const ms=[];scene.traverseVisible(o=>{if(o.material)ms.push(o);});ms.forEach(o=>{o.visible=false;});
+      const B=Math.max(1,Math.ceil(ms.length/24));
+      for(let i=0;i<ms.length;i+=B){for(let j=i;j<Math.min(ms.length,i+B);j++)ms[j].visible=true;
+        const n0=renderer.info.programs.length;renderer.compile(scene,camera);
+        prog((li+(i+B)/ms.length)/looks.length);if(renderer.info.programs.length>n0)await pause();}
+    }catch(e){alog('compile: '+e.message);}}
+  appSet(now);mini.visible=mv;tlog('Shader übersetzt ('+renderer.info.programs.length+' Programme)');prog(1);
+}
+if(APP)prepare().then(frame,frame);else frame();
 })();
 </script>
 </body></html>

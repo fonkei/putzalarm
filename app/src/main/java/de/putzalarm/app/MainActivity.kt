@@ -5,6 +5,9 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -44,16 +47,25 @@ class MainActivity : ComponentActivity() {
             sfx.addWord(shown, file)
         }
         setContent {
-            PutzalarmTheme { App(store, teilen, voice, sfx) }
+            PutzalarmTheme {
+                // Beim Start lädt Bürsti (vor allem seine Shader); so lange färbt sich die Zahnbürste des Ladebildschirms bunt
+                var loadingScreen by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(de.putzalarm.app.ui.art.Buersti3D.enabled)
+                }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    App(store, teilen, voice, sfx)
+                    if (loadingScreen) de.putzalarm.app.ui.screens.LoadingScreen { loadingScreen = false }
+                }
+            }
         }
         // Die erste WebView im Prozess startet erst die ganze Browser-Engine, und Bürstis Szene braucht beim ersten Mal
         // (Shader übersetzen) auf dem Tablet viele Sekunden. Darum lädt sie gleich nach dem Start unsichtbar hinter der App,
-        // während das Kind noch sein Bild sucht; der erste Bürsti übernimmt sie dann fertig.
+        // während der Ladebildschirm läuft; der erste Bürsti übernimmt sie dann fertig.
         window.decorView.postDelayed({
             if (!isFinishing) runCatching {
                 de.putzalarm.app.ui.art.Buersti3D.prewarm(this, store.children.map { it.outfit })
             }
-        }, 1200)
+        }, 300)
     }
 
     override fun onResume() {
