@@ -262,7 +262,9 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
             ChestIcon(Modifier.width(5.u), open = 1f)
             child.chestGear.forEachIndexed { i, g ->
                 Box(Modifier.size(7.u, 9.u), contentAlignment = Alignment.Center) {
-                    GearPreview(g, Modifier.fillMaxSize(), locked = child.chests <= i)
+                    // Noch nicht gefunden: nur eine verschlossene Kiste, der Schatz bleibt geheim
+                    if (child.chests <= i) ChestIcon(Modifier.fillMaxWidth())
+                    else GearPreview(g, Modifier.fillMaxSize())
                 }
             }
         }

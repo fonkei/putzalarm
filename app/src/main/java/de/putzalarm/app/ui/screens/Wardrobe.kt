@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
@@ -216,12 +217,15 @@ private fun Tile(
             .padding(0.5.u),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().then(if (open) Modifier else Modifier.padding(0.4.u))) { content() }
-        if (!open) {
-            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.55f)))
-            IconArt(Icon.LOCK, Modifier.fillMaxWidth(0.4f).align(Alignment.Center), color = M.Ink)
-            if (need < 0) ChestIcon(Modifier.align(Alignment.BottomCenter).width(4.u))
-            else Row(
+        if (open) Box(Modifier.fillMaxSize()) { content() }
+        else {
+            // Noch nicht gewonnen: wirklich versteckt. Man sieht nur ein verpacktes Geschenk
+            // (bzw. eine verschlossene Schatzkiste), nicht was drin ist (Konni, 07.12.2026).
+            Box(Modifier.fillMaxSize().padding(bottom = if (need < 0) 0.u else 2.2.u), contentAlignment = Alignment.Center) {
+                if (need < 0) ChestIcon(Modifier.fillMaxWidth(0.8f))
+                else GiftIcon(Modifier.fillMaxWidth(0.7f).heightIn(max = 9.u), color = GiftTint)
+            }
+            if (need >= 0) Row(
                 Modifier.align(Alignment.BottomCenter).comic(M.Yellow, 1.u, 0.3.u).padding(horizontal = 0.6.u, vertical = 0.2.u),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(0.3.u),
@@ -232,6 +236,9 @@ private fun Tile(
         }
     }
 }
+
+/** Gesperrte Kacheln: ein ruhiges Lila-Geschenk, damit der Schrank nicht zu bunt wird. */
+private val GiftTint = Color(0xFFA463F2)
 
 /** Ein Umhang als kleines Bild in seiner Farbe. */
 @Composable
@@ -280,7 +287,8 @@ fun NextRewardChip(child: Child, modifier: Modifier = Modifier) {
         Box(Modifier.width(14.u).height(1.8.u).comic(M.Lilac, 1.u, 0.3.u)) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(k.coerceAtLeast(0.08f)).comic(M.Yellow, 1.u, 0.3.u))
         }
-        RewardImage(next, Modifier.height(5.u))
+        // Was es ist, bleibt bis zum Auspacken geheim
+        GiftIcon(Modifier.height(5.u))
     }
 }
 

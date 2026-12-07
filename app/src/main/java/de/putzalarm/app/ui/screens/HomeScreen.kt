@@ -29,6 +29,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -69,12 +71,19 @@ fun HomeScreen(
     onSwitch: () -> Unit,
     onMap: () -> Unit = {},
     greet: (String) -> Unit,
+    /** Was nach dem Putzen neu ist: wird hier groß ausgepackt, danach [onRevealDone]. */
+    reveal: Reveal? = null,
+    say: (String) -> Unit = greet,
+    sfx: de.putzalarm.app.audio.Sfx? = null,
+    onRevealDone: () -> Unit = {},
 ) {
+    var unpacking by remember { androidx.compose.runtime.mutableStateOf(reveal != null) }
     val isDarth = child.outfit.costume == de.putzalarm.app.ui.art.Costume.DARTH
     LaunchedEffect(child.id) {
         androidx.compose.runtime.withFrameNanos { }
         de.putzalarm.app.ui.art.Tempo.step("Startbildschirm erstes Bild")
-        greet(Greetings.next(child, isDarth))
+        // Beim Auspacken redet Bürsti zu den Geschenken, die Begrüßung entfällt dann
+        if (!unpacking) greet(Greetings.next(child, isDarth))
     }
     BackHandler(onBack = onSwitch)
     val snow = remember { de.putzalarm.app.ui.art.snowToday() }
@@ -180,13 +189,19 @@ fun HomeScreen(
                         IconArt(Icon.HANGER, Modifier.size(5.u))
                         de.putzalarm.app.ui.art.Star(true, Modifier.size(3.4.u))
                         BasicText("${child.stars}", style = lilita(2.6))
-                        child.nextReward()?.let { RewardImage(it, Modifier.height(5.u)) }
+                        // Was als Nächstes kommt, bleibt eine Überraschung: nur ein Geschenk
+                        if (child.nextReward() != null) GiftIcon(Modifier.height(5.u))
                     }
                 }
             }
         }
         // Im Winter schneit es ab und zu (über allem, Tippen geht hindurch)
         if (snow) de.putzalarm.app.ui.art.SnowOverlay()
+        // Zurück vom Putzen: alles Neue wird jetzt Stück für Stück ausgepackt
+        if (unpacking && reveal != null) RevealShow(reveal, say, sfx) {
+            unpacking = false
+            onRevealDone()
+        }
     }
 }
 
