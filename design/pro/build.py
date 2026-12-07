@@ -2,7 +2,11 @@
 import os
 d=os.path.dirname(os.path.abspath(__file__));root=os.path.dirname(d)
 src=open(os.path.join(root,'super-buersti-3d-modell.html'),encoding='utf8').read().split('\n')
-helmet='\n'.join(src[383:415]);acc='\n'.join(src[419:506])
+# Bereiche über ihre Überschriften suchen statt über feste Zeilennummern (die verrutschen, wenn oben etwas dazukommt)
+def at(prefix,start=0):return next(i for i in range(start,len(src)) if src[i].startswith(prefix))
+h0=at('// --- Darth Bürsti:');h1=at('  saber.rotation.x=1.05;}',h0)
+a0=at('// --- Ausrüstung');a1=at('// --- Kostüme ---',a0)
+helmet='\n'.join(src[h0:h1+1]);acc='\n'.join(src[a0:a1])
 t=open(os.path.join(d,'template.html'),encoding='utf8').read()
 t=t.replace("B[bn].add(ring);neon.add(ring.clone());ring.userData.neon=true;","B[bn].add(ring);ring.userData.neon=true;").replace("const neon=new THREE.Group();\n","")
 t=t.replace('/*@@HELMET@@*/',helmet).replace('/*@@ACC@@*/',acc)

@@ -1290,7 +1290,7 @@ let show=false,showNext=0,simT=0;
 const SHOW=['wave','flex','jubel','dance','brush','box','moonwalk','karate','jack','spin','robot','guitar','fly','floss','dab','chicken','hula','stomp','run'];
 function step(dt){
   simT+=dt;const t=simT;clipT+=dt;
-  if(APP)appDirector(t);else autoJuggle(t);
+  if(APP){if(intro)introStep(dt);else appDirector(t);}else autoJuggle(t);
   if(show&&t>showNext){const all=SHOW.filter(k=>k!==clipName);setClip(all[Math.floor(Math.random()*all.length)]);showNext=t+4.5;markPose();}
   // Ziel-Pose
   evalClip(clip,reduce?0:clipT,tgt);
@@ -1336,7 +1336,7 @@ function step(dt){
   // Darth: Visier leuchtet beim Sprechen
   const glowV=.75+mouthS.o*.6;visorMats.forEach(m=>m.color.setRGB(.56*glowV,.91*glowV,1*glowV));
   if(!APP&&!talk.on&&bubble.dataset.off==='0'&&(bubbleOff+=dt)>1.2)bubble.dataset.off='1';
-  if(APP){const hp=B.hips.getWorldPosition(new THREE.Vector3());blob.position.x=hp.x;blob.position.z=hp.z;const k=1/(1+cur[IX.up0]*.8);blob.scale.set(k,k,1);blob.material.opacity=k;}
+  if(APP){const hp=B.hips.getWorldPosition(new THREE.Vector3());blob.position.x=hp.x;blob.position.z=hp.z;const k=1/(1+cur[IX.up0]*.8);const s=k*(.25+.75*introK);blob.scale.set(s,s,1);blob.material.opacity=k*introK;}
 }
 function updateFace(dt,t,ly,lx){
   // Ausdruck wählen
@@ -1372,6 +1372,17 @@ function updateFace(dt,t,ly,lx){
   for(const b of brows){b.g.position.y=.3+face.brow*.045+browKick*.02;b.g.rotation.z=-b.s*face.tilt*.32;}
   cheeks.forEach(c=>{c.position.y=-.14+face.smile*.012+Math.max(0,face.lidL)*.01;});
 }
+// Unsichtbar laden, dann reinfliegen (erstes Mal) oder sanft einblenden; Kotlin sagt per B.intro(), welches
+const WARM=8,cvs=renderer.domElement;let intro=null,introK=1,shown=false,showPending=false;
+if(APP)cvs.style.opacity='0';
+function introStep(dt){intro.t+=dt;const u=Math.min(1,intro.t/intro.T),e=1-Math.pow(1-u,3),f=1-e;
+  // von oben rechts schräg herein, leicht in die Kurve gelegt, und auf der Stelle landen
+  hero.position.set(f*3.2,f*f*7.5+f*1.2,-f*1.5);hero.rotation.z=f*.45;introK=e;
+  if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;}}
+function startIntro(mode){if(shown||dead)return;shown=true;
+  if(mode==='fly'&&!reduce){intro={t:0,T:1.6};setClip('fly');introStep(0);}
+  else cvs.style.transition='opacity .35s ease-out';
+  showPending=true;}
 let acc=0,fpsT=0,fpsN=0,fpsSum=0,readySent=false;let dead=false,tries=0,chkT=0;let lastFps=0,lastPx=1;let chkN=0,logT=0,logN=0,msStep=0,msRender=0,msGpu=0,wantGpu=true;
 renderer.domElement.addEventListener('webglcontextlost',e=>{dead=true;alog('WebGL verloren');Android.fail();});
 function drawnPixels(){const gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
@@ -1385,15 +1396,19 @@ function frame(){
     if(acc<.024)return;const dt=Math.min(acc,.07);acc=0;
     if(dead)return;
     try{const q0=performance.now();step(dt);const q1=performance.now();camFit(camFar.pos,camFar.look);renderer.render(scene,camera);
+      // erst nachdem das erste Bild mit Bürsti am Startpunkt gemalt ist, wird die Fläche sichtbar
+      if(showPending){showPending=false;cvs.style.opacity='1';}
       const q2=performance.now();msStep+=q1-q0;msRender+=q2-q1;
       // einmal pro Protokoll-Runde warten, bis die Grafik fertig ist: so sieht man, ob die GPU bremst
       if(wantGpu){wantGpu=false;const gl=renderer.getContext();gl.finish();msGpu=performance.now()-q2;}}
     catch(e){dead=true;alog('Fehler beim Zeichnen: '+e.message);Android.fail();return;}
     // erst melden, wenn wirklich etwas Sichtbares gezeichnet wurde; sonst bleiben die Bilder
-    if(!readySent){const n=drawnPixels();tries++;
-      const ch=renderer.domElement.getBoundingClientRect().height;if(ch<10){if(tries%5==1){alog('Fläche noch 0 hoch');resize();}if(tries>=20){dead=true;Android.fail();}return;}
+    // Die ersten Bilder malt er unsichtbar (Shader übersetzen, Daten in die Grafik laden, Umhang einschwingen):
+    // das Ruckeln dabei sieht niemand. Erst danach einmal nachzählen, ob er wirklich gezeichnet wird.
+    if(!readySent){tries++;if(tries<WARM||raw>.12&&tries<WARM+10)return;const n=drawnPixels();
+      const ch=renderer.domElement.getBoundingClientRect().height;if(ch<10){if(tries%5==1){alog('Fläche noch 0 hoch');resize();}if(tries>=WARM+20){dead=true;Android.fail();}return;}
       if(n>200){readySent=true;alog('bereit, '+n+' Punkte sichtbar, '+renderer.domElement.width+'x'+renderer.domElement.height+' auf '+Math.round(ch)+' px Höhe in '+innerWidth+'x'+innerHeight);Android.ready();}
-      else if(tries>=20){dead=true;alog('nichts gezeichnet ('+n+')');Android.fail();}
+      else if(tries>=WARM+20){dead=true;alog('nichts gezeichnet ('+n+')');Android.fail();}
       return;}
     // alle 10 s nachsehen, ob er noch sichtbar gezeichnet wird; sonst zurück zu den Bildern
     // zweimal nachkontrollieren (nach 10 und 30 s), öfter nicht: das Auslesen lässt das Bild kurz stocken
@@ -1457,16 +1472,17 @@ function appSet(o){
   if(o.cape)capeHex=o.cape;
   applyGear();
   if(Array.isArray(o.moves)&&o.moves.length)appMoves=o.moves.filter(k=>CLIPS[k]);
-  if('pose' in o){fixedPose=o.pose&&CLIPS[o.pose]?o.pose:null;if(fixedPose)setClip(fixedPose);}
+  if('pose' in o){fixedPose=o.pose&&CLIPS[o.pose]?o.pose:null;if(fixedPose&&!intro)setClip(fixedPose);}
 }
 if(APP){
   window.B={
     set:appSet,
-    poke(){if(!fixedPose){const all=appMoves.filter(k=>k!==clipName);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=simT+3+Math.random()*1.5;}
+    poke(){if(!fixedPose&&!intro){const all=appMoves.filter(k=>k!==clipName);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=simT+3+Math.random()*1.5;}
       if(!talk.on){faceSel='lachen';pokeUntil=simT+1.5;}},
-    say(text,durMs){if(!fixedPose){setClip('idle');talkHold=simT+.9;}say(text,{dur:durMs||0});},
+    say(text,durMs){if(!fixedPose&&!intro){setClip('idle');talkHold=simT+.9;}say(text,{dur:durMs||0});},
     range(ci){if(talk.on&&talk.ext)onBoundary(ci);},
     end(){if(talk.on)talk.ended=true;},
+    intro:startIntro,
   };
   try{const h=decodeURIComponent(location.hash.replace(/^#/,''));if(h){const o=JSON.parse(h);appSet(o);if(!o.pose)setClip('wave');}else setClip('wave');}catch(e){setClip('wave');}
   nextMove=1.8;
@@ -1479,6 +1495,8 @@ if(TEST){window.PUTZ={camFit,setClip,step,say,talk,renderer,scene,camera,camFar,
   // für tools/render_pro_sprites.js (Ersatzbilder der App aus diesem Modell)
   R:{setMouth,noBlink:()=>{blinkT=1e9;blinkPhase=-1;glance=null;glanceT=1e9;},capeMesh,ACC,ground,glowDisc,blob,mini,mouthG,hero,mat,CLIPS,
     setFace:k=>{faceSel=k;moodUntil=0;},setCape:hex=>{mat.cape.color.setHex(hex);}}};return;}
+// alles, was gleich zu sehen sein kann (auch die Mini-Zahnbürste), schon vorab für die Grafik übersetzen
+if(APP){const mv=mini.visible;mini.visible=true;try{renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}mini.visible=mv;}
 frame();
 })();
 </script>
