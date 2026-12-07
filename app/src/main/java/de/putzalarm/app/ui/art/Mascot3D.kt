@@ -228,7 +228,7 @@ class BuerstiScene(context: android.content.Context, json: String) {
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
             addJavascriptInterface(object {
                 @JavascriptInterface fun landed() { Log.i(TAG, "gelandet"); main.post { Buersti3D.arriving = false } }
-                @JavascriptInterface fun progress(f: Float) { main.post { progress = f } }
+                @JavascriptInterface fun progress(f: Float) { main.post { this@BuerstiScene.progress = f } }
                 @JavascriptInterface fun ready() { Log.i(TAG, "bereit"); main.post { ready = true } }
                 @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); main.post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); main.post { Buersti3D.enabled = false } }
