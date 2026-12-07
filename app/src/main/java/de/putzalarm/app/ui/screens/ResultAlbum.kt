@@ -264,6 +264,13 @@ private fun ZoneStars(n: Int, zone: Int, modifier: Modifier) {
 fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String) -> Unit = {}) {
     var shown by remember { mutableStateOf<de.putzalarm.app.data.Monster?>(null) }
     var shownBoss by remember { mutableStateOf<de.putzalarm.app.data.Boss?>(null) }
+    // Weihnachtsbaum mit allen gesammelten Monstern und besiegten Bossen, nur vom 1. Dezember bis 6. Januar
+    val xmas = remember { de.putzalarm.app.ui.art.isChristmasSeason() }
+    var tree by remember { mutableStateOf(false) }
+    if (tree && xmas) {
+        ChristmasTreeScreen(child, onBack = { tree = false }, say = say)
+        return
+    }
     BackHandler { if (shown != null) shown = null else if (shownBoss != null) shownBoss = null else onBack() }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(M.Pink).padding(horizontal = 5.u, vertical = 3.5.u)) {
@@ -276,6 +283,10 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
                 style = lilita(3),
                 modifier = Modifier.comic(Color.White, 3.u, 0.5.u).padding(horizontal = 2.u, vertical = 0.6.u),
             )
+            if (xmas) {
+                Spacer(Modifier.width(2.u))
+                RoundIconButton(Icon.TREE, { tree = true }, size = 6.u)
+            }
         }
         Spacer(Modifier.height(1.6.u))
         // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe und antippbar für die Großansicht, noch nie besiegte nur als Schatten.
@@ -370,7 +381,7 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
 
 /** Großansicht eines besiegten Bosses aus dem Album (zappelt, ohne Kreuz); antippen schließt sie wieder. */
 @Composable
-private fun BossCard(b: de.putzalarm.app.data.Boss, wins: Int, onClose: () -> Unit) {
+internal fun BossCard(b: de.putzalarm.app.data.Boss, wins: Int, onClose: () -> Unit) {
     val pop = remember { Animatable(0.4f) }
     LaunchedEffect(b) { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)) }
     Box(
@@ -394,7 +405,7 @@ private fun BossCard(b: de.putzalarm.app.data.Boss, wins: Int, onClose: () -> Un
 
 /** Großansicht eines Monsters aus dem Album; antippen schließt sie wieder. */
 @Composable
-private fun MonsterCard(m: de.putzalarm.app.data.Monster, owned: Boolean, level: Int = 1, onClose: () -> Unit) {
+internal fun MonsterCard(m: de.putzalarm.app.data.Monster, owned: Boolean, level: Int = 1, onClose: () -> Unit) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "hüpfen")
     val bounce by t.animateFloat(
         0f, 1f,

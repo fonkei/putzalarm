@@ -184,7 +184,9 @@ fun Star(on: Boolean, modifier: Modifier = Modifier) {
 }
 
 /** Einfache Comic-Symbole, damit Kinder ohne Lesen bedienen können. */
-enum class Icon { PLAY, PAUSE, CLOSE, HOME, CHECK, CAMERA, GALLERY, SUN, MOON, BACK, TRASH, PENCIL, LOCK, HANGER, SUNRISE }
+enum class Icon { PLAY, PAUSE, CLOSE, HOME, CHECK, CAMERA, GALLERY, SUN, MOON, BACK, TRASH, PENCIL, LOCK, HANGER, SUNRISE,
+    // Neu im Dezember 2026 (nur hinten anhängen)
+    TREE, DOWN, UP }
 
 @Composable
 fun IconArt(icon: Icon, modifier: Modifier = Modifier, color: Color = M.Ink) {
@@ -248,6 +250,33 @@ fun DrawScope.drawIconArt(icon: Icon, color: Color) {
                         rotate(a, Offset(20f, 27f)) { drawLine(sun, Offset(20f, 9f), Offset(20f, 14f), 3f, StrokeCap.Round) }
                     }
                     drawLine(color, Offset(5f, 29f), Offset(35f, 29f), 3.5f, StrokeCap.Round)
+                }
+                Icon.TREE -> {
+                    // Kleiner Tannenbaum mit Stern und drei Kugeln (Knopf zum Weihnachtsbaum im Album)
+                    val tree = Path().apply { moveTo(20f, 6f); lineTo(33f, 30f); lineTo(7f, 30f); close() }
+                    drawRect(Color(0xFF9A5B2E), Offset(17f, 30f), Size(6f, 6f))
+                    drawPath(tree, Color(0xFF2BB673))
+                    drawPath(tree, color, style = Stroke(2.5f, join = StrokeJoin.Round))
+                    drawCircle(Color(0xFFE8364F), 2.4f, Offset(16f, 24f))
+                    drawCircle(Color(0xFFFFD23F), 2.4f, Offset(24f, 26f))
+                    drawCircle(Color(0xFF2F6BFF), 2.4f, Offset(20f, 17f))
+                    val star = Path().apply {
+                        for (i in 0 until 10) {
+                            val a = (-90f + i * 36f) * (Math.PI / 180f).toFloat()
+                            val r = if (i % 2 == 0) 5.5f else 2.4f
+                            val x = 20f + kotlin.math.cos(a) * r
+                            val y = 6f + kotlin.math.sin(a) * r
+                            if (i == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                        close()
+                    }
+                    drawPath(star, Color(0xFFFFD23F))
+                    drawPath(star, color, style = Stroke(1.5f, join = StrokeJoin.Round))
+                }
+                Icon.DOWN, Icon.UP -> {
+                    val d = if (icon == Icon.DOWN) 1f else -1f
+                    val p = Path().apply { moveTo(9f, 20f - 6f * d); lineTo(20f, 20f + 6f * d); lineTo(31f, 20f - 6f * d) }
+                    drawPath(p, color, style = Stroke(6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
                 Icon.MOON -> {
                     val full = Path().apply { addOval(androidx.compose.ui.geometry.Rect(6f, 6f, 34f, 34f)) }
