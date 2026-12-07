@@ -21,6 +21,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Beim Beenden lebt der Prozess oft weiter (und mit ihm Buersti3D). Jeder neue App-Start soll aber wieder
+        // mit Bürstis Reinflug beginnen, und die Begrüßung soll auf ihn warten
+        de.putzalarm.app.ui.art.Buersti3D.introShown = false
+        de.putzalarm.app.ui.art.Buersti3D.lastChild = null
+        de.putzalarm.app.ui.art.Buersti3D.arriving = true
         // Vollbild wie ein Spiel, und der Bildschirm bleibt beim Putzen an.
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
