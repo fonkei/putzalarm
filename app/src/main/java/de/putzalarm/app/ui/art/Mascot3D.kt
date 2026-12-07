@@ -43,6 +43,9 @@ object Buersti3D {
 
     /** Ist Bürsti seit dem App-Start bzw. Kinderwechsel schon hereingeflogen? Danach blendet er nur sanft ein. */
     var introShown = false
+
+    /** Das Kind, für das er zuletzt hereingeflogen ist (Kinderwechsel = neuer Reinflug). */
+    var lastChild: Any? = null
 }
 
 /** Beim ersten Mal so lange ohne Ersatzbild warten; lädt die Szene länger, steht doch erst das Bild da. */
