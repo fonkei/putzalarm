@@ -48,6 +48,34 @@ object Buersti3D {
     /** Das Kind, für das er zuletzt hereingeflogen ist (Kinderwechsel = neuer Reinflug). */
     var lastChild: Any? = null
 
+    private var warm: BuerstiScene? = null
+
+    /**
+     * Lädt die Szene gleich beim App-Start unsichtbar hinter der App (die Seite malt nichts, bis sie auftreten soll).
+     * Der erste Bürsti übernimmt sie dann fertig geladen.
+     */
+    fun prewarm(activity: android.app.Activity, look: Outfit) {
+        if (warm != null || !enabled) return
+        runCatching {
+            val s = BuerstiScene(activity, look.toJson(null))
+            val px = (activity.resources.displayMetrics.density * 300).toInt()
+            s.web.layoutParams = android.widget.FrameLayout.LayoutParams(px, px * 4 / 3)
+            // ganz nach hinten, hinter die Oberfläche der App
+            (activity.window.decorView as android.view.ViewGroup).addView(s.web, 0)
+            warm = s
+        }.onFailure { Log.w(TAG, "Vorladen ging nicht: ${it.message}") }
+    }
+
+    fun takeWarm(): BuerstiScene? = warm?.also {
+        warm = null
+        (it.web.parent as? android.view.ViewGroup)?.removeView(it.web)
+    }
+
+    fun dropWarm() {
+        warm?.destroy()
+        warm = null
+    }
+
     /** true, solange Bürsti gleich erst hereinfliegt: so lange wartet seine Begrüßung (siehe [awaitArrival]). */
     var arriving by mutableStateOf(true)
 
@@ -145,31 +173,20 @@ fun Mascot3D(
 /** So lange nach dem Erscheinen eines Bildschirms wartet der 3D-Bürsti, bevor seine WebView entsteht. */
 private const val StartDelayMs = 900L
 
+/**
+ * Eine WebView mit der 3D-Szene. Sie kann schon beim App-Start im Hintergrund laden ([Buersti3D.prewarm]):
+ * das erste Laden (vor allem das Übersetzen der Shader) dauert auf dem Tablet viele Sekunden.
+ */
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility", "JavascriptInterface")
-@Composable
-private fun Mascot3DLive(
-    modifier: Modifier,
-    pose: HeroPose?,
-    look: Outfit,
-    onTap: (() -> Unit)?,
-    fallback: @Composable (Modifier) -> Unit,
-    first: Boolean,
-) {
-    val context = LocalContext.current
-    var ready by remember { mutableStateOf(false) }
-    var flying by remember { mutableStateOf(false) }
-    // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
-    var placeholder by remember { mutableStateOf(!first) }
-    LaunchedEffect(Unit) {
-        if (!placeholder) {
-            delay(FirstWaitMs)
-            if (!ready) { placeholder = true; Buersti3D.arriving = false }
-        }
-    }
-    val placeholderAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(350), label = "buersti")
-    val web = remember {
+class BuerstiScene(context: android.content.Context, json: String) {
+    private val main = Handler(Looper.getMainLooper())
+    var ready by mutableStateOf(false)
+        private set
+    val web: WebView
+
+    init {
         val t0 = android.os.SystemClock.uptimeMillis()
-        WebView(context).also { Log.i(Tempo.TAG, "WebView angelegt in ${android.os.SystemClock.uptimeMillis() - t0} ms") }.apply {
+        web = WebView(context).also { Log.i(Tempo.TAG, "WebView angelegt in ${android.os.SystemClock.uptimeMillis() - t0} ms") }.apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             // ohne feste Größe meldet die WebView der Seite 0 px Höhe und Bürsti wird unsichtbar gezeichnet
             layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
@@ -189,22 +206,57 @@ private fun Mascot3DLive(
             // Testversionen: vom PC aus per chrome://inspect hineinschauen
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
             addJavascriptInterface(object {
-                @JavascriptInterface fun landed() { Log.i(TAG, "gelandet"); post { Buersti3D.arriving = false } }
-                @JavascriptInterface fun ready() { Log.i(TAG, "bereit"); post { ready = true } }
-                @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); post { Buersti3D.enabled = false } }
-                @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); post { Buersti3D.enabled = false } }
+                @JavascriptInterface fun landed() { Log.i(TAG, "gelandet"); main.post { Buersti3D.arriving = false } }
+                @JavascriptInterface fun ready() { Log.i(TAG, "bereit"); main.post { ready = true } }
+                @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); main.post { Buersti3D.enabled = false } }
+                @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); main.post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun log(msg: String) { Log.i(TAG, msg) }
             }, "Android")
-            loadUrl("file:///android_asset/buersti/index.html#" + Uri.encode(look.toJson(pose)))
+            loadUrl("file:///android_asset/buersti/index.html#" + Uri.encode(json))
         }
     }
+
+    fun js(code: String) = web.evaluateJavascript(code, null)
+
+    fun destroy() {
+        (web.parent as? android.view.ViewGroup)?.removeView(web)
+        web.stopLoading()
+        web.destroy()
+    }
+}
+
+@Composable
+private fun Mascot3DLive(
+    modifier: Modifier,
+    pose: HeroPose?,
+    look: Outfit,
+    onTap: (() -> Unit)?,
+    fallback: @Composable (Modifier) -> Unit,
+    first: Boolean,
+) {
+    val context = LocalContext.current
+    // die beim App-Start vorgeladene Szene übernehmen, sonst eine neue laden
+    val scene = remember { Buersti3D.takeWarm() ?: BuerstiScene(context, look.toJson(pose)) }
+    val web = scene.web
+    val ready = scene.ready
+    var flying by remember { mutableStateOf(false) }
+    // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
+    var placeholder by remember { mutableStateOf(!first) }
+    LaunchedEffect(Unit) {
+        if (!placeholder) {
+            delay(FirstWaitMs)
+            if (!scene.ready) { placeholder = true; Buersti3D.arriving = false }
+        }
+    }
+    val placeholderAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(350), label = "buersti")
     LaunchedEffect(ready, look, pose) {
         if (ready) web.evaluateJavascript("B.set(${look.toJson(pose)})", null)
     }
     // Die Szene hat unsichtbar fertig geladen: beim ersten Mal fliegt Bürsti herein, sonst blendet er über das Bild
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
-        val fly = !placeholder && !Buersti3D.introShown
+        // auch wenn es so lange gedauert hat, dass schon das Bild dastand: er fliegt trotzdem herein
+        val fly = !Buersti3D.introShown
         Buersti3D.introShown = true
         if (!fly) Buersti3D.arriving = false else flying = true
         web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
@@ -215,22 +267,21 @@ private fun Mascot3DLive(
         if (ready) BuerstiBus.current?.let { web.evaluateJavascript(it, null) }
     }
     DisposableEffect(web) {
-        val off = BuerstiBus.listen { js -> if (ready) web.evaluateJavascript(js, null) }
+        val off = BuerstiBus.listen { js -> if (scene.ready) web.evaluateJavascript(js, null) }
         onDispose {
             off()
             // verschwindet er mitten im Flug (oder vorher, beim ersten Mal), soll niemand auf ihn warten
             if (flying || first) Buersti3D.arriving = false
-            web.stopLoading()
-            web.destroy()
+            scene.destroy()
         }
     }
     Box(modifier.aspectRatio(3f / 4f)) {
         if (placeholder && placeholderAlpha > 0f) fallback(Modifier.fillMaxSize().alpha(placeholderAlpha))
-        AndroidView({ web }, Modifier.fillMaxSize())
+        AndroidView({ (web.parent as? android.view.ViewGroup)?.removeView(web); web }, Modifier.fillMaxSize())
         if (onTap != null) {
             Box(
                 Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {
-                    if (ready) web.evaluateJavascript("B.poke()", null)
+                    if (scene.ready) web.evaluateJavascript("B.poke()", null)
                     onTap()
                 },
             )

@@ -14,10 +14,12 @@ const TEST=location.search.includes('test');
 const APP=!!window.PUTZ_APP;
 const Android=window.Android||{ready(){},fail(){},slow(){},log(){},landed(){}};
 const alog=m=>{try{Android.log&&Android.log(String(m));}catch(e){}};
+const T0=performance.now(),tlog=m=>{if(APP)alog('Ladezeit '+Math.round(performance.now()-T0)+' ms: '+m);};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:TEST});}
 catch(e){Android.fail();document.getElementById('loading').textContent='3D geht auf diesem Gerät nicht.';return;}
+tlog('Grafik bereit');
 let pxr=Math.min(devicePixelRatio,APP?1.5:2);renderer.setPixelRatio(pxr);
 renderer.shadowMap.enabled=!APP;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
@@ -470,6 +472,7 @@ const mini=new THREE.Group();
  for(let k=0;k<3;k++){const br=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.05,4,8),mat.bristleA);br.rotation.x=Math.PI/2;br.position.set(0,.43+k*.035,.08);mini.add(br);}}
 mini.position.set(0,-.13,0);mini.rotation.set(0,0,1.95);mini.scale.setScalar(1.15);mini.visible=false;B.hdR.add(mini);
 shadowAll(hero);hero.traverse(o=>{if(o.material&&o.material.envMapIntensity!==undefined&&o.material!==mat.cape)o.material.envMapIntensity=.3;});
+tlog('Figur gebaut');
 // Mund und Augen werfen keinen Schatten auf sich selbst
 mouthG.traverse(o=>{o.castShadow=false;});eyes.forEach(e=>e.eg.traverse(o=>{o.castShadow=false;}));
 
@@ -673,6 +676,7 @@ const KSKIN={
   einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
 };
 
+tlog('Ausrüstung gebaut');
 // --- Kostüme ---
 const COSTUMES={
   gold:{suit:0x2f6bff,suitM:.25,trim:0xffc928,cape:0xff3d7f,head:0x3ee0b0,boot:0xff3d7f,glove:0xffffff,b:'#2f6bff',neon:false},
@@ -743,6 +747,7 @@ SCHEMA.forEach(([k,i],n)=>{let f=6,z=.9;
 const cur=pack({}),vel=new Float32Array(NS),tgt=pack({});
 
 const Q=Math.PI/2;
+tlog('Kostüme gebaut');
 const CLIPS={
   idle:{T:1,keys:[{}],idle:true,talk:true},
   wave:{T:1.0,talk:true,keys:[
@@ -1108,6 +1113,7 @@ new ResizeObserver(resize).observe(stage);resize();if(APP)addEventListener('resi
 // =====================================================================
 const visorMats=[];helmet.traverse(o=>{if(o.material&&o.material.isMeshBasicMaterial)visorMats.push(o.material);});
 const bristleS={x:0,z:0,vx:0,vz:0};const prevHeadQ=new THREE.Quaternion();let hasPrev=false;
+tlog('Bewegungen gebaut');
 let show=false,showNext=0,simT=0;
 const SHOW=['wave','flex','jubel','dance','brush','box','moonwalk','karate','jack','spin','robot','guitar','fly','floss','dab','chicken','hula','stomp','run'];
 function step(dt){
@@ -1201,7 +1207,7 @@ function introStep(dt){intro.t+=dt;const u=Math.min(1,intro.t/intro.T),e=1-Math.
   // von oben rechts schräg herein, leicht in die Kurve gelegt, und auf der Stelle landen
   hero.position.set(f*3.2,f*f*7.5+f*1.2,-f*1.5);hero.rotation.z=f*.45;introK=e;
   if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;try{Android.landed&&Android.landed();}catch(e){}}}
-function startIntro(mode){if(shown||dead)return;shown=true;
+function startIntro(mode){if(shown||dead)return;shown=true;tlog('Auftritt: '+mode);
   if(mode==='fly'&&!reduce){intro={t:0,T:1.6};setClip('fly');introStep(0);}
   else cvs.style.transition='opacity .35s ease-out';
   showPending=true;}
@@ -1217,6 +1223,8 @@ function frame(){
     // nicht mehr als 30 Bilder pro Sekunde; ist das Gerät langsamer, jedes Bild zeichnen statt jedes zweite
     if(acc<.024)return;const dt=Math.min(acc,.07);acc=0;
     if(dead)return;
+    // fertig geladen, aber noch nicht dran (z. B. beim Vorladen hinter der App): nichts rechnen, nichts malen
+    if(readySent&&!shown)return;
     try{const q0=performance.now();step(dt);const q1=performance.now();camFit(camFar.pos,camFar.look);renderer.render(scene,camera);
       // erst nachdem das erste Bild mit Bürsti am Startpunkt gemalt ist, wird die Fläche sichtbar
       if(showPending){showPending=false;cvs.style.opacity='1';}
@@ -1227,7 +1235,7 @@ function frame(){
     // erst melden, wenn wirklich etwas Sichtbares gezeichnet wurde; sonst bleiben die Bilder
     // Die ersten Bilder malt er unsichtbar (Shader übersetzen, Daten in die Grafik laden, Umhang einschwingen):
     // das Ruckeln dabei sieht niemand. Erst danach einmal nachzählen, ob er wirklich gezeichnet wird.
-    if(!readySent){tries++;if(tries<WARM||raw>.12&&tries<WARM+10)return;const n=drawnPixels();
+    if(!readySent){tries++;if(tries<=3||tries%5==0)tlog('Bild '+tries+' unsichtbar, '+Math.round(raw*1000)+' ms seit dem letzten');if(tries<WARM||raw>.12&&tries<WARM+10)return;const n=drawnPixels();
       const ch=renderer.domElement.getBoundingClientRect().height;if(ch<10){if(tries%5==1){alog('Fläche noch 0 hoch');resize();}if(tries>=WARM+20){dead=true;Android.fail();}return;}
       if(n>200){readySent=true;alog('bereit, '+n+' Punkte sichtbar, '+renderer.domElement.width+'x'+renderer.domElement.height+' auf '+Math.round(ch)+' px Höhe in '+innerWidth+'x'+innerHeight);Android.ready();}
       else if(tries>=WARM+20){dead=true;alog('nichts gezeichnet ('+n+')');Android.fail();}
@@ -1318,7 +1326,7 @@ if(TEST){window.PUTZ={camFit,setClip,step,say,talk,renderer,scene,camera,camFar,
   R:{setMouth,noBlink:()=>{blinkT=1e9;blinkPhase=-1;glance=null;glanceT=1e9;},capeMesh,ACC,ground,glowDisc,blob,mini,mouthG,hero,mat,CLIPS,
     setFace:k=>{faceSel=k;moodUntil=0;},setCape:hex=>{mat.cape.color.setHex(hex);}}};return;}
 // alles, was gleich zu sehen sein kann (auch die Mini-Zahnbürste), schon vorab für die Grafik übersetzen
-if(APP){const mv=mini.visible;mini.visible=true;try{renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}mini.visible=mv;}
+if(APP){tlog('Szene fertig, übersetze Shader');const mv=mini.visible;mini.visible=true;try{renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}mini.visible=mv;tlog('Shader übersetzt ('+renderer.info.programs.length+' Programme)');}
 frame();
 })();
 </script>
