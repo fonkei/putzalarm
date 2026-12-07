@@ -9,6 +9,8 @@ import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -37,7 +40,16 @@ import org.json.JSONObject
 object Buersti3D {
     /** false, wenn das Gerät kein 3D kann oder zu langsam ist: dann zeigt die App wieder die fertigen Bilder. */
     var enabled by mutableStateOf(true)
+
+    /** Ist Bürsti seit dem App-Start bzw. Kinderwechsel schon hereingeflogen? Danach blendet er nur sanft ein. */
+    var introShown = false
+
+    /** Das Kind, für das er zuletzt hereingeflogen ist (Kinderwechsel = neuer Reinflug). */
+    var lastChild: Any? = null
 }
+
+/** Beim ersten Mal so lange ohne Ersatzbild warten; lädt die Szene länger, steht doch erst das Bild da. */
+private const val FirstWaitMs = 5000L
 
 /** Sprachausgabe -> Mund von Bürsti. [de.putzalarm.app.audio.Voice] meldet, was gerade gesprochen wird. */
 object BuerstiBus {
@@ -87,7 +99,8 @@ private fun Outfit.toJson(pose: HeroPose?) = JSONObject().apply {
 }.toString()
 
 /**
- * Bürsti in 3D. Bis die Szene steht, zeigt [fallback] die alten Bilder darunter (die WebView ist so lange durchsichtig).
+ * Bürsti in 3D. Die Szene lädt unsichtbar; ist sie fertig, fliegt er beim ersten Mal nach dem App-Start herein,
+ * sonst blendet er sanft über [fallback] (die alten Bilder) ein.
  * Antippen geht an die App ([onTap]) und lässt ihn eine neue Bewegung machen.
  */
 @Composable
@@ -106,11 +119,13 @@ fun Mascot3D(
         withFrameNanos { }
         started = true
     }
+    // Beim ersten Auftritt nach dem App-Start bleibt der Platz leer, bis er hereinfliegt
+    val first = remember { !Buersti3D.introShown }
     if (started) {
-        Mascot3DLive(modifier, pose, look, onTap, fallback)
+        Mascot3DLive(modifier, pose, look, onTap, fallback, first)
     } else {
         Box(modifier.aspectRatio(3f / 4f)) {
-            fallback(Modifier.fillMaxSize())
+            if (!first) fallback(Modifier.fillMaxSize())
             if (onTap != null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { onTap() })
         }
     }
@@ -127,9 +142,19 @@ private fun Mascot3DLive(
     look: Outfit,
     onTap: (() -> Unit)?,
     fallback: @Composable (Modifier) -> Unit,
+    first: Boolean,
 ) {
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
+    // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
+    var placeholder by remember { mutableStateOf(!first) }
+    LaunchedEffect(Unit) {
+        if (!placeholder) {
+            delay(FirstWaitMs)
+            if (!ready) placeholder = true
+        }
+    }
+    val placeholderAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(350), label = "buersti")
     val web = remember {
         val t0 = android.os.SystemClock.uptimeMillis()
         WebView(context).also { Log.i(Tempo.TAG, "WebView angelegt in ${android.os.SystemClock.uptimeMillis() - t0} ms") }.apply {
@@ -163,6 +188,13 @@ private fun Mascot3DLive(
     LaunchedEffect(ready, look, pose) {
         if (ready) web.evaluateJavascript("B.set(${look.toJson(pose)})", null)
     }
+    // Die Szene hat unsichtbar fertig geladen: beim ersten Mal fliegt Bürsti herein, sonst blendet er über das Bild
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        val fly = !placeholder && !Buersti3D.introShown
+        Buersti3D.introShown = true
+        web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
+    }
     // Läuft schon ein Satz (z. B. die Begrüßung, während die Szene noch lud), steigt der Mund gleich ein;
     // die nächsten Wortgrenzen der Stimme bringen ihn auf die richtige Stelle
     LaunchedEffect(ready) {
@@ -177,7 +209,7 @@ private fun Mascot3DLive(
         }
     }
     Box(modifier.aspectRatio(3f / 4f)) {
-        if (!ready) fallback(Modifier.fillMaxSize())
+        if (placeholder && placeholderAlpha > 0f) fallback(Modifier.fillMaxSize().alpha(placeholderAlpha))
         AndroidView({ web }, Modifier.fillMaxSize())
         if (onTap != null) {
             Box(

@@ -146,6 +146,11 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                             val look = c.outfit
                             runCatching { withContext(Dispatchers.Default) { Sprites.preloadStart(look.costume, look.gear) } }
                             de.putzalarm.app.ui.art.Tempo.step("Startbilder geladen")
+                            // Wechselt das Kind, fliegt Bürsti neu herein (dasselbe Kind nochmal: nicht)
+                            if (de.putzalarm.app.ui.art.Buersti3D.lastChild != c.id) {
+                                de.putzalarm.app.ui.art.Buersti3D.lastChild = c.id
+                                de.putzalarm.app.ui.art.Buersti3D.introShown = false
+                            }
                             screen = Screen.Home(c.id)
                             opening = null
                         }
