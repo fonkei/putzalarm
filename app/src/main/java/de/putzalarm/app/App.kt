@@ -146,6 +146,8 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                             val look = c.outfit
                             runCatching { withContext(Dispatchers.Default) { Sprites.preloadStart(look.costume, look.gear) } }
                             de.putzalarm.app.ui.art.Tempo.step("Startbilder geladen")
+                            // Jedes Kind, das sein Bild antippt, bekommt Bürstis Reinflug
+                            de.putzalarm.app.ui.art.Buersti3D.introShown = false
                             screen = Screen.Home(c.id)
                             opening = null
                         }

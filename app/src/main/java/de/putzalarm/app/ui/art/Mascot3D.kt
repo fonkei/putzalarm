@@ -41,7 +41,7 @@ object Buersti3D {
     /** false, wenn das Gerät kein 3D kann oder zu langsam ist: dann zeigt die App wieder die fertigen Bilder. */
     var enabled by mutableStateOf(true)
 
-    /** Ist Bürsti seit dem App-Start schon einmal hereingeflogen? Danach blendet er auf jedem Bildschirm nur sanft ein. */
+    /** Ist Bürsti seit dem App-Start bzw. Kinderwechsel schon hereingeflogen? Danach blendet er nur sanft ein. */
     var introShown = false
 }
 
