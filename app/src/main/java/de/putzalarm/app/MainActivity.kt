@@ -51,8 +51,7 @@ class MainActivity : ComponentActivity() {
         // während das Kind noch sein Bild sucht; der erste Bürsti übernimmt sie dann fertig.
         window.decorView.postDelayed({
             if (!isFinishing) runCatching {
-                val look = store.children.firstOrNull()?.outfit ?: de.putzalarm.app.ui.art.Outfit()
-                de.putzalarm.app.ui.art.Buersti3D.prewarm(this, look)
+                de.putzalarm.app.ui.art.Buersti3D.prewarm(this, store.children.map { it.outfit })
             }
         }, 1200)
     }
