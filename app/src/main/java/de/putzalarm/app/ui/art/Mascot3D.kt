@@ -31,6 +31,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import org.json.JSONArray
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 
 /**
@@ -46,10 +47,20 @@ object Buersti3D {
 
     /** Das Kind, für das er zuletzt hereingeflogen ist (Kinderwechsel = neuer Reinflug). */
     var lastChild: Any? = null
+
+    /** true, solange Bürsti gleich erst hereinfliegt: so lange wartet seine Begrüßung (siehe [awaitArrival]). */
+    var arriving by mutableStateOf(true)
+
+    /** Wartet, bis Bürsti gelandet ist (oder eingeblendet, oder es gibt nur Bilder), höchstens [maxMs]. */
+    suspend fun awaitArrival(maxMs: Long = 20000L) {
+        kotlinx.coroutines.withTimeoutOrNull(maxMs) {
+            androidx.compose.runtime.snapshotFlow { arriving && enabled }.first { !it }
+        }
+    }
 }
 
 /** Beim ersten Mal so lange ohne Ersatzbild warten; lädt die Szene länger, steht doch erst das Bild da. */
-private const val FirstWaitMs = 5000L
+private const val FirstWaitMs = 15000L
 
 /** Sprachausgabe -> Mund von Bürsti. [de.putzalarm.app.audio.Voice] meldet, was gerade gesprochen wird. */
 object BuerstiBus {
@@ -146,12 +157,13 @@ private fun Mascot3DLive(
 ) {
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
+    var flying by remember { mutableStateOf(false) }
     // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
     var placeholder by remember { mutableStateOf(!first) }
     LaunchedEffect(Unit) {
         if (!placeholder) {
             delay(FirstWaitMs)
-            if (!ready) placeholder = true
+            if (!ready) { placeholder = true; Buersti3D.arriving = false }
         }
     }
     val placeholderAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(350), label = "buersti")
@@ -177,6 +189,7 @@ private fun Mascot3DLive(
             // Testversionen: vom PC aus per chrome://inspect hineinschauen
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
             addJavascriptInterface(object {
+                @JavascriptInterface fun landed() { Log.i(TAG, "gelandet"); post { Buersti3D.arriving = false } }
                 @JavascriptInterface fun ready() { Log.i(TAG, "bereit"); post { ready = true } }
                 @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); post { Buersti3D.enabled = false } }
@@ -193,6 +206,7 @@ private fun Mascot3DLive(
         if (!ready) return@LaunchedEffect
         val fly = !placeholder && !Buersti3D.introShown
         Buersti3D.introShown = true
+        if (!fly) Buersti3D.arriving = false else flying = true
         web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
     }
     // Läuft schon ein Satz (z. B. die Begrüßung, während die Szene noch lud), steigt der Mund gleich ein;
@@ -204,6 +218,8 @@ private fun Mascot3DLive(
         val off = BuerstiBus.listen { js -> if (ready) web.evaluateJavascript(js, null) }
         onDispose {
             off()
+            // verschwindet er mitten im Flug (oder vorher, beim ersten Mal), soll niemand auf ihn warten
+            if (flying || first) Buersti3D.arriving = false
             web.stopLoading()
             web.destroy()
         }
