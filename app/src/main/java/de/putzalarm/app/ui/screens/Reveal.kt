@@ -216,10 +216,15 @@ fun DrawScope.drawGift(color: Color = M.Pink, open: Float = 0f) {
             drawRoundRect(M.Ink, Offset(16f, 46f), Size(68f, 50f), CornerRadius(5f), style = ink(3.5f))
             drawLine(M.Ink, Offset(45f, 46f), Offset(45f, 96f), 2f)
             drawLine(M.Ink, Offset(55f, 46f), Offset(55f, 96f), 2f)
-            // Deckel mit Schleife: fliegt nach oben weg und dreht sich
+            // Deckel mit Schleife: fliegt weit nach oben rechts weg, dreht sich und verblasst dabei,
+            // damit er das Neue, das herausspringt, nicht verdeckt
             val lift = open.coerceIn(0f, 1f)
-            translate(lift * 30f, -lift * 60f) {
-                rotate(lift * 35f, Offset(50f, 38f)) {
+            val la = (1f - lift * 1.4f).coerceIn(0f, 1f)
+            if (la > 0f) translate(lift * 70f, -lift * 110f) {
+                rotate(lift * 60f, Offset(50f, 38f)) {
+                    val lc = color.copy(alpha = la)
+                    val rb = ribbon.copy(alpha = la)
+                    val ik = M.Ink.copy(alpha = la)
                     // Schleife
                     for (side in listOf(-1f, 1f)) {
                         val loop = Path().apply {
@@ -227,14 +232,14 @@ fun DrawScope.drawGift(color: Color = M.Pink, open: Float = 0f) {
                             cubicTo(50f + side * 8f, 8f, 50f + side * 30f, 10f, 50f + side * 22f, 28f)
                             close()
                         }
-                        drawPath(loop, ribbon)
-                        drawPath(loop, M.Ink, style = ink(3f))
+                        drawPath(loop, rb)
+                        drawPath(loop, ik, style = ink(3f))
                     }
-                    drawRoundRect(color, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f))
-                    drawRect(ribbon, Offset(44f, 30f), Size(12f, 17f))
-                    drawRoundRect(M.Ink, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f), style = ink(3.5f))
-                    drawCircle(ribbon, 6f, Offset(50f, 29f))
-                    drawCircle(M.Ink, 6f, Offset(50f, 29f), style = ink(2.5f))
+                    drawRoundRect(lc, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f))
+                    drawRect(rb, Offset(44f, 30f), Size(12f, 17f))
+                    drawRoundRect(ik, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f), style = ink(3.5f))
+                    drawCircle(rb, 6f, Offset(50f, 29f))
+                    drawCircle(ik, 6f, Offset(50f, 29f), style = ink(2.5f))
                 }
             }
             if (open > 0f) for (i in 0 until 3) drawSparkle(Offset(30f + i * 20f, 40f - open * 10f), 6f * open, Color.White)
