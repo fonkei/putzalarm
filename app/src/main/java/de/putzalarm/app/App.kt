@@ -58,14 +58,15 @@ sealed interface Screen {
     data class Picker(val editMode: Boolean = false) : Screen
     data class Gate(val then: Screen) : Screen
     data class Edit(val childId: String?) : Screen
-    data class Home(val childId: String) : Screen
+    /** [reveal]: was nach dem Putzen neu ist; wird hier ausgepackt (nicht schon im Ergebnis). */
+    data class Home(val childId: String, val reveal: de.putzalarm.app.ui.screens.Reveal? = null) : Screen
     /** [giant]: Riesen-Boss, der in dieser Runde auftaucht (Id), oder null. */
     data class Brush(val childId: String, val camera: Boolean, val giant: Int? = null, val rinsed: Boolean = false) : Screen
     /** Vor dem Putzen Mund ausspülen (Elternbereich), danach geht es mit [Brush] weiter. */
     data class Rinse(val childId: String, val camera: Boolean, val giant: Int? = null) : Screen
     /** Nach dem Putzen ausspucken, danach das Ergebnis. */
-    data class Spit(val childId: String, val result: SessionResult, val outcome: SessionOutcome) : Screen
-    data class Result(val childId: String, val result: SessionResult, val outcome: SessionOutcome) : Screen
+    data class Spit(val childId: String, val result: SessionResult, val outcome: SessionOutcome, val reveal: de.putzalarm.app.ui.screens.Reveal? = null) : Screen
+    data class Result(val childId: String, val result: SessionResult, val outcome: SessionOutcome, val reveal: de.putzalarm.app.ui.screens.Reveal? = null) : Screen
     data class TreasureMap(val childId: String) : Screen
     data class Album(val childId: String, val highlight: Int? = null, val back: Screen? = null) : Screen
     data class Wardrobe(val childId: String) : Screen
@@ -188,6 +189,11 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                     onSwitch = { screen = Screen.Picker() },
                     // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme)
                     greet = { text -> if (c.outfit.costume == Costume.DARTH) voice.say(text, 0.62f, "darth") else voice.say(text) },
+                    reveal = s.reveal,
+                    say = voice::say,
+                    sfx = sfx,
+                    // Erst nach dem Auspacken zieht Super Bürsti die neuen Sachen an
+                    onRevealDone = { s.reveal?.let { r -> store.get(c.id)?.let { now -> dressUp(now, r).takeIf { it != now }?.let { store.upsert(it) } } } },
                 )
             } ?: LaunchedEffect(Unit) { screen = Screen.Picker() }
             is Screen.Brush -> store.get(s.childId)?.let { c ->
@@ -205,22 +211,16 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                         val outcome = store.recordSession(
                             c.id, r.monsters, r.stars, r.chased, r.giant, r.giantBeaten, bonusStars = if (r.rinsed) 1 else 0,
                         ) ?: SessionOutcome()
-                        // Ein neues Kostüm, ein neuer Umhang oder ein neuer Hut wird gleich angezogen
-                        store.get(c.id)?.let { now ->
-                            var dressed = now
-                            for (rw in now.newRewards(c.stars, now.stars)) when (rw) {
-                                is CostumeReward -> dressed = dressed.copy(costume = rw.costume.key)
-                                is CapeReward -> dressed = dressed.copy(cape = rw.cape)
-                                is BackdropReward -> dressed = dressed.copy(backdrop = rw.backdrop.ordinal)
-                                is EffectReward -> dressed = dressed.copy(effect = rw.effect.ordinal)
-                                is GearReward -> dressed = dressed.wearing(rw.gear)
-                                else -> Unit
-                            }
-                            outcome.chest?.let { now.chestGear.getOrNull(it) }?.let { dressed = dressed.wearing(it) }
-                            if (dressed != now) store.upsert(dressed)
-                        }
+                        // Was neu ist, wird erst auf dem Startbildschirm ausgepackt und dann angezogen
+                        val now = store.get(c.id)
+                        val reveal = de.putzalarm.app.ui.screens.Reveal(
+                            egg = outcome.egg, eggStars = outcome.eggStars,
+                            chest = outcome.chest != null, chestGear = outcome.chest?.let { now?.chestGear?.getOrNull(it) }, chestStars = outcome.chestStars,
+                            sticker = outcome.sticker,
+                            rewards = now?.newRewards(c.stars, now.stars).orEmpty(),
+                        ).takeUnless { it.isEmpty }
                         // Wer vorher ausgespült hat, spuckt nachher noch aus (nicht nachspülen, wegen dem Fluorid)
-                        screen = if (r.rinsed) Screen.Spit(c.id, r, outcome) else Screen.Result(c.id, r, outcome)
+                        screen = if (r.rinsed) Screen.Spit(c.id, r, outcome, reveal) else Screen.Result(c.id, r, outcome, reveal)
                     },
                     onQuit = { screen = Screen.Home(c.id) },
                 )
@@ -231,14 +231,15 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                 onDone = { screen = Screen.Brush(s.childId, s.camera, s.giant, rinsed = true) },
                 onQuit = { screen = Screen.Home(s.childId) },
             )
-            is Screen.Spit -> SpitScreen(voice = voice, sfx = sfx, onDone = { screen = Screen.Result(s.childId, s.result, s.outcome) })
+            is Screen.Spit -> SpitScreen(voice = voice, sfx = sfx, onDone = { screen = Screen.Result(s.childId, s.result, s.outcome, s.reveal) })
             is Screen.Result -> store.get(s.childId)?.let { c ->
                 ResultScreen(
                     child = c,
                     result = s.result,
                     outcome = s.outcome,
-                    onHome = { screen = Screen.Home(c.id) },
-                    onAlbum = { screen = Screen.Album(c.id, s.outcome.egg ?: s.outcome.sticker, back = Screen.Home(c.id)) },
+                    onHome = { screen = Screen.Home(c.id, s.reveal) },
+                    // Ohne Hervorheben: der neue Sticker wird erst auf dem Startbildschirm ausgepackt
+                    onAlbum = { screen = Screen.Album(c.id, back = Screen.Home(c.id, s.reveal)) },
                     say = voice::say,
                     sfx = sfx,
                 )
@@ -260,4 +261,19 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
         }
         }
     }
+}
+
+/** Zieht Super Bürsti an, was beim Putzen neu dazukam: Kostüm, Umhang, Hintergrund, Effekt, Hut oder Brille. */
+private fun dressUp(now: de.putzalarm.app.data.Child, r: de.putzalarm.app.ui.screens.Reveal): de.putzalarm.app.data.Child {
+    var dressed = now
+    for (rw in r.rewards) when (rw) {
+        is CostumeReward -> dressed = dressed.copy(costume = rw.costume.key)
+        is CapeReward -> dressed = dressed.copy(cape = rw.cape)
+        is BackdropReward -> dressed = dressed.copy(backdrop = rw.backdrop.ordinal)
+        is EffectReward -> dressed = dressed.copy(effect = rw.effect.ordinal)
+        is GearReward -> dressed = dressed.wearing(rw.gear)
+        else -> Unit
+    }
+    r.chestGear?.let { dressed = dressed.wearing(it) }
+    return dressed
 }

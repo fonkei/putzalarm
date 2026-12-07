@@ -82,16 +82,14 @@ fun ResultScreen(
     val clean = result.zones.count { it }
     val stars = when { result.stars >= 10 -> 3; result.stars >= 6 -> 2; else -> 1 }
     val missed = result.zones.indexOfFirst { !it }
-    val unlocked = child.newRewards(child.stars - earned, child.stars)
-    // Erst die Überraschungen (Ei, dann Schatzkiste), danach das Ergebnis mit Ansage
-    val scenes = remember { listOfNotNull("ei".takeIf { outcome.egg != null || outcome.eggStars > 0 }, "kiste".takeIf { outcome.chest != null }) }
-    var scene by remember { mutableStateOf(0) }
-    val ready = scene >= scenes.size
-    LaunchedEffect(ready) {
-        if (!ready) return@LaunchedEffect
-        val sticker = newSticker?.let { Monsters[it] }?.let { if (it.rare) " Wow, ein seltenes Monster: ${it.name}!" else " Neu im Album: ${it.name}!" } ?: ""
-        val starLine = if (earned == 1) " Ein Stern für dich!" else if (earned > 1) " $earned Sterne für dich!" else ""
-        val reward = unlocked.lastOrNull()?.let { " Und neu für Super Bürsti: ${it.spoken}!" } ?: ""
+    // Gewinne (Ei, Schatzkiste, neuer Sticker, neue Sachen für Bürsti) verrät das Ergebnis noch nicht:
+    // Die werden erst auf dem Startbildschirm ausgepackt (siehe Reveal.kt). Darum zählen hier auch nur die Putz-Sterne.
+    val shown = (earned - outcome.eggStars - outcome.chestStars).coerceAtLeast(0)
+    val surprise = newSticker != null || outcome.egg != null || outcome.eggStars > 0 || outcome.chest != null ||
+        child.newRewards(child.stars - earned, child.stars).isNotEmpty()
+    LaunchedEffect(Unit) {
+        val starLine = if (shown == 1) " Ein Stern für dich!" else if (shown > 1) " $shown Sterne für dich!" else ""
+        val reward = if (surprise) " Und gleich gibt es noch eine Überraschung für dich!" else ""
         val after = child.bossDamageNow
         val before = (after - earned).coerceAtLeast(0)
         // Besiegte Bosse sagt Bürsti gleich zuerst an, damit es nicht in der langen Ansage untergeht
@@ -101,9 +99,9 @@ fun ResultScreen(
         } ?: ""
         val grown = outcome.levelUps.firstOrNull()?.let { (id, lv) -> " ${Monsters[id].name} ist gewachsen!" } ?: ""
         val giantWon = result.giant?.let { Giants.getOrNull(it) }?.takeIf { result.giantBeaten }?.let { "Riesen-Boss besiegt! ${it.name} ist weg! " } ?: ""
-        say(boss + giantWon + (if (clean == 4) "Super geputzt! Du hast ${result.monsters} Monster verjagt!" else "Gut gemacht! ${result.monsters} Monster verjagt.") + starLine + giant + sticker + grown + reward)
+        say(boss + giantWon + (if (clean == 4) "Super geputzt! Du hast ${result.monsters} Monster verjagt!" else "Gut gemacht! ${result.monsters} Monster verjagt.") + starLine + giant + grown + reward)
     }
-    BackHandler(onBack = { if (ready) onHome() else scene++ })
+    BackHandler(onBack = onHome)
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().background(M.Blue).padding(horizontal = 5.u, vertical = 4.u)) {
         BasicText(if (clean == 4) "Super geputzt!" else "Gut gemacht!", style = lilita(6.6, Color.White), modifier = Modifier.align(Alignment.TopStart))
@@ -135,7 +133,7 @@ fun ResultScreen(
                     }
                     Row(card.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
                         Star(true, Modifier.width(5.u))
-                        BasicText("+$earned", style = lilita(4.4))
+                        BasicText("+$shown", style = lilita(4.4))
                     }
                 }
                 BossHit(
@@ -147,20 +145,7 @@ fun ResultScreen(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(1.4.u),
                 ) {
-                    if (newSticker != null) {
-                        val m = Monsters[newSticker]
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(if (m.rare) RareGold else M.Yellow, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 1.2.u),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(1.6.u),
-                        ) {
-                            MonsterImage(m, Modifier.size(6.5.u))
-                            Column {
-                                BasicText("Neu im Album:", style = nunito(1.8))
-                                BasicText(m.name, style = lilita(3.4))
-                            }
-                        }
-                    } else if (missed >= 0) {
+                    if (missed >= 0) {
                         Box(Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(M.Yellow, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 1.4.u)) {
                             BasicText("Da verstecken sich noch welche. Nächstes Mal erwischst du sie!", style = nunito(1.8))
                         }
@@ -205,17 +190,6 @@ fun ResultScreen(
                         outcome.mapBefore,
                         Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(Color(0xFFBFE8FF), 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 0.8.u),
                     )
-                    if (unlocked.isNotEmpty()) {
-                        // Neu freigeschaltet: Bilder der neuen Sachen für Super Bürsti
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(M.Mint, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 1.u),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(1.6.u),
-                        ) {
-                            IconArt(Icon.HANGER, Modifier.size(4.6.u))
-                            unlocked.forEach { RewardImage(it, Modifier.height(7.u)) }
-                        }
-                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u)) {
                     ComicButton(onAlbum, Modifier.weight(1f), bg = Color.White) {
@@ -230,10 +204,6 @@ fun ResultScreen(
     }
     // Freigeschalteter Feier-Effekt über allem (fängt keine Berührungen ab)
     CelebrationOverlay(child.effectNow)
-    when (scenes.getOrNull(scene)) {
-        "ei" -> EggOverlay(outcome.egg, outcome.eggStars, say, sfx) { scene++ }
-        "kiste" -> ChestOverlay(outcome.chest?.let { child.chestGear.getOrNull(it) }, outcome.chestStars, say, sfx) { scene++ }
-    }
     }
 }
 
