@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import de.putzalarm.app.audio.Sfx
 import de.putzalarm.app.audio.Voice
 import de.putzalarm.app.data.ProfileStore
+import de.putzalarm.app.data.outfit
 import de.putzalarm.app.ui.theme.PutzalarmTheme
 
 class MainActivity : ComponentActivity() {
@@ -45,13 +46,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             PutzalarmTheme { App(store, teilen, voice, sfx) }
         }
-        // Die erste WebView im Prozess startet erst die ganze Browser-Engine und braucht lange. Das passiert jetzt
-        // gleich nach dem Start, während das Kind noch sein Bild sucht, und nicht erst beim Öffnen des Startbildschirms.
+        // Die erste WebView im Prozess startet erst die ganze Browser-Engine, und Bürstis Szene braucht beim ersten Mal
+        // (Shader übersetzen) auf dem Tablet viele Sekunden. Darum lädt sie gleich nach dem Start unsichtbar hinter der App,
+        // während das Kind noch sein Bild sucht; der erste Bürsti übernimmt sie dann fertig.
         window.decorView.postDelayed({
             if (!isFinishing) runCatching {
-                val t0 = android.os.SystemClock.uptimeMillis()
-                android.webkit.WebView(this).destroy()
-                android.util.Log.i(de.putzalarm.app.ui.art.Tempo.TAG, "WebView vorgewärmt in ${android.os.SystemClock.uptimeMillis() - t0} ms")
+                val look = store.children.firstOrNull()?.outfit ?: de.putzalarm.app.ui.art.Outfit()
+                de.putzalarm.app.ui.art.Buersti3D.prewarm(this, look)
             }
         }, 1200)
     }
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        de.putzalarm.app.ui.art.Buersti3D.dropWarm()
         voice.shutdown()
         sfx.release()
         super.onDestroy()
