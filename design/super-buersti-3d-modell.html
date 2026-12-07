@@ -114,14 +114,22 @@ button.swb{padding:5px 8px}
   <div class="bar" role="group" aria-label="Riesen-Boss">
     <span>Riesen-Boss</span>
     <button type="button" id="r-none" aria-pressed="true">Keiner</button>
-    <button type="button" id="r-0" aria-pressed="false">Bonbon-Bulle <b class="new">NEU</b></button>
-    <button type="button" id="r-1" aria-pressed="false">Schoko-Flatterich <b class="new">NEU</b></button>
-    <button type="button" id="r-2" aria-pressed="false">Zacken-Zyklop <b class="new">NEU</b></button>
-    <button type="button" id="r-3" aria-pressed="false">Kaugummi-Kaiser <b class="new">NEU</b></button>
-    <button type="button" id="r-4" aria-pressed="false">Krakenkrümel <b class="new">NEU</b></button>
-    <button type="button" id="r-5" aria-pressed="false">Lakritz-Drache <b class="new">NEU</b></button>
-    <button type="button" id="r-6" aria-pressed="false">Karamell-König <b class="new">NEU</b></button>
-    <button type="button" id="r-7" aria-pressed="false">Limo-Teufelchen <b class="new">NEU</b></button>
+    <button type="button" id="r-0" aria-pressed="false">Bonbon-Bulle</button>
+    <button type="button" id="r-1" aria-pressed="false">Schoko-Flatterich</button>
+    <button type="button" id="r-2" aria-pressed="false">Zacken-Zyklop</button>
+    <button type="button" id="r-3" aria-pressed="false">Kaugummi-Kaiser</button>
+    <button type="button" id="r-4" aria-pressed="false">Krakenkrümel</button>
+    <button type="button" id="r-5" aria-pressed="false">Lakritz-Drache</button>
+    <button type="button" id="r-6" aria-pressed="false">Karamell-König</button>
+    <button type="button" id="r-7" aria-pressed="false">Limo-Teufelchen</button>
+    <button type="button" id="r-8" aria-pressed="false">Zuckerwatte-Zottel <b class="new">NEU</b></button>
+    <button type="button" id="r-9" aria-pressed="false">Streusel-Stinker <b class="new">NEU</b></button>
+    <button type="button" id="r-10" aria-pressed="false">Cola-Kribbler <b class="new">NEU</b></button>
+    <button type="button" id="r-11" aria-pressed="false">Pudding-Prinz <b class="new">NEU</b></button>
+    <button type="button" id="r-12" aria-pressed="false">Keks-Krawallo <b class="new">NEU</b></button>
+    <button type="button" id="r-13" aria-pressed="false">Brause-Brüller <b class="new">NEU</b></button>
+    <button type="button" id="r-14" aria-pressed="false">Zuckerstangen-Zyklop <b class="new">NEU</b></button>
+    <button type="button" id="r-15" aria-pressed="false">Sahne-Schreck <b class="new">NEU</b></button>
   </div>
   <div class="bar" role="group" aria-label="Gesicht">
     <span>Gesicht</span>
@@ -772,6 +780,51 @@ function giant(kind,hex,o={}){
   if(o.ears){for(const sx of [-1,1]){const e=ball(.1,dk);e.scale.z=.5;e.position.set(sx*.26,.28,-.02);b.add(e);}}
   if(o.tentacles){for(let k=0;k<4;k++){const sx=k<2?-1:1,hi=k%2;const c=new THREE.CatmullRomCurve3([[sx*.3,-.1-hi*.1,0],[sx*.44,-.2-hi*.08,.03],[sx*.5,-.34-hi*.04,.02],[sx*.45,-.44,.03]].map(p=>new THREE.Vector3(...p)));
     b.add(new THREE.Mesh(new THREE.TubeGeometry(c,24,.035,10,false),dk));}}
+  // Neu im Dezember 2026: weitere Extras für die Bosse 8 bis 15
+  { const bm=b.children.find(x=>x.isMesh),ray=new THREE.Raycaster();
+    // Punkt auf der Oberfläche: von vorn (dir z) oder von oben (dir y) angepeilt, mit Normale
+    const hitF=(x,y)=>{ray.set(new THREE.Vector3(x,y,2),new THREE.Vector3(0,0,-1));return ray.intersectObject(bm)[0];};
+    const hitT=(x,z)=>{ray.set(new THREE.Vector3(x,2,z),new THREE.Vector3(0,-1,0));return ray.intersectObject(bm)[0];};
+    const stick=(m,h,lift=0)=>{if(!h)return;const n=h.face.normal.clone();m.position.copy(h.point).addScaledVector(n,lift);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);b.add(m);};
+    const rnd=(()=>{let s=(hex>>>0)%9973+7;return()=>((s=s*16807%2147483647)/2147483647);})();
+    const fizz=c=>P(c,{roughness:.15,clearcoat:1});
+    // Zuckerwatte-Wolken um den Körper
+    if(o.puffs){const pm=P(o.puffColor||0xffd1ec,{roughness:.9,clearcoat:0,sheen:1,sheenColor:new THREE.Color(0xffffff)});
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=.36+rnd()*.03,s=ball(.07+rnd()*.04,pm);s.position.set(Math.cos(a)*r,Math.sin(a)*r*1.05,-.06-rnd()*.08);b.add(s);}}
+    // Streusel: bunte Stäbchen auf der Haut
+    if(o.sprinkles){const cols=[0xff3d7f,0x2fd0ff,0xffe14d,0x7bdc5a,0xffffff,0xb57bff];
+      for(let i=0;i<70;i++){const x=(rnd()-.5)*.64,y=(rnd()-.5)*.62;if(Math.hypot(x,y-.1)<.24&&y>-.05)continue;if(Math.abs(x)<.13&&y<-.02&&y>-.27)continue;
+        const h=hitF(x,y);if(!h)continue;const s=cap(.016,.06,fizz(cols[i%cols.length]));stick(s,h,.004);s.rotateY(rnd()*3);s.rotateX(Math.PI/2);}}
+    // Schokostückchen (Keks)
+    if(o.chips){const cm=P(0x3b1f10,{roughness:.6});for(let i=0;i<16;i++){const x=(rnd()-.5)*.66,y=(rnd()-.5)*.66;if(Math.hypot(x,y-.1)<.25&&y>-.05)continue;if(Math.abs(x)<.13&&y<-.02&&y>-.28)continue;
+        const h=hitF(x,y);if(!h)continue;const c=new THREE.Mesh(new THREE.DodecahedronGeometry(.035+rnd()*.015,0),cm);stick(c,h,0);c.scale.y=.6;}}
+    // Irokesen-Kamm oben auf dem Kopf
+    if(o.mohawk){const mm=P(o.mohawkColor||0xff3d7f,{roughness:.3});for(let i=0;i<5;i++){const x=(i-2)*.07;const h=hitT(x,0);if(!h)continue;
+        const c=new THREE.Mesh(new THREE.ConeGeometry(.05,.2-Math.abs(i-2)*.035,14),mm);c.position.copy(h.point);c.position.y+=.07-Math.abs(i-2)*.01;c.rotation.z=-x*2.4;b.add(c);}}
+    // Fühler mit Brause-Kugeln
+    if(o.antennae){const am=dk,km=fizz(o.antennaColor||0xfff26b);for(const sx of [-1,1]){const c=new THREE.CatmullRomCurve3([[sx*.08,.26,0],[sx*.13,.38,.02],[sx*.22,.47,.02],[sx*.3,.5,0]].map(p=>new THREE.Vector3(...p)));
+        b.add(new THREE.Mesh(new THREE.TubeGeometry(c,24,.02,10,false),am));const k=ball(.065,km);k.position.copy(c.getPoint(1));b.add(k);
+        for(let j=0;j<3;j++){const bb=ball(.018+j*.006,P(0xffffff,{transparent:true,opacity:.7,roughness:.05}));bb.position.set(sx*(.34+j*.05),.56+j*.05,.02);b.add(bb);}}}
+    // Herunterlaufende Tropfen (Pudding, Karamell)
+    if(o.drips){const dm=P(o.dripColor||0xfff3c4,{roughness:.15,clearcoat:1});const cap0=new THREE.Mesh(new THREE.SphereGeometry(.37,48,16,0,Math.PI*2,0,Math.PI*.33),dm);cap0.position.y=kind==='jelly'?.05:0;cap0.scale.set(1.06,1.08,1.06);b.add(cap0);
+      for(let i=0;i<7;i++){const x=-.27+i*.09;const h=hitF(x,.3-Math.abs(x)*.5);if(!h)continue;const L=.04+rnd()*.07;const d=cap(.03,L,dm);d.position.copy(h.point);d.position.y-=L/2;d.position.z+=.01;b.add(d);}}
+    // Geweih aus Zuckerstangen (rot-weiß)
+    if(o.antlers){const red=P(0xff2e4d,{roughness:.25}),wh=P(0xffffff,{roughness:.25});
+      const seg=(pts,r)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));for(let i=0;i<=22;i++){const s=ball(r,i%4<2?red:wh);s.position.copy(c.getPoint(i/22));b.add(s);}};
+      for(const sx of [-1,1]){seg([[sx*.15,.26,0],[sx*.25,.42,0],[sx*.3,.6,0],[sx*.26,.72,0]],.032);seg([[sx*.27,.47,0],[sx*.4,.52,0],[sx*.46,.62,0]],.026);}}
+    // Ganze Reihe Zackenzähne
+    if(o.teeth){const t=P(0xffffff,{roughness:.1,clearcoat:1});for(let i=0;i<5;i++){const x=-.07+i*.035;const h=hitF(x,-.085);const f=new THREE.Mesh(new THREE.ConeGeometry(.018,.05,10),t);f.rotation.x=Math.PI;f.position.set(x,-.085,(h?h.point.z:.33)+.012);b.add(f);}}
+    // Kirsche obendrauf
+    if(o.cherry){const h=hitT(0,0);const ch=ball(.08,P(0xe0102e,{roughness:.08,clearcoat:1}));ch.position.set(0,(h?h.point.y:.35)+.07,0);b.add(ch);
+      const c=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,ch.position.y+.06,0),new THREE.Vector3(.02,ch.position.y+.16,0),new THREE.Vector3(.09,ch.position.y+.2,0));b.add(new THREE.Mesh(new THREE.TubeGeometry(c,16,.01,8,false),P(0x4a8a2a)));}
+    // Ringel-Lolli in der Hand
+    if(o.lolli){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');const cs=['#ff3d7f','#fff','#2fd0ff','#fff','#ffe14d','#fff'];
+      for(let i=0;i<6;i++){x.fillStyle=cs[i];x.beginPath();x.moveTo(128,128);for(let a=0;a<=60;a++){const t=a/60*Math.PI*6,r=t/(Math.PI*6)*128;const ph=i/6*Math.PI*2;x.lineTo(128+Math.cos(t+ph)*r,128+Math.sin(t+ph)*r);}
+        for(let a=60;a>=0;a--){const t=a/60*Math.PI*6,r=t/(Math.PI*6)*128;const ph=(i+1)/6*Math.PI*2;x.lineTo(128+Math.cos(t+ph)*r,128+Math.sin(t+ph)*r);}x.fill();}
+      const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const disc=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.04,48),[P(0xff3d7f),P(0xffffff,{map:tx}),P(0xffffff,{map:tx})]);
+      disc.rotation.x=Math.PI/2;const hand=m.arms[1];const lg=new THREE.Group();lg.position.set(.14,.3,.03);hand.add(lg);
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,10),P(0xffffff));st.position.y=.12;lg.add(st);disc.position.y=.32;lg.add(disc);}
+  }
   // Böse Augenbrauen: dick, dunkel und zur Mitte hin tief gezogen
   { const bm=b.children.find(x=>x.isMesh),ray=new THREE.Raycaster(),browM=P(0x1d0d22,{roughness:.4});
     const surf=(x,y)=>{ray.set(new THREE.Vector3(x,y,2),new THREE.Vector3(0,0,-1));const h=ray.intersectObject(bm)[0];return h?h.point.z:.3;};
@@ -843,9 +896,17 @@ const GIANTS=[
   ['blob',0xff4f8b,{horns:2,fangs:true,ears:true}],['spike',0x7a4a2e,{wings:true,fangs:true,wingColor:0x3a2014}],
   ['cyclops',0x5fcf3a,{horns:1,fangs:true,spikes:true}],['bean',0xb57bff,{crown:true,fangs:true}],
   ['jelly',0x3aa6ff,{tentacles:true,horns:2,hornColor:0xdff4ff}],['cube',0x3b2a55,{horns:4,wings:true,wingColor:0xff3d7f,fangs:true}],
-  ['star',0xffb627,{crown:true,spikes:true,fangs:true}],['drop',0xff7a5c,{horns:2,wings:true,wingColor:0xffd23f}]];
+  ['star',0xffb627,{crown:true,spikes:true,fangs:true}],['drop',0xff7a5c,{horns:2,wings:true,wingColor:0xffd23f}],
+['blob',0xffc1cc,{puffs:true,puffColor:0xbfe8ff,horns:2,hornColor:0xffecce,fangs:true}],
+['bean',0x3f4455,{sprinkles:true,mohawk:true,mohawkColor:0xffe14d,teeth:true}],
+['drop',0x6b4b20,{antennae:true,antennaColor:0xfff26b,fangs:true,spikes:true}],
+['jelly',0xffb83c,{drips:true,dripColor:0x703924,crown:true,fangs:true}],
+['cube',0xd3963f,{chips:true,horns:2,hornColor:0x3b1f10,teeth:true}],
+['star',0x2fd0ff,{pattern:'stripes',mohawk:true,mohawkColor:0xfff54d,wings:true,wingColor:0xff3d7f,fangs:true}],
+['cyclops',0xff3e4d,{antlers:true,lolli:true,teeth:true}],
+['blob',0xff5c8a,{cherry:true,drips:true,dripColor:0xffffff,pattern:'dots',ears:true,fangs:true}]];
 
-group('r-',['none',0,1,2,3,4,5,6,7].map(String),k=>{if(boss){scene.remove(boss.g);boss=null;}
+group('r-',['none',0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(String),k=>{if(boss){scene.remove(boss.g);boss=null;}
   if(k!=='none'){const [kind,hex,o]=GIANTS[+k];boss=giant(kind,hex,o);boss.g.scale.setScalar(2.2);boss.g.position.set(2.7,1.9,-.6);}});
 
 group('b-',['hero','slim'],setBody);

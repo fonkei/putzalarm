@@ -277,22 +277,30 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
             )
         }
         Spacer(Modifier.height(1.6.u))
-        // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe mit rotem Kreuz, noch nie besiegte nur als Schatten
-        Row(
+        // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe mit rotem Kreuz, noch nie besiegte nur als Schatten.
+        // Je Reihe acht, seit Dezember 2026 gibt es 16 Bosse (zwei Reihen).
+        Column(
             Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.5.u).padding(horizontal = 2.u, vertical = 0.6.u),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(0.4.u),
         ) {
-            Bosses.forEach { b ->
-                val wins = child.bossWinsOf(b.id)
+            Bosses.chunked(8).forEach { row ->
                 Row(
-                    Modifier.clickable(remember { MutableInteractionSource() }, null) {
-                        say(if (wins > 0) "${b.name}! Den hast du schon ${if (wins == 1) "einmal" else "$wins mal"} besiegt." else "Diesen Boss hast du noch nicht besiegt. Vielleicht kommt er bald!")
-                    },
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BossImage(b, Modifier.width(8.u), beaten = wins > 0, tint = if (wins > 0) null else M.Ink.copy(alpha = 0.25f))
-                    if (wins > 1) BasicText("×$wins", style = lilita(2.4))
+                    row.forEach { b ->
+                        val wins = child.bossWinsOf(b.id)
+                        Row(
+                            Modifier.clickable(remember { MutableInteractionSource() }, null) {
+                                say(if (wins > 0) "${b.name}! Den hast du schon ${if (wins == 1) "einmal" else "$wins mal"} besiegt." else "Diesen Boss hast du noch nicht besiegt. Vielleicht kommt er bald!")
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BossImage(b, Modifier.width(7.u), beaten = wins > 0, tint = if (wins > 0) null else M.Ink.copy(alpha = 0.25f))
+                            if (wins > 1) BasicText("×$wins", style = lilita(2.4))
+                        }
+                    }
                 }
             }
         }
