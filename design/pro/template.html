@@ -1269,7 +1269,12 @@ function introStep(dt){intro.t+=dt;const u=Math.min(1,intro.t/intro.T),e=1-Math.
   // von oben rechts schräg herein, leicht in die Kurve gelegt, und auf der Stelle landen
   hero.position.set(f*3.2,f*f*7.5+f*1.2,-f*1.5);hero.rotation.z=f*.45;introK=e;
   if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;try{Android.landed&&Android.landed();}catch(e){}}}
-function startIntro(mode){if(shown||dead)return;shown=true;tlog('Auftritt: '+mode);
+function startIntro(mode){if(shown||dead)return;
+  // Was jetzt neu zu sehen ist (anderer Anzug, Hut ...), noch unsichtbar fertig übersetzen und einmal malen, und warten,
+  // bis die Grafik wirklich fertig ist: sonst läuft der Flug in der Rechnung schon, während das Bild noch hängt
+  try{const mv=mini.visible;mini.visible=true;renderer.compile(scene,camera);mini.visible=mv;camFit(camFar.pos,camFar.look);renderer.render(scene,camera);renderer.getContext().finish();}catch(e){}
+  clock.getDelta();acc=0;
+  shown=true;tlog('Auftritt: '+mode);
   if(mode==='fly'&&!reduce){intro={t:0,T:1.6};setClip('fly');introStep(0);}
   else cvs.style.transition='opacity .35s ease-out';
   showPending=true;}
@@ -1344,7 +1349,7 @@ document.getElementById('zoom').addEventListener('click',e=>{camMode=camMode===c
 }
 
 // --- Steuerung aus der App (Kotlin ruft window.B.* auf) ---
-let fixedPose=null,appMoves=['flex','wave','jubel','dance','brush','box','jack'],nextMove=0,talkHold=0,capeHex=null,pokeUntil=0;
+let warmLooks=[],fixedPose=null,appMoves=['flex','wave','jubel','dance','brush','box','jack'],nextMove=0,talkHold=0,capeHex=null,pokeUntil=0;
 function appDirector(t){
   if(talk.on)talkHold=t+.9;
   if(fixedPose){if(clipName!==fixedPose)setClip(fixedPose);return;}
@@ -1376,7 +1381,7 @@ if(APP){
     end(){if(talk.on)talk.ended=true;},
     intro:startIntro,
   };
-  try{const h=decodeURIComponent(location.hash.replace(/^#/,''));if(h){const o=JSON.parse(h);appSet(o);if(!o.pose)setClip('wave');}else setClip('wave');}catch(e){setClip('wave');}
+  try{const h=decodeURIComponent(location.hash.replace(/^#/,''));if(h){const o=JSON.parse(h);if(Array.isArray(o.warm))warmLooks=o.warm;appSet(o);if(!o.pose)setClip('wave');}else setClip('wave');}catch(e){setClip('wave');}
   nextMove=1.8;
 }
 if(APP)['bubble','zoom'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
@@ -1388,7 +1393,16 @@ if(TEST){window.PUTZ={camFit,setClip,step,say,talk,renderer,scene,camera,camFar,
   R:{setMouth,noBlink:()=>{blinkT=1e9;blinkPhase=-1;glance=null;glanceT=1e9;},capeMesh,ACC,ground,glowDisc,blob,mini,mouthG,hero,mat,CLIPS,
     setFace:k=>{faceSel=k;moodUntil=0;},setCape:hex=>{mat.cape.color.setHex(hex);}}};return;}
 // alles, was gleich zu sehen sein kann (auch die Mini-Zahnbürste), schon vorab für die Grafik übersetzen
-if(APP){tlog('Szene fertig, übersetze Shader');const mv=mini.visible;mini.visible=true;try{renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}mini.visible=mv;tlog('Shader übersetzt ('+renderer.info.programs.length+' Programme)');}
+// Jede Material-Variante braucht ein eigenes Shader-Programm, und das Übersetzen dauert auf dem Tablet fast eine
+// Sekunde pro Programm. Physik-Materialien ohne Klarlack bekommen darum einen unsichtbar dünnen Klarlack: dann teilen
+// sie sich das Programm mit den lackierten (gleiches Aussehen, weniger Programme).
+if(APP){const seen=new Set();scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+  for(const m of ms){if(seen.has(m))continue;seen.add(m);if(m.isMeshPhysicalMaterial&&!(m.clearcoat>0)){m.clearcoat=1e-4;m.clearcoatRoughness=1;}}});}
+if(APP){tlog('Szene fertig, übersetze Shader');const mv=mini.visible;mini.visible=true;
+  const now={costume:currentCostume,hat:hatSel,glasses:glassSel};
+  // auch die Anzüge, Hüte und Brillen der anderen Kinder gleich mit übersetzen (sonst stockt es später beim Wechsel)
+  for(const l of [now,...warmLooks]){try{appSet({costume:l.costume,hat:l.hat||null,glasses:l.glasses||null});mini.visible=currentCostume!=='darth';renderer.compile(scene,camera);}catch(e){alog('compile: '+e.message);}}
+  appSet(now);mini.visible=mv;tlog('Shader übersetzt ('+renderer.info.programs.length+' Programme)');}
 frame();
 })();
 </script>

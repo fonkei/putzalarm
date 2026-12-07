@@ -54,10 +54,13 @@ object Buersti3D {
      * Lädt die Szene gleich beim App-Start unsichtbar hinter der App (die Seite malt nichts, bis sie auftreten soll).
      * Der erste Bürsti übernimmt sie dann fertig geladen.
      */
-    fun prewarm(activity: android.app.Activity, look: Outfit) {
+    fun prewarm(activity: android.app.Activity, looks: List<Outfit>) {
         if (warm != null || !enabled) return
         runCatching {
-            val s = BuerstiScene(activity, look.toJson(null))
+            // die Szene zeigt das erste Outfit und übersetzt die Shader für alle anderen gleich mit
+            val json = JSONObject((looks.firstOrNull() ?: Outfit()).toJson(null))
+                .put("warm", JSONArray(looks.drop(1).map { JSONObject(it.toJson(null)) }))
+            val s = BuerstiScene(activity, json.toString())
             val px = (activity.resources.displayMetrics.density * 300).toInt()
             s.web.layoutParams = android.widget.FrameLayout.LayoutParams(px, px * 4 / 3)
             // ganz nach hinten, hinter die Oberfläche der App
@@ -81,9 +84,13 @@ object Buersti3D {
 
     /** Wartet, bis Bürsti gelandet ist (oder eingeblendet, oder es gibt nur Bilder), höchstens [maxMs]. */
     suspend fun awaitArrival(maxMs: Long = 20000L) {
-        kotlinx.coroutines.withTimeoutOrNull(maxMs) {
-            androidx.compose.runtime.snapshotFlow { arriving && enabled }.first { !it }
+        val waited = kotlinx.coroutines.withTimeoutOrNull(maxMs) {
+            var had = false
+            androidx.compose.runtime.snapshotFlow { arriving && enabled }.first { if (it) had = true; !it }
+            had
         }
+        // nach der Landung kurz durchatmen, dann erst reden
+        if (waited == true) delay(500)
     }
 }
 
