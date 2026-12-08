@@ -357,12 +357,12 @@ private fun Mascot3DLive(
         val fly = !Buersti3D.introShown
         Buersti3D.introShown = true
         if (!fly) Buersti3D.arriving = false else flying = true
-        web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
+        web.evaluateJavascript("B.intro('${if (fly) "fly" else if (reuse) "show" else "fade"}')", null)
         if (web.alpha < 1f) {
             // Szene ist jetzt unsichtbar (Canvas durchsichtig) und malt neu: ein paar Bilder warten, dann die WebView zeigen;
             // Bürsti blendet dann über die Szene selbst ein
-            repeat(4) { withFrameNanos { } }
-            delay(100)
+            repeat(2) { withFrameNanos { } }
+            delay(50)
             if (!leavingNow) web.alpha = 1f
         }
         introDone = true
