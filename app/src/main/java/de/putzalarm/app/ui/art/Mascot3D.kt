@@ -104,6 +104,9 @@ object Buersti3D {
         inUse = (inUse - 1).coerceAtLeast(0)
         if (enabled && spare == null && s.usable) {
             s.js("B.hide&&B.hide()")
+            // Die WebView zeigt beim Wiederanhängen sonst noch ihr letztes Bild (alter Bildschirm, alte Größe),
+            // bevor die Szene neu malt: das blitzte kurz auf. Darum ganz durchsichtig, bis der nächste Auftritt läuft.
+            s.web.alpha = 0f
             (s.web.parent as? android.view.ViewGroup)?.removeView(s.web)
             spare = s
         } else {
@@ -225,6 +228,12 @@ fun Mascot3D(
     }
 }
 
+/**
+ * true, während der Bildschirm gerade ausgeblendet wird (Bildschirmwechsel). Die WebView macht das Ausblenden der
+ * Oberfläche nicht mit, darum blendet Bürsti sich dann selbst aus, statt bis zum Schluss voll dazustehen und zu verschwinden.
+ */
+val LocalScreenLeaving = androidx.compose.runtime.compositionLocalOf { false }
+
 /** So lange nach dem Erscheinen eines Bildschirms wartet der 3D-Bürsti, bevor seine WebView entsteht. */
 private const val StartDelayMs = 900L
 
@@ -307,11 +316,14 @@ private fun Mascot3DLive(
     reuse: Boolean = false,
 ) {
     val context = LocalContext.current
+    val leaving = LocalScreenLeaving.current
+    val leavingNow by androidx.compose.runtime.rememberUpdatedState(leaving)
     // die beim App-Start vorgeladene Szene übernehmen, sonst eine neue laden
     val scene = remember { Buersti3D.takeWarm() ?: BuerstiScene(context, look.toJson(pose)) }
     val web = scene.web
     val ready = scene.ready
     var flying by remember { mutableStateOf(false) }
+    var introDone by remember { mutableStateOf(false) }
     // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
     var placeholder by remember { mutableStateOf(!first && !reuse) }
     LaunchedEffect(Unit) {
@@ -346,12 +358,31 @@ private fun Mascot3DLive(
         Buersti3D.introShown = true
         if (!fly) Buersti3D.arriving = false else flying = true
         web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
+        if (web.alpha < 1f) {
+            // Szene ist jetzt unsichtbar (Canvas durchsichtig) und malt neu: ein paar Bilder warten, dann die WebView zeigen;
+            // Bürsti blendet dann über die Szene selbst ein
+            repeat(4) { withFrameNanos { } }
+            delay(100)
+            if (!leavingNow) web.alpha = 1f
+        }
+        introDone = true
         placeholderFade.animateTo(0f, tween(350))
     }
     // Läuft schon ein Satz (z. B. die Begrüßung, während die Szene noch lud), steigt der Mund gleich ein;
     // die nächsten Wortgrenzen der Stimme bringen ihn auf die richtige Stelle
     LaunchedEffect(ready) {
         if (ready) BuerstiBus.current?.let { web.evaluateJavascript(it, null) }
+    }
+    LaunchedEffect(leaving) {
+        // Wechsel abgebrochen (gleich wieder zurück): wieder zeigen
+        if (!leaving) { if (introDone) web.alpha = 1f; return@LaunchedEffect }
+        val from = web.alpha
+        val t0 = withFrameNanos { it }
+        while (true) {
+            val k = ((withFrameNanos { it } - t0) / 200_000_000f).coerceAtMost(1f)
+            web.alpha = from * (1f - k)
+            if (k >= 1f) break
+        }
     }
     DisposableEffect(web) {
         Buersti3D.acquired()

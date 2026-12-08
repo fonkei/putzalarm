@@ -89,6 +89,7 @@ private val Screen.childId: String?
         else -> null
     }
 
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 @Composable
 fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice, sfx: Sfx) {
     val context = LocalContext.current
@@ -129,7 +130,9 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
 
     AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
         val outfit = s.childId?.let { store.get(it) }?.outfit ?: Outfit()
-        CompositionLocalProvider(LocalOutfit provides outfit) {
+        // Wird dieser Bildschirm gerade ausgeblendet? Dann blendet sich auch der 3D-Bürsti aus (siehe LocalScreenLeaving)
+        val leaving = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
+        CompositionLocalProvider(LocalOutfit provides outfit, de.putzalarm.app.ui.art.LocalScreenLeaving provides leaving) {
         when (s) {
             is Screen.Picker -> ProfilePickerScreen(
                 children = store.children,
