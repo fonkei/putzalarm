@@ -212,11 +212,14 @@ fun Mascot3D(
     }
     // Beim ersten Auftritt nach dem App-Start bleibt der Platz leer, bis er hereinfliegt
     val first = remember { !Buersti3D.introShown }
+    // Liegt die fertige 3D-Szene schon bereit (vom letzten Bildschirm), kein altes Ersatzbild dazwischen zeigen:
+    // es sieht anders aus als der 3D-Bürsti und blitzte beim Wechsel kurz auf (Konni, 2026-12-08)
+    val reuse = remember { Buersti3D.hasSpare }
     if (started) {
-        Mascot3DLive(modifier, pose, look, onTap, fallback, first)
+        Mascot3DLive(modifier, pose, look, onTap, fallback, first, reuse)
     } else {
         Box(modifier.aspectRatio(3f / 4f)) {
-            if (!first) fallback(Modifier.fillMaxSize())
+            if (!first && !reuse) fallback(Modifier.fillMaxSize())
             if (onTap != null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { onTap() })
         }
     }
@@ -301,6 +304,7 @@ private fun Mascot3DLive(
     onTap: (() -> Unit)?,
     fallback: @Composable (Modifier) -> Unit,
     first: Boolean,
+    reuse: Boolean = false,
 ) {
     val context = LocalContext.current
     // die beim App-Start vorgeladene Szene übernehmen, sonst eine neue laden
@@ -309,10 +313,11 @@ private fun Mascot3DLive(
     val ready = scene.ready
     var flying by remember { mutableStateOf(false) }
     // Ersatzbild unter der (noch unsichtbaren) Szene: sofort, außer beim ersten Mal (dann erst nach FirstWaitMs)
-    var placeholder by remember { mutableStateOf(!first) }
+    var placeholder by remember { mutableStateOf(!first && !reuse) }
     LaunchedEffect(Unit) {
         if (!placeholder) {
-            delay(FirstWaitMs)
+            // Sollte die übernommene Szene doch nicht bereit sein, kommt das Ersatzbild nach kurzer Zeit
+            delay(if (reuse && !first) 1500L else FirstWaitMs)
             if (!scene.ready) { placeholder = true; Buersti3D.arriving = false }
         }
     }
