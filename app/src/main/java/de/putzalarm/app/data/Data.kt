@@ -219,6 +219,8 @@ data class Child(
      */
     val rewardSeed: Int = 0,
     val rewardBase: Int = 0,
+    /** Sterne beim Update mit den drei Helden-Anzügen (Dezember 2026, zweite Runde); -1 = noch nicht festgehalten. */
+    val rewardBase2: Int = -1,
 ) {
     /** Geöffnete Schatzkisten und das Feld auf der aktuellen Karte (0 bis MapLen - 1). */
     val chests: Int get() = mapSteps / MapLen
@@ -363,6 +365,7 @@ class ProfileStore(context: Context) {
         val others = children.filter { it.id != child0.id }
         val child = (if (child0.chestOrder.isEmpty()) chestOrderFor(child0, others) else child0)
             .let { if (it.rewardSeed == 0) rewardOrderFor(it, others) else it }
+            .let { if (it.rewardBase2 < 0) it.copy(rewardBase2 = it.stars) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -449,6 +452,11 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = rewardOrderFor(all[i], all.filterIndexed { k, o -> k != i && o.rewardSeed != 0 })
         }
+        // Stand fürs Einreihen der neuen Helden-Anzüge festhalten (wer schon viele Sterne hat, bekommt sie nicht geschenkt)
+        for (i in all.indices) if (all[i].rewardBase2 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(rewardBase2 = all[i].stars)
+        }
         return all
     }
 
@@ -520,6 +528,7 @@ class ProfileStore(context: Context) {
                     chestOrder = o.optJSONArray("chestOrder").strings(),
                     rewardSeed = o.optInt("rewardSeed"),
                     rewardBase = o.optInt("rewardBase"),
+                    rewardBase2 = o.optInt("rewardBase2", -1),
                 )
             }
         }
@@ -549,7 +558,8 @@ class ProfileStore(context: Context) {
                     .put("eggTimer", c.eggTimer).put("mapSteps", c.mapSteps)
                     .put("giantTimer", c.giantTimer).put("giantWins", JSONArray(c.giantWins))
                     .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder))
-                    .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase),
+                    .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase)
+                    .put("rewardBase2", c.rewardBase2),
             )
         }
         synchronized(this) {

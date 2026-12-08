@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import de.putzalarm.app.data.Child
+import de.putzalarm.app.ui.art.Costume
 import de.putzalarm.app.data.nextReward
 import de.putzalarm.app.data.Monsters
 import de.putzalarm.app.ui.art.GermImage
@@ -78,19 +79,19 @@ fun HomeScreen(
     onRevealDone: () -> Unit = {},
 ) {
     var unpacking by remember { androidx.compose.runtime.mutableStateOf(reveal != null) }
-    val isDarth = child.outfit.costume == de.putzalarm.app.ui.art.Costume.DARTH
+    val suit = child.outfit.costume
     LaunchedEffect(child.id) {
         androidx.compose.runtime.withFrameNanos { }
         de.putzalarm.app.ui.art.Tempo.step("Startbildschirm erstes Bild")
         // Beim Auspacken redet Bürsti zu den Geschenken, die Begrüßung entfällt dann
         // Fliegt Bürsti gerade erst herein, spricht er erst nach dem Landen
         de.putzalarm.app.ui.art.Buersti3D.awaitArrival()
-        if (!unpacking) greet(Greetings.next(child, isDarth))
+        if (!unpacking) greet(Greetings.next(child, suit))
     }
     BackHandler(onBack = onSwitch)
     val snow = remember { de.putzalarm.app.ui.art.snowToday() }
     BackdropBox(child.backdropNow) {
-        Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).fillMaxHeight(0.86f), onTap = { greet(Greetings.poke(child, isDarth)) })
+        Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).fillMaxHeight(0.86f), onTap = { greet(Greetings.poke(child, suit)) })
         Row(Modifier.align(Alignment.TopStart).padding(3.5.u), verticalAlignment = Alignment.CenterVertically) {
             ComicButton(onSwitch, bg = Color.White, radius = 10.u, border = 0.45.u, shadow = 0.6.u, padding = 0.4.u) {
                 ChildAvatar(child, photoDir, 6.u)
@@ -307,12 +308,124 @@ private object Greetings {
         "Du lernst schnell, junger Padawan. Bald bist du ein Meister der Zahnbürste!",
     )
 
-    fun poke(c: Child, isDarth: Boolean = false): String = pickFresh(
-        pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) + (if (isDarth) darth(c).drop(1) else emptyList()),
+    /** Der Fledermaus-Held spricht tief, kurz und geheimnisvoll. */
+    private fun fledermaus(c: Child): List<String> {
+        val n = c.name
+        return listOf(
+            "Ich bin die Nacht. Und in der Nacht putzen wir Zähne, $n.",
+            "Hallo $n. Die Zuckermonster zittern, wenn sie mein Zeichen sehen.",
+            "Das Fledermaus-Signal leuchtet! In deinem Mund sind Monster, $n.",
+            "Ich habe ein Geheimversteck. Darin liegen tausend Zahnbürsten.",
+            "Ein Held braucht keine Superkräfte, $n. Nur eine Zahnbürste und Mut.",
+            "In meinem Gürtel steckt alles, was ein Held braucht. Sogar Zahnpasta.",
+            "Kein Monster entkommt mir. Kein einziges.",
+            "Die Stadt schläft, $n. Aber vorher werden die Zähne geputzt.",
+            "Ich arbeite im Dunkeln. Aber deine Zähne sollen strahlen.",
+            "Gute Arbeit, $n. Du wärst ein guter Partner für mich.",
+            "Psst. Ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
+            "Na na na na na na na na, Zahn-Held! Bereit, $n?",
+            "Ich bin nicht der Held, den die Monster wollen. Aber der, den deine Zähne brauchen.",
+            "Mein Umhang ist schwarz. Deine Zähne werden weiß. So gehört sich das.",
+            "Jede Nacht beschütze ich die Stadt. Heute beschütze ich deine Zähne, $n.",
+            "Die Monster fragen sich: Wer ist dieser dunkle Ritter mit der Zahnbürste?",
+            "Hast du das gehört, $n? Da kichert ein Karies-Monster. Nicht mehr lange.",
+            "Ich habe ein Fledermaus-Auto, ein Fledermaus-Flugzeug und eine Fledermaus-Zahnbürste.",
+            "Fledermäuse hängen kopfüber. Zahnmonster hängen bald gar nicht mehr.",
+            "Warum ich eine Maske trage? Damit die Monster nicht wissen, wer sie verjagt.",
+            "Der Schurke heute heißt Zucker-Joker. Wir schnappen ihn, $n.",
+            "Ein Held gibt niemals auf. Auch nicht bei den hintersten Backenzähnen.",
+            "Ich sehe alles, $n. Auch den Krümel zwischen deinen Zähnen.",
+            "Die Nacht ist dunkel. Dein Lächeln wird hell.",
+            "Zwei Minuten. Mehr brauche ich nicht. Mit dir an meiner Seite, $n.",
+        )
+    }
+
+    /** Der grüne Riese redet wie ein Höhlenmensch und nennt sich selbst Hulk. */
+    private fun riese(c: Child): List<String> {
+        val n = c.name
+        return listOf(
+            "Hulk ist da! Hulk muss Monster jagen!",
+            "Hallo $n! Hulk und $n jagen Monster. Zusammen!",
+            "Hulk stark! $n auch stark! Monster nicht stark!",
+            "Hulk hassen Zuckermonster! Hulk zerschmettern!",
+            "Hulk wütend! Monster in Zahn von $n! Grrr!",
+            "Hulk putzen! Schrubb, schrubb, schrubb!",
+            "$n Bürste nehmen. Hulk Monster hauen.",
+            "Hulk mögen saubere Zähne. Hulk nicht mögen Karies!",
+            "Grrr! Hulk riechen Monster hinten bei Backenzahn!",
+            "Hulk haben große Fäuste. $n haben große Zahnbürste!",
+            "Hulk nicht kitzeln! Hulk sonst lachen! Hahaha!",
+            "Hulk froh. $n gut putzen. Hulk stolz!",
+            "Monster rennen weg! Hulk und $n gewinnen!",
+            "Hulk müde. Aber erst Zähne putzen. Dann Hulk schlafen.",
+            "Hulk Hunger! Aber Hulk nicht essen Zucker. Zucker macht Monster!",
+            "Hulk zählen Zähne. Eins, zwei, viele! Alle sauber machen!",
+            "Hulk nicht mögen Sockenmonster. Hulk nicht mögen Zahnmonster. Hulk mögen $n!",
+            "Hulk ganz groß. Monster ganz klein. Hahaha!",
+            "Hulk hören Monster lachen. Hulk nicht lachen. Hulk putzen!",
+            "Bürste klein. Hulk groß. Trotzdem Hulk Bürste lieb!",
+            "Hulk Zahnpasta essen? Nein! Zahnpasta für Zähne! Hulk lernen.",
+            "Grün ist gut. Grüne Zähne nicht gut. Weiße Zähne gut!",
+            "Hulk hauen Boss-Monster! Bumm! Boss weg!",
+            "Hulk Freund von $n. Freunde putzen zusammen!",
+            "Wer stärkster Putzer? $n stärkster Putzer! Hulk sagen das!",
+            "Hulk Hose kaputt. Egal! Zähne wichtiger!",
+            "Hulk brüllen: Raaah! Monster weglaufen!",
+            "Erst oben putzen. Dann unten putzen. Hulk schlau!",
+        )
+    }
+
+    /** Der Monster-Trainer will alle Zahn-Monster fangen und sammelt sie im Album. */
+    private fun trainer(c: Child): List<String> {
+        val n = c.name
+        val count = c.stickers.size
+        return buildList {
+            add("Hallo $n! Wir schnappen sie alle! Alle Zahn-Monster!")
+            add("Ich will der allerbeste Monster-Trainer werden! Und du, $n?")
+            add("Ein wildes Zuckermonster erscheint! $n, ich wähle dich!")
+            add("Zahnbürste, ich wähle dich! Los, $n, Schrubb-Attacke!")
+            add("Unser Abenteuer beginnt, $n! Auf zur Monsterjagd!")
+            add("Fangball bereit! Heute schnappen wir uns ein seltenes Monster!")
+            add("Es ist sehr effektiv! Dein Putzen haut die Monster um!")
+            add("Ein echter Monster-Trainer putzt morgens und abends, $n!")
+            add("Schnapp sie dir alle, $n! Jedes einzelne Zahn-Monster!")
+            add("Im hohen Gras hinter den Backenzähnen verstecken sich Monster!")
+            add("$n, du bist schon ein richtiger Monster-Meister!")
+            add("Mein Fangball wackelt. Da steckt bestimmt ein Monster drin!")
+            add("Zuckermonster benutzt Klebe-Attacke! Wir kontern mit Schaum-Strahl!")
+            add("Das Karies-Monster ist verwirrt! Jetzt, $n, schrubb es weg!")
+            add("Ein Riesen-Boss! Das wird ein harter Kampf. Bleib stark, $n!")
+            add("Deine Zahnbürste entwickelt sich! Sie wird zur Super-Zahnbürste!")
+            add("Ich trage meine Kappe immer verkehrt herum, wenn es ernst wird!")
+            add("Wir sind ein Team, $n! Du und ich und die Zahnbürste!")
+            add("Unser Ziel: jeden Morgen und jeden Abend Monster schnappen!")
+            add("Wildes Monster flieht! Das war knapp, $n. Gleich nochmal!")
+            add("Ich habe von einem ganz seltenen goldenen Monster gehört. Finden wir es?")
+            add("Ein guter Trainer kümmert sich um seine Zähne. Wie du, $n!")
+            add("Erst das Abenteuer, dann das Schlafen. Aber vorher Zähne putzen!")
+            add("Wir sind die Besten, wie keiner vor uns war!")
+            add("Monster-Arena eröffnet! $n gegen die Zuckerbande. Los!")
+            if (count > 0) add("Schon $count Monster im Album, $n! Wir schnappen sie alle!")
+        }
+    }
+
+    fun poke(c: Child, suit: Costume = Costume.GOLD): String = pickFresh(
+        when (suit) {
+            Costume.FLEDERMAUS -> fledermaus(c)
+            Costume.RIESE -> riese(c)
+            Costume.TRAINER -> trainer(c)
+            else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) + (if (suit == Costume.DARTH) darth(c).drop(1) else emptyList())
+        },
     )
 
-    /** Darth Bürsti begrüßt immer mit seinem Spruch von der strahlenden Seite der Macht. */
-    fun next(c: Child, isDarth: Boolean = false): String = if (isDarth) darth(c).first() else pickFresh(all(c))
+    /** Darth Bürsti begrüßt immer mit seinem Spruch von der strahlenden Seite der Macht; die Helden-Anzüge reden auf ihre Art. */
+    fun next(c: Child, suit: Costume = Costume.GOLD): String = when (suit) {
+        Costume.DARTH -> darth(c).first()
+        Costume.FLEDERMAUS -> pickFresh(fledermaus(c))
+        Costume.RIESE -> pickFresh(riese(c))
+        Costume.TRAINER -> pickFresh(trainer(c))
+        else -> pickFresh(all(c))
+    }
 
     private fun pickFresh(list: List<String>): String {
         val pick = list.filter { it !in recent }.ifEmpty { list }.random()

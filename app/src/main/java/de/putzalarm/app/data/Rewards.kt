@@ -132,6 +132,10 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(500, Costume.BALLERINA, "das Ballerina-Kostüm"),
     CostumeReward(720, Costume.EINHORN, "das Einhorn-Kostüm"),
     CostumeReward(960, Costume.WEIHNACHT, "das Weihnachtsmann-Kostüm"),
+    // Zweite Runde Dezember 2026: drei Helden-Anzüge (nicht gemischt; wer beim Update schon mehr Sterne hatte, siehe placeHeroes)
+    CostumeReward(610, Costume.FLEDERMAUS, "der Fledermaus-Held-Anzug"),
+    CostumeReward(790, Costume.RIESE, "der grüne Muskel-Riese"),
+    CostumeReward(1000, Costume.TRAINER, "das Monster-Trainer-Kostüm"),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
 )
@@ -144,6 +148,8 @@ private const val MixedCount = 47
 private val Mixable: Set<Reward> = RewardDecl.take(MixedCount).toSet()
 /** Die fünf Anzüge vom Dezember 2026: Wer beim Update schon mehr Sterne hatte, bekommt sie nicht geschenkt, sondern sie rücken über seine Sterne. */
 private val LateCostumes: Set<Reward> = RewardDecl.subList(42, 47).toSet()
+/** Die drei Helden-Anzüge der zweiten Dezember-Runde (Fledermaus-Held, grüner Riese, Monster-Trainer). */
+private val HeroCostumes: Set<Reward> = RewardDecl.subList(47, 50).toSet()
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -164,11 +170,33 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
  * [seed] 0 = die feste Grund-Reihenfolge.
  */
-fun rewardsFor(seed: Int, base: Int, remember: Boolean = true): List<Reward> {
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    val key = seed.toLong() shl 32 or (base.toLong() and 0xffffffffL)
-    if (!remember) return mixRewards(seed, base)
-    return rewardCache.getOrPut(key) { mixRewards(seed, base) }
+    if (!remember) return placeHeroes(mixRewards(seed, base), seed, base2)
+    return rewardCache.getOrPut(Triple(seed, base, base2)) { placeHeroes(mixRewards(seed, base), seed, base2) }
+}
+
+/**
+ * Die Helden-Anzüge, die beim Update schon unter den Sternen des Kindes ([base2]) lagen, rücken darüber:
+ * ab der nächsten vollen 50 etwa alle 45 Sterne einer, in je Kind anderer Reihenfolge. Auf 50 gerundet, damit zwei
+ * Tablets mit fast gleichem Stand (geteiltes Kind) dieselben Plätze haben.
+ */
+private fun placeHeroes(list: List<Reward>, seed: Int, base2: Int): List<Reward> {
+    if (base2 < 0) return list
+    val late = list.filter { it in HeroCostumes && it.stars <= base2 }
+    if (late.isEmpty()) return list
+    val rot = Math.floorMod(seed, late.size)
+    val order = late.drop(rot) + late.take(rot)
+    val rest = list - late.toSet()
+    val taken = rest.map { it.stars }.toMutableSet()
+    val start = (base2 / 50 + 1) * 50 + 30
+    val moved = order.mapIndexed { i, r ->
+        var s = start + 45 * i
+        while (s in taken) s += 5
+        taken += s
+        r.at(s)
+    }
+    return (rest + moved).sortedBy { it.stars }
 }
 
 private fun mixRewards(seed: Int, base: Int): List<Reward> {
@@ -202,12 +230,12 @@ private fun mixRewards(seed: Int, base: Int): List<Reward> {
     }
     return out.sortedBy { it.stars }
 }
-private val rewardCache = java.util.concurrent.ConcurrentHashMap<Long, List<Reward>>()
+private val rewardCache = java.util.concurrent.ConcurrentHashMap<Triple<Int, Int, Int>, List<Reward>>()
 
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
 val Child.rewards: List<Reward>
     get() {
-        val list = rewardsFor(rewardSeed, rewardBase)
+        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2)
         if (!isChristmasYet()) return list
         // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
         return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }
