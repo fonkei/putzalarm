@@ -154,10 +154,21 @@ object Sprites {
     @SuppressLint("DiscouragedApi")
     private fun get(name: String): ImageBitmap {
         cache[name]?.let { return it }
-        val id = res.getIdentifier(name, "drawable", pkg)
-        val img = BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+        val img = decode(name)
+            // Fehlt ein Bild (z. B. bei einem neuen Kostüm vergessen), lieber das Gold-Bild bzw. nichts zeigen als abstürzen
+            ?: Regex("^hero_[a-z]+_").takeIf { it.containsMatchIn(name) }?.let { decode(name.replaceFirst(it, "hero_gold_")) }
+            ?: Empty.also { android.util.Log.w("Sprites", "Bild fehlt: $name") }
         return cache.putIfAbsent(name, img) ?: img
     }
+
+    @SuppressLint("DiscouragedApi")
+    private fun decode(name: String): ImageBitmap? {
+        val id = res.getIdentifier(name, "drawable", pkg)
+        if (id == 0) return null
+        return runCatching { BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false })?.asImageBitmap() }.getOrNull()
+    }
+
+    private val Empty: ImageBitmap by lazy { ImageBitmap(1, 1) }
 
     /**
      * Nur die Bilder, die der Startbildschirm sofort braucht (Winken, Muskeln zeigen), für ein Kostüm.

@@ -1456,6 +1456,9 @@ if(APP){
     range(ci){if(talk.on&&talk.ext)onBoundary(ci);},
     end(){if(talk.on)talk.ended=true;},
     intro:startIntro,
+    // Die App behält die Szene beim Bildschirmwechsel: unsichtbar machen und nichts mehr malen, bis der nächste
+    // Bildschirm sie mit B.intro() wieder auftreten lässt (Reinflug oder Einblenden)
+    hide(){intro=null;introK=1;hero.position.set(0,0,0);hero.rotation.z=0;shown=false;showPending=false;cvs.style.transition='none';cvs.style.opacity='0';},
   };
   try{const h=decodeURIComponent(location.hash.replace(/^#/,''));if(h){const o=JSON.parse(h);if(Array.isArray(o.warm))warmLooks=o.warm;appSet(o);if(!o.pose)setClip('wave');}else setClip('wave');}catch(e){setClip('wave');}
   nextMove=1.8;

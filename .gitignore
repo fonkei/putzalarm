@@ -11,3 +11,6 @@ captures/
 tools/stimme_namen.txt
 tools/stimme_saetze_privat.json
 app/src/main/assets/stimme_privat/
+
+# Python-Zwischendateien
+__pycache__/

@@ -30,20 +30,20 @@ jobs:
           else
             echo "::warning::Secret PUTZALARM_KEYSTORE_BASE64 fehlt, es wird kein Release veröffentlicht."
           fi
-      - name: Tests (Teilen zwischen Tablets) und Debug-APK bauen
+      - name: Tests (Teilen zwischen Tablets) und schnelle APK bauen
         env:
           PUTZALARM_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: putzalarm-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
       - name: Als Release veröffentlichen (direkter Download fürs Tablet)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.PUTZALARM_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk putzalarm.apk
+          cp app/build/outputs/apk/release/app-release.apk putzalarm.apk
           gh release create "build-${{ github.run_number }}" putzalarm.apk \
             --title "Putzalarm Build ${{ github.run_number }}" \
             --notes "Automatisch gebaut aus ${{ github.sha }}. Auf dem Tablet putzalarm.apk antippen und installieren." \
