@@ -667,6 +667,134 @@ for(const [k,s] of SIDES){ // goldene Hufkante
   const g=new THREE.Group();const r=new THREE.Mesh(new THREE.TorusGeometry(.145,.02,8,32),PM(0xffd36b,{metalness:.85,roughness:.2}));r.rotation.x=Math.PI/2;r.position.y=-.3;g.add(r);
   kpart('einhorn',B['sn'+k],g);}
 
+// =====================================================================
+// NOCH MEHR KOSTÜME (Dezember 2026, zweite Runde): Fledermaus-Held, grüner Muskel-Riese, Monster-Trainer
+// =====================================================================
+// ---------- Fledermaus-Held: dunkler Anzug, Maske mit spitzen Ohren, gelbes Brustzeichen mit Fledermaus, Gürtel mit Taschen
+const FM={suit:0x30333d,dark:0x121318,yellow:0xffd23f};
+const fmTorso=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);
+  // feine Panzer-Nähte
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=4;for(const u of [.12,.38,.62,.88]){x.beginPath();x.moveTo(u*512,rowOf(vOf(torsoPts,1.5)));x.lineTo(u*512,rowOf(vOf(torsoPts,2.4)));x.stroke();}
+  band(x,torsoPts,1.08,1.5,hex(FM.dark));band(x,torsoPts,2.55,2.95,hex(FM.dark));});
+const fmArm=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,armPts,-.96,-.5,hex(FM.dark));});
+const fmLeg=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,legPts,-.3,.12,hex(FM.dark));});
+const batShape=(()=>{ // Fledermaus mit ausgebreiteten Flügeln (rechte Hälfte, dann gespiegelt)
+  const R=[[0,.16],[.07,.17],[.11,.38],[.15,.13],[.3,.12],[.55,.2],[.8,.33],[1,.42],[.95,.16],[.86,.04],[.78,-.06],[.68,0],[.58,-.06],[.48,-.18],[.36,-.1],[.24,-.18],[.14,-.3],[.06,-.46],[0,-.38]];
+  const s=new THREE.Shape();s.moveTo(0,R[0][1]);for(const [x,y] of R)s.lineTo(x,y);for(let i=R.length-2;i>=1;i--)s.lineTo(-R[i][0],R[i][1]);s.lineTo(0,R[0][1]);return s;})();
+{ // Brustzeichen: gelbes Oval mit schwarzer Fledermaus
+  const g=new THREE.Group();g.position.set(0,.14,.335);g.rotation.x=-.08;
+  const ov=new THREE.Shape();ov.absellipse(0,0,.2,.12,0,Math.PI*2,false,0);
+  const o=slab(ov,.02,.015,PM(FM.yellow,{roughness:.25,clearcoat:1}));g.add(o);
+  const bat=slab(batShape,.02,.008,PM(FM.dark,{roughness:.35}));bat.scale.set(.17,.17,1);bat.position.z=.025;g.add(bat);
+  kpart('fledermaus',B.chest,g);}
+{ // Gürtel mit Taschen und Schnalle
+  const g=new THREE.Group();const y=PM(FM.yellow,{metalness:.5,roughness:.3});
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.05,12,56),y);belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=.06;g.add(belt);
+  for(const a of [-1.15,-.65,.65,1.15,2.2,-2.2]){const p=roundBox(.1,.12,.07,.025,y);p.position.set(Math.sin(a)*.385,.04,Math.cos(a)*.205);p.rotation.y=a;g.add(p);}
+  const buckle=roundBox(.16,.13,.05,.03,PM(0xfff1a8,{metalness:.9,roughness:.15}));buckle.position.set(0,.06,.215);g.add(buckle);
+  const bb=slab(batShape,.01,.005,PM(FM.dark));bb.scale.set(.06,.06,1);bb.position.set(0,.06,.245);g.add(bb);
+  kpart('fledermaus',B.spine,g);}
+{ // Maske: deckt Stirn und Seiten ab, Mund und Kinn bleiben frei, zwei spitze Ohren
+  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35,clearcoat:.8});
+  const top=roundBox(.7,.58,.35,.16,m);top.position.set(0,.21,0);g.add(top);
+  for(const s of [-1,1]){const side=roundBox(.14,.6,.35,.06,m);side.position.set(s*.285,-.06,0);g.add(side);
+    const ear=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,LO?12:20),m);ear.scale.z=.55;ear.position.set(s*.22,.58,-.01);ear.rotation.z=-s*.08;g.add(ear);}
+  // Nasenstück zwischen den Augen
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,4),m);nose.rotation.set(Math.PI,0,0);nose.scale.z=.5;nose.position.set(0,-.07,.155);g.add(nose);
+  kpart('fledermaus',headG,g);}
+for(const [k,s] of SIDES){ // Armschienen mit drei Zacken außen
+  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35});
+  for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,8),m);f.position.set(s*.1,-.12-i*.08,-.01);f.rotation.z=s*-(Math.PI/2+.5);g.add(f);}
+  kpart('fledermaus',B['fa'+k],g);}
+
+// ---------- Grüner Muskel-Riese: grüne Haut mit dicken Muskeln, zerrissene lila Hose, struppige Haare, große Fäuste
+const GR={skin:0x5fae3c,dark:0x3f7f26,pants:0x6c34a8,hair:0x1a1d18};
+const grSkin=PM(GR.skin,{roughness:.55,clearcoat:.25});
+const tornEdge=(x,pts,y,col,deep=.06)=>{ // zackige, zerrissene Kante
+  x.fillStyle=col;x.beginPath();x.moveTo(0,0);const r=rowOf(vOf(pts,y)),rd=rowOf(vOf(pts,y-deep))-r;
+  for(let u=0;u<=16;u++){const xx=u*32;x.lineTo(xx,r+(u%2?rd:rd*.2)+(u%3===0?rd*.5:0));}x.lineTo(512,0);x.closePath();x.fill();};
+const grTorso=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);
+  // Bauchmuskeln angedeutet
+  x.strokeStyle='rgba(30,70,20,.35)';x.lineWidth=6;x.beginPath();x.moveTo(0,rowOf(vOf(torsoPts,1.6)));x.lineTo(0,rowOf(vOf(torsoPts,2.0)));x.stroke();
+  band(x,torsoPts,1.08,1.46,hex(GR.pants));band(x,torsoPts,1.42,1.48,'#4a2178');});
+const grArm=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);});
+const grLeg=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);
+  // lila Hose bis übers Knie, unten ausgefranst
+  const top=rowOf(vOf(legPts,.12)),bot=rowOf(vOf(legPts,-.5));x.fillStyle=hex(GR.pants);x.fillRect(0,0,512,bot);
+  x.beginPath();x.moveTo(0,bot);for(let u=0;u<=20;u++)x.lineTo(u*25.6,bot+(u%2?26:4)+(u%3===0?12:0));x.lineTo(512,bot);x.fill();
+  x.strokeStyle='rgba(40,10,70,.5)';x.lineWidth=4;x.beginPath();x.moveTo(140,bot-60);x.lineTo(170,bot-10);x.moveTo(380,bot-90);x.lineTo(360,bot-30);x.stroke();});
+for(const [k,s] of SIDES){ // dicke Muskeln an Schultern, Oberarmen und Unterarmen
+  const g=new THREE.Group();
+  const delt=ball(.17,grSkin);delt.scale.set(1.05,.95,1.05);delt.position.set(s*.025,.0,0);g.add(delt);
+  const bi=ball(.13,grSkin);bi.scale.set(1,1.35,1);bi.position.set(0,-.21,.055);g.add(bi);
+  const tri=ball(.12,grSkin);tri.scale.set(1,1.4,.95);tri.position.set(0,-.22,-.05);g.add(tri);
+  kpart('riese',B['ua'+k],g);
+  const f=new THREE.Group();const fo=ball(.125,grSkin);fo.scale.set(1.05,1.5,1.05);fo.position.set(0,-.14,0);f.add(fo);
+  kpart('riese',B['fa'+k],f);
+  const t=new THREE.Group();const q=ball(.17,grSkin);q.scale.set(1,1.5,1);q.position.set(0,-.2,.03);t.add(q);kpart('riese',B['th'+k],t);
+  const c=new THREE.Group();const cf=ball(.12,grSkin);cf.scale.set(1,1.4,1);cf.position.set(0,-.2,-.03);c.add(cf);kpart('riese',B['sn'+k],c);}
+{ // breite Brust, Nacken und Bauchmuskeln
+  const g=new THREE.Group();
+  for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),grSkin);pec.scale.set(1.18,1.15,1.35);pec.position.set(s*.2,.15,.215);pec.rotation.z=-s*.06;g.add(pec);}
+  const traps=ball(.22,grSkin);traps.scale.set(2,.75,1);traps.position.set(0,.47,-.05);g.add(traps);
+  kpart('riese',B.chest,g);
+  const a=new THREE.Group();
+  for(let r=0;r<3;r++)for(const s of [-1,1]){const p=ball(.058,grSkin);p.scale.set(1.15,.85,.5);p.position.set(s*.07,.37-r*.12,.205-r*.012);a.add(p);}
+  kpart('riese',B.spine,a);
+  // Strick als Gürtel
+  const rope=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0x4a2178,{roughness:.8}));rope.rotation.x=Math.PI/2;rope.scale.set(1.45*.27/.262,.84,1);rope.position.y=-.06;
+  kpart('riese',B.spine,rope);}
+{ // struppige Haare oben auf dem Kopf
+  const g=new THREE.Group();const m=PM(GR.hair,{roughness:.6,clearcoat:.3});
+  const n=LO?9:13;for(let i=0;i<n;i++){const t=i/(n-1),x=(t-.5)*.6,z=.12-Math.abs(t-.5)*.1;
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(.07,.2+Math.sin(i*2.3)*.04,8),m);sp.position.set(x,headTop+.06,z);sp.rotation.set(.5+Math.sin(i)*.2,0,(t-.5)*-1.2);g.add(sp);}
+  const cap0=roundBox(.68,.12,.34,.05,m);cap0.position.set(0,headTop-.02,0);g.add(cap0);
+  kpart('riese',headG,g,true);}
+
+// ---------- Monster-Trainer: rot-weiße Kappe, blaue Weste über schwarzem Shirt, grüne Handschuhe, Jeans, Turnschuhe, Fangball am Gürtel
+const TR2={vest:0x2f6fd8,shirt:0x1d1e25,jeans:0x3c5f9f,red:0xe0262f,white:0xffffff,green:0x2fae4f,yellow:0xffd23f};
+const trTorso=tex(x=>{x.fillStyle=hex(TR2.vest);x.fillRect(0,0,512,512);
+  // offene Weste vorn: schwarzes Shirt in der Mitte, weiße Kante
+  const r0=rowOf(vOf(torsoPts,2.95)),r1=rowOf(vOf(torsoPts,1.5));
+  x.fillStyle=hex(TR2.shirt);x.fillRect(0,r0,46,r1-r0);x.fillRect(466,r0,46,r1-r0);
+  x.fillStyle='#fff';x.fillRect(46,r0,12,r1-r0);x.fillRect(454,r0,12,r1-r0);
+  band(x,torsoPts,2.5,2.62,'#fff');band(x,torsoPts,2.62,2.95,hex(TR2.shirt));   // Kragen und Hals
+  band(x,torsoPts,1.5,1.6,hex(TR2.yellow));                                      // gelber Saum
+  band(x,torsoPts,1.08,1.5,hex(TR2.jeans));                                      // Jeans
+  x.strokeStyle='rgba(255,220,150,.6)';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.moveTo(0,rowOf(vOf(torsoPts,1.45)));x.lineTo(512,rowOf(vOf(torsoPts,1.45)));x.stroke();x.setLineDash([]);});
+const trArm=tex(x=>{x.fillStyle=hex(TR2.shirt);x.fillRect(0,0,512,512);
+  band(x,armPts,-.28,.2,'#fff');band(x,armPts,-.3,-.24,hex(TR2.vest));});
+const trLeg=tex(x=>{x.fillStyle=hex(TR2.jeans);x.fillRect(0,0,512,512);
+  // Jeans-Nähte und Saum
+  x.strokeStyle='rgba(255,220,150,.55)';x.lineWidth=3;x.setLineDash([8,6]);for(const u of [.25,.75]){x.beginPath();x.moveTo(u*512,0);x.lineTo(u*512,512);x.stroke();}x.setLineDash([]);
+  band(x,legPts,-.98,-.84,'#30508a');});
+{ // Kappe: rot mit weißer Front, grünem Zeichen und Schirm nach vorn
+  const g=new THREE.Group();g.position.set(0,headTop-.16,.01);
+  const red=PM(TR2.red,{roughness:.55,clearcoat:.2}),white=PM(TR2.white,{roughness:.55,clearcoat:.2});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.37,LO?28:44,LO?12:20,0,Math.PI*2,0,Math.PI/2),red);dome.scale.set(1,.78,.62);g.add(dome);
+  const front=new THREE.Mesh(new THREE.SphereGeometry(.374,LO?20:32,LO?10:16,Math.PI/2-Math.PI*.22,Math.PI*.44,.18,Math.PI/2-.18),white);front.scale.set(1,.78,.62);g.add(front);
+  const band0=new THREE.Mesh(new THREE.CylinderGeometry(.372,.372,.05,LO?28:44,1,true),red);band0.scale.set(1,1,.62);band0.position.y=.02;g.add(band0);
+  const logo=new THREE.Mesh(new THREE.TorusGeometry(.055,.016,8,24,Math.PI*1.45),PM(TR2.green,{roughness:.4}));logo.position.set(0,.15,.19);logo.rotation.set(-.55,0,Math.PI*.78);g.add(logo);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.035,LO?24:36,1,false,-Math.PI/2,Math.PI),red);brim.scale.set(1,1,1.05);brim.position.set(0,.0,.17);brim.rotation.x=.1;g.add(brim);
+  const btn=ball(.035,red);btn.position.y=.29;g.add(btn);
+  kpart('trainer',headG,g,true);}
+{ // Gürtel mit rot-weißem Fangball
+  const g=new THREE.Group();
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0x5a3a22,{roughness:.6}));belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=-.02;g.add(belt);
+  const fb=new THREE.Group();fb.position.set(.33,-.06,.13);
+  const top=new THREE.Mesh(new THREE.SphereGeometry(.075,24,12,0,Math.PI*2,0,Math.PI/2),PM(TR2.red,{clearcoat:1,roughness:.2}));fb.add(top);
+  const bot=new THREE.Mesh(new THREE.SphereGeometry(.075,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),PM(TR2.white,{clearcoat:1,roughness:.2}));fb.add(bot);
+  const mid=new THREE.Mesh(new THREE.CylinderGeometry(.077,.077,.016,24),PM(0x16161c));fb.add(mid);
+  const b0=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.02,16),PM(TR2.white,{roughness:.2}));b0.rotation.x=Math.PI/2;b0.position.z=.075;fb.add(b0);
+  fb.rotation.y=.9;g.add(fb);kpart('trainer',B.spine,g);}
+for(const [k,s] of SIDES){ // Turnschuhe: weiße Sohle, roter Streifen; Handschuhe ohne Finger mit dunkler Kante
+  const g=new THREE.Group();
+  const sole=roundBox(.29,.05,.44,.02,PM(0xffffff,{roughness:.5}));sole.position.set(0,-.165,.06);g.add(sole);
+  const st=roundBox(.012,.07,.22,.006,PM(TR2.red));st.position.set(s*.137,-.08,.04);g.add(st);
+  const tongue=roundBox(.14,.08,.08,.03,PM(TR2.red));tongue.position.set(0,.0,.18);tongue.rotation.x=-.5;g.add(tongue);
+  kpart('trainer',B['ft'+k],g);
+  const w=new THREE.Mesh(new THREE.TorusGeometry(.09,.022,8,24),PM(0x1f6e33));w.rotation.x=Math.PI/2;w.position.y=-.4;kpart('trainer',B['fa'+k],w);}
+
 // Was die Kostüme an den Körper-Stoffen ändern: Bild je Teil oder eigene Farbe
 const KSKIN={
   fussball:{torso:fbTorso,arm:fbArm,leg:fbLeg,chest:FB.red,elbow:FB.white,knee:FB.white,belt:false,emblem:false,cuffs:false,rough:.55},
@@ -674,6 +802,9 @@ const KSKIN={
   spinne:{torso:spTorso,arm:spArm,leg:spLeg,chest:spChest,elbow:SP.suit,knee:SP.suit,belt:false,emblem:false,cuffs:false,rough:.3},
   weihnacht:{chest:SANTA.red,belt:false,emblem:false,cuffs:false,rough:.7},
   einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
+  fledermaus:{torso:fmTorso,arm:fmArm,leg:fmLeg,chest:FM.suit,elbow:FM.dark,knee:FM.suit,belt:false,emblem:false,cuffs:false,rough:.45},
+  riese:{torso:grTorso,arm:grArm,leg:grLeg,chest:GR.skin,elbow:GR.skin,knee:GR.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
+  trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.shirt,elbow:TR2.shirt,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
 };
 
 tlog('Ausrüstung gebaut');
@@ -691,6 +822,10 @@ const COSTUMES={
   spinne:{suit:0x1d2a78,suitM:.2,trim:0xe8323c,cape:0xe8323c,head:0x3ee0b0,boot:0x1d2a78,glove:0xe8323c,b:'#1d2a78',neon:false},
   weihnacht:{suit:0xc8102e,suitM:.02,trim:0xffc928,cape:0x1e8a3c,head:0x3ee0b0,boot:0x16161c,glove:0xffffff,b:'#c8102e',neon:false},
   einhorn:{suit:0xfbf7ff,suitM:.1,trim:0xc49bff,cape:0xffa8d2,head:0x3ee0b0,boot:0xc49bff,glove:0xffffff,b:'#a98bff',neon:false},
+  // Zweite Runde Dezember 2026
+  fledermaus:{suit:0x30333d,suitM:.15,trim:0xffd23f,cape:0x15161c,head:0x3ee0b0,boot:0x15161c,glove:0x15161c,b:'#30333d',neon:false,mask:0x0c0d11,nomask:true,browZ:.205,noTop:true,sheen:0x6a7080},
+  riese:{suit:0x5fae3c,suitM:.02,trim:0x4f9a30,cape:0x6c34a8,head:0x5fae3c,boot:0x5fae3c,glove:0x5fae3c,b:'#5fae3c',neon:false,mask:0x4a9230,nomask:true,big:1.25,sheen:0xd2b0ff},
+  trainer:{suit:0x2f6fd8,suitM:.05,trim:0xffd23f,cape:0xe0262f,head:0x3ee0b0,boot:0x22232b,glove:0x2fae4f,b:'#2f6fd8',neon:false,mask:0x2fb08c,nomask:true,noTop:true,sheen:0xffb0b0},
 };
 const faceParts=[mask,mouthG,bristles,...cheeks,...brows.map(b=>b.g),...eyes.map(e=>e.eg)];
 let currentCostume='gold';
@@ -708,7 +843,8 @@ function skinFor(k,c){const ks=KSKIN[k]||{};
 function costume(k){currentCostume=k;const c=COSTUMES[k];mat.suit.color.setHex(c.suit);mat.suit.metalness=c.suitM;mat.suit.roughness=c.suitM>.5?.18:.28;
   mat.trim.color.setHex(c.trim);mat.cape.color.setHex(c.cape);mat.head.color.setHex(c.head);mat.boot.color.setHex(c.boot);mat.glove.color.setHex(c.glove);
   neonRings.forEach(r=>r.visible=c.neon);
-  mat.mask.color.setHex(c.mask||0x221436);helmet.visible=saber.visible=!!c.darth;faceParts.forEach(p=>p.visible=!c.darth);
+  mat.mask.color.setHex(c.mask||0x221436);helmet.visible=saber.visible=!!c.darth;faceParts.forEach(p=>p.visible=!c.darth);mat.cape.sheenColor.setHex(c.sheen||0xffb3cc);mask.visible=!c.darth&&!c.nomask;bristles.children.forEach((h,i)=>{h.visible=!(c.noTop&&i<10);});brows.forEach(b=>{b.g.position.z=c.browZ||.172;});
+  Object.values(hands).forEach(h=>h.root.scale.setScalar(c.big||1));
   const ks=skinFor(k,c);emb.visible=bPlane.visible=!c.darth&&ks.emblem!==false;
   bx.clearRect(0,0,128,128);bx.strokeText('B',64,70);bx.fillStyle=c.b;bx.fillText('B',64,70);bTex.needsUpdate=true;applyGear();}
 costume('gold');
@@ -1270,7 +1406,7 @@ const clock=new THREE.Clock();
 // --- Knöpfe ---
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
-group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
+group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
 group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer'],k=>{hatSel=k==='none'?null:k;applyGear();});
 group('g-',['none','sonnenbrille','herzbrille','taucher'],k=>{glassSel=k==='none'?null:k;applyGear();});
 group('u-',['auto','0','1','2','3','4','5','6','7','8','9','10'],k=>{capeSel=k==='auto'?null:+k;if(capeSel===null)costume(currentCostume);else applyGear();});

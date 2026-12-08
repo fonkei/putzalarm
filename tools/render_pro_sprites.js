@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
 const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4 };
-const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn'];
+const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
 const ONLY = process.env.NUR ? process.env.NUR.split(',') : null;
 const COSTUMES = ONLY || ALL_COSTUMES;
