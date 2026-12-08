@@ -308,10 +308,6 @@ class ProfileStore(context: Context) {
     var music by mutableStateOf(prefs.getBoolean("musik", true))
         private set
 
-    /** Neue, aufgenommene Stimmen (VoiceStudio). Aus = alte Gerätestimme wie früher; die Kinderdaten bleiben davon unberührt. */
-    var newVoices by mutableStateOf(prefs.getBoolean("neue_stimmen", true))
-        private set
-
     /** Mundspülen vor dem Putzen und Ausspucken danach (mit Extra-Stern). Aus = Ablauf wie früher. */
     var rinse by mutableStateOf(prefs.getBoolean("mundspuelen", true))
         private set
@@ -319,11 +315,6 @@ class ProfileStore(context: Context) {
     fun updateRinse(on: Boolean) {
         rinse = on
         prefs.edit().putBoolean("mundspuelen", on).apply()
-    }
-
-    fun updateNewVoices(on: Boolean) {
-        newVoices = on
-        prefs.edit().putBoolean("neue_stimmen", on).apply()
     }
 
     fun updateMusic(on: Boolean) {

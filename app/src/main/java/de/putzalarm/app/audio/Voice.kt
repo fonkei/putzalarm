@@ -164,14 +164,10 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
      * Ansage. Unterbricht, was gerade läuft. [role] wählt die aufgenommene Stimme ("buersti" oder "darth");
      * [pitch] gilt für die Teile, die die Gerätestimme spricht.
      */
-    /** Elternbereich: false = nur die alte Gerätestimme, Aufnahmen werden ignoriert. */
-    @Volatile
-    var useRecordings = true
-
     fun say(text: String, pitch: Float = 1f, role: String = "buersti") {
         halt()
         sayPitch = pitch
-        val rec = if (useRecordings) recorded[role].orEmpty() else emptyMap()
+        val rec = recorded[role].orEmpty()
         val segs = mutableListOf<Seg>()
         fun speak(t: String) {
             val last = segs.lastOrNull()
