@@ -324,6 +324,19 @@ private object Greetings {
             "Gute Arbeit, $n. Du wärst ein guter Partner für mich.",
             "Psst. Ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
             "Na na na na na na na na, Zahn-Held! Bereit, $n?",
+            "Ich bin nicht der Held, den die Monster wollen. Aber der, den deine Zähne brauchen.",
+            "Mein Umhang ist schwarz. Deine Zähne werden weiß. So gehört sich das.",
+            "Jede Nacht beschütze ich die Stadt. Heute beschütze ich deine Zähne, $n.",
+            "Die Monster fragen sich: Wer ist dieser dunkle Ritter mit der Zahnbürste?",
+            "Hast du das gehört, $n? Da kichert ein Karies-Monster. Nicht mehr lange.",
+            "Ich habe ein Fledermaus-Auto, ein Fledermaus-Flugzeug und eine Fledermaus-Zahnbürste.",
+            "Fledermäuse hängen kopfüber. Zahnmonster hängen bald gar nicht mehr.",
+            "Warum ich eine Maske trage? Damit die Monster nicht wissen, wer sie verjagt.",
+            "Der Schurke heute heißt Zucker-Joker. Wir schnappen ihn, $n.",
+            "Ein Held gibt niemals auf. Auch nicht bei den hintersten Backenzähnen.",
+            "Ich sehe alles, $n. Auch den Krümel zwischen deinen Zähnen.",
+            "Die Nacht ist dunkel. Dein Lächeln wird hell.",
+            "Zwei Minuten. Mehr brauche ich nicht. Mit dir an meiner Seite, $n.",
         )
     }
 
@@ -345,6 +358,20 @@ private object Greetings {
             "Hulk froh. $n gut putzen. Hulk stolz!",
             "Monster rennen weg! Hulk und $n gewinnen!",
             "Hulk müde. Aber erst Zähne putzen. Dann Hulk schlafen.",
+            "Hulk Hunger! Aber Hulk nicht essen Zucker. Zucker macht Monster!",
+            "Hulk zählen Zähne. Eins, zwei, viele! Alle sauber machen!",
+            "Hulk nicht mögen Sockenmonster. Hulk nicht mögen Zahnmonster. Hulk mögen $n!",
+            "Hulk ganz groß. Monster ganz klein. Hahaha!",
+            "Hulk hören Monster lachen. Hulk nicht lachen. Hulk putzen!",
+            "Bürste klein. Hulk groß. Trotzdem Hulk Bürste lieb!",
+            "Hulk Zahnpasta essen? Nein! Zahnpasta für Zähne! Hulk lernen.",
+            "Grün ist gut. Grüne Zähne nicht gut. Weiße Zähne gut!",
+            "Hulk hauen Boss-Monster! Bumm! Boss weg!",
+            "Hulk Freund von $n. Freunde putzen zusammen!",
+            "Wer stärkster Putzer? $n stärkster Putzer! Hulk sagen das!",
+            "Hulk Hose kaputt. Egal! Zähne wichtiger!",
+            "Hulk brüllen: Raaah! Monster weglaufen!",
+            "Erst oben putzen. Dann unten putzen. Hulk schlau!",
         )
     }
 
@@ -365,6 +392,19 @@ private object Greetings {
             add("Im hohen Gras hinter den Backenzähnen verstecken sich Monster!")
             add("$n, du bist schon ein richtiger Monster-Meister!")
             add("Mein Fangball wackelt. Da steckt bestimmt ein Monster drin!")
+            add("Zuckermonster benutzt Klebe-Attacke! Wir kontern mit Schaum-Strahl!")
+            add("Das Karies-Monster ist verwirrt! Jetzt, $n, schrubb es weg!")
+            add("Ein Riesen-Boss! Das wird ein harter Kampf. Bleib stark, $n!")
+            add("Deine Zahnbürste entwickelt sich! Sie wird zur Super-Zahnbürste!")
+            add("Ich trage meine Kappe immer verkehrt herum, wenn es ernst wird!")
+            add("Wir sind ein Team, $n! Du und ich und die Zahnbürste!")
+            add("Unser Ziel: jeden Morgen und jeden Abend Monster schnappen!")
+            add("Wildes Monster flieht! Das war knapp, $n. Gleich nochmal!")
+            add("Ich habe von einem ganz seltenen goldenen Monster gehört. Finden wir es?")
+            add("Ein guter Trainer kümmert sich um seine Zähne. Wie du, $n!")
+            add("Erst das Abenteuer, dann das Schlafen. Aber vorher Zähne putzen!")
+            add("Wir sind die Besten, wie keiner vor uns war!")
+            add("Monster-Arena eröffnet! $n gegen die Zuckerbande. Los!")
             if (count > 0) add("Schon $count Monster im Album, $n! Wir schnappen sie alle!")
         }
     }
