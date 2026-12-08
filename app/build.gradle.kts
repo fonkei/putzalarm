@@ -42,9 +42,12 @@ android {
             }
         }
         release {
-            isMinifyEnabled = false
-            // Bis es einen eigenen Schlüssel gibt, wird auch Release mit dem Debug-Schlüssel signiert.
-            signingConfig = signingConfigs.getByName("debug")
+            // Die "fertige" Bauart läuft auf dem Tablet deutlich schneller als die Testversion (debug).
+            // Signiert wird mit GENAU demselben Schlüssel wie bisher: auf dem PC der Debug-Schlüssel, auf GitHub der feste
+            // Schlüssel. So installiert sie sich über die alte Version, und alle Daten der Kinder bleiben.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "putzalarm" else "debug")
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
@@ -53,6 +56,10 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    lint {
+        // Lint soll das Bauen nicht aufhalten (die App wird auf GitHub und auf dem PC gebaut)
+        checkReleaseBuilds = false
     }
 }
 
@@ -73,6 +80,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    // Spielt die mitgelieferten Startprofile von Compose ein: Bildschirme laufen schon beim ersten Mal flüssiger
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     val camerax = "1.4.2"
     implementation("androidx.camera:camera-core:$camerax")

@@ -9,7 +9,6 @@ import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -78,14 +77,45 @@ object Buersti3D {
         }.onFailure { Log.w(TAG, "Vorladen ging nicht: ${it.message}"); loadFailed = true }
     }
 
-    fun takeWarm(): BuerstiScene? = warm?.also {
-        warm = null
-        (it.web.parent as? android.view.ViewGroup)?.removeView(it.web)
+    /**
+     * Fertig geladene Szene vom letzten Bildschirm (unsichtbar, malt nichts). Der nächste Bildschirm mit Bürsti
+     * übernimmt sie, statt die WebView neu anzulegen und alles neu zu laden (das dauerte auf dem Tablet Sekunden).
+     */
+    private var spare: BuerstiScene? = null
+
+    /** Wie viele Bildschirme gerade eine Szene zeigen (beim Überblenden kurz zwei). */
+    var inUse by mutableStateOf(0)
+        private set
+
+    /** Gibt es gleich eine fertige Szene zum Übernehmen? Dann muss der nächste Bürsti nicht lange warten. */
+    val hasSpare: Boolean get() = spare != null || inUse > 0
+
+    fun takeWarm(): BuerstiScene? {
+        spare?.takeIf { !it.usable }?.let { it.destroy(); spare = null }
+        val s = warm?.also { warm = null } ?: spare?.also { spare = null } ?: return null
+        (s.web.parent as? android.view.ViewGroup)?.removeView(s.web)
+        return s
+    }
+
+    internal fun acquired() { inUse++ }
+
+    /** Ein Bildschirm braucht die Szene nicht mehr: unsichtbar aufheben für den nächsten (eine reicht), sonst wegwerfen. */
+    internal fun release(s: BuerstiScene) {
+        inUse = (inUse - 1).coerceAtLeast(0)
+        if (enabled && spare == null && s.usable) {
+            s.js("B.hide&&B.hide()")
+            (s.web.parent as? android.view.ViewGroup)?.removeView(s.web)
+            spare = s
+        } else {
+            s.destroy()
+        }
     }
 
     fun dropWarm() {
         warm?.destroy()
         warm = null
+        spare?.destroy()
+        spare = null
         loading = null
     }
 
@@ -171,7 +201,12 @@ fun Mascot3D(
     // bis dahin steht Bürsti als fertiges Bild da, und Überblenden und Lade-Hüpfen laufen flüssig.
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(StartDelayMs)
+        // Liegt schon eine fertige Szene bereit (vom letzten Bildschirm), geht es fast sofort weiter
+        delay(if (Buersti3D.hasSpare) QuickStartDelayMs else StartDelayMs)
+        // Erst wenn der alte Bildschirm sie abgegeben hat (Überblenden vorbei), sonst gäbe es eine zweite WebView
+        kotlinx.coroutines.withTimeoutOrNull(2500L) {
+            androidx.compose.runtime.snapshotFlow { Buersti3D.inUse }.first { it == 0 }
+        }
         withFrameNanos { }
         started = true
     }
@@ -189,6 +224,9 @@ fun Mascot3D(
 
 /** So lange nach dem Erscheinen eines Bildschirms wartet der 3D-Bürsti, bevor seine WebView entsteht. */
 private const val StartDelayMs = 900L
+
+/** Dasselbe, wenn die Szene vom letzten Bildschirm schon fertig bereitliegt. */
+private const val QuickStartDelayMs = 150L
 
 /**
  * Eine WebView mit der 3D-Szene. Sie kann schon beim App-Start im Hintergrund laden ([Buersti3D.prewarm]):
@@ -240,7 +278,15 @@ class BuerstiScene(context: android.content.Context, json: String) {
 
     fun js(code: String) = web.evaluateJavascript(code, null)
 
+    private var destroyed = false
+
+    /** Noch brauchbar: nicht weggeworfen, und das Fenster, zu dem sie gehört, gibt es noch. */
+    val usable: Boolean
+        get() = !destroyed && (web.context as? android.app.Activity)?.let { it.isFinishing || it.isDestroyed } != true
+
     fun destroy() {
+        if (destroyed) return
+        destroyed = true
         (web.parent as? android.view.ViewGroup)?.removeView(web)
         web.stopLoading()
         web.destroy()
@@ -270,7 +316,9 @@ private fun Mascot3DLive(
             if (!scene.ready) { placeholder = true; Buersti3D.arriving = false }
         }
     }
-    val placeholderAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(350), label = "buersti")
+    // Ersatzbild blendet aus, während Bürsti einblendet (auch bei einer übernommenen, schon fertigen Szene)
+    val placeholderFade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val placeholderAlpha = placeholderFade.value
     LaunchedEffect(ready, look, pose) {
         if (ready) web.evaluateJavascript("B.set(${look.toJson(pose)})", null)
     }
@@ -282,6 +330,7 @@ private fun Mascot3DLive(
         Buersti3D.introShown = true
         if (!fly) Buersti3D.arriving = false else flying = true
         web.evaluateJavascript("B.intro('${if (fly) "fly" else "fade"}')", null)
+        placeholderFade.animateTo(0f, tween(350))
     }
     // Läuft schon ein Satz (z. B. die Begrüßung, während die Szene noch lud), steigt der Mund gleich ein;
     // die nächsten Wortgrenzen der Stimme bringen ihn auf die richtige Stelle
@@ -289,12 +338,14 @@ private fun Mascot3DLive(
         if (ready) BuerstiBus.current?.let { web.evaluateJavascript(it, null) }
     }
     DisposableEffect(web) {
+        Buersti3D.acquired()
         val off = BuerstiBus.listen { js -> if (scene.ready) web.evaluateJavascript(js, null) }
         onDispose {
             off()
             // verschwindet er mitten im Flug (oder vorher, beim ersten Mal), soll niemand auf ihn warten
             if (flying || first) Buersti3D.arriving = false
-            scene.destroy()
+            // nicht wegwerfen: der nächste Bildschirm übernimmt die fertige Szene
+            Buersti3D.release(scene)
         }
     }
     Box(modifier.aspectRatio(3f / 4f)) {

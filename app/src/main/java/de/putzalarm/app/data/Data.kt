@@ -351,9 +351,49 @@ class ProfileStore(context: Context) {
     var children by mutableStateOf(withChestOrders(load()))
         private set
 
+    /**
+     * Tages-Sicherungen: der Stand vom Anfang jedes Tages, die letzten [KeepDays] Tage. Einmal im App-Speicher und
+     * einmal in Android/data/de.putzalarm.app/files/sicherungen, das der PC per adb pull abholen kann.
+     */
+    private val dailyDirs = listOfNotNull(
+        File(context.filesDir, "sicherungen"),
+        runCatching { context.getExternalFilesDir("sicherungen") }.getOrNull(),
+    )
+
     init {
         // Neu vergebene Schatz-Reihenfolgen gleich festhalten, damit sie beim nächsten Start dieselben sind
         if (chestOrdersAdded) save()
+        dailyBackup()
+    }
+
+    /**
+     * Legt die Sicherung für heute an, falls es noch keine gibt (also mit dem Stand vor der ersten Änderung des Tages),
+     * und räumt nur alte Tages-Sicherungen in diesem Ordner weg. Andere Sicherungen werden nie angefasst.
+     */
+    private fun dailyBackup() {
+        if (parse(file) == null) return
+        val name = "kinder-${LocalDate.now()}.json"
+        for (dir in dailyDirs) runCatching {
+            dir.mkdirs()
+            val target = File(dir, name)
+            if (!target.exists()) {
+                val tmp = File(dir, "$name.tmp")
+                file.copyTo(tmp, overwrite = true)
+                if (!tmp.renameTo(target)) { tmp.copyTo(target, overwrite = true); tmp.delete() }
+            }
+            dir.listFiles { f -> DailyName.matches(f.name) }.orEmpty()
+                .sortedByDescending { it.name }.drop(KeepDays).forEach { it.delete() }
+        }
+        // Fotos der Kinder auch nach draußen, damit eine Sicherung vom PC vollständig ist (nur fehlende kopieren)
+        dailyDirs.getOrNull(1)?.let { ext ->
+            runCatching {
+                val fotos = File(ext, "fotos").apply { mkdirs() }
+                photoDir.listFiles().orEmpty().filter { it.isFile }.forEach { f ->
+                    val t = File(fotos, f.name)
+                    if (!t.exists() || t.length() != f.length()) f.copyTo(t, overwrite = true)
+                }
+            }
+        }
     }
 
     fun get(id: String): Child? = children.firstOrNull { it.id == id }
@@ -562,6 +602,8 @@ class ProfileStore(context: Context) {
                     .put("rewardBase2", c.rewardBase2),
             )
         }
+        // Tages-Sicherung vor der ersten Änderung des Tages (auch wenn die App über Nacht offen war)
+        dailyBackup()
         synchronized(this) {
             if (parse(file) != null) file.copyTo(backup, overwrite = true)
             val tmp = File(file.parentFile, file.name + ".tmp")
@@ -577,6 +619,10 @@ class ProfileStore(context: Context) {
         onSaved?.invoke()
     }
 }
+
+/** So viele Tages-Sicherungen bleiben liegen. */
+private const val KeepDays = 14
+private val DailyName = Regex("kinder-\\d{4}-\\d{2}-\\d{2}\\.json")
 
 private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
 
