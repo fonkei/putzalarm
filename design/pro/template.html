@@ -774,7 +774,7 @@ for(const [k,s] of SIDES){ // Armschienen mit drei Zacken außen
 
 // ---------- Grüner Muskel-Riese: grüne Haut mit dicken Muskeln, zerrissene lila Hose, struppige Haare, große Fäuste
 const GR={skin:0x5fae3c,dark:0x3f7f26,pants:0x6c34a8,hair:0x1a1d18};
-const grSkin=PM(GR.skin,{roughness:.55,clearcoat:.25});
+const grSkin=PM(GR.skin,{roughness:.55,clearcoat:.25}),grPants=PM(GR.pants,{roughness:.8,clearcoat:.1});
 const tornEdge=(x,pts,y,col,deep=.06)=>{ // zackige, zerrissene Kante
   x.fillStyle=col;x.beginPath();x.moveTo(0,0);const r=rowOf(vOf(pts,y)),rd=rowOf(vOf(pts,y-deep))-r;
   for(let u=0;u<=16;u++){const xx=u*32;x.lineTo(xx,r+(u%2?rd:rd*.2)+(u%3===0?rd*.5:0));}x.lineTo(512,0);x.closePath();x.fill();};
@@ -796,7 +796,7 @@ for(const [k,s] of SIDES){ // dicke Muskeln an Schultern, Oberarmen und Unterarm
   kpart('riese',B['ua'+k],g);
   const f=new THREE.Group();const fo=ball(.125,grSkin);fo.scale.set(1.05,1.5,1.05);fo.position.set(0,-.14,0);f.add(fo);
   kpart('riese',B['fa'+k],f);
-  const t=new THREE.Group();const q=ball(.17,grSkin);q.scale.set(1,1.5,1);q.position.set(0,-.2,.03);t.add(q);kpart('riese',B['th'+k],t);
+  const t=new THREE.Group();const q=ball(.17,grPants);q.scale.set(1,1.5,1);q.position.set(0,-.2,.03);t.add(q);kpart('riese',B['th'+k],t);
   const c=new THREE.Group();const cf=ball(.12,grSkin);cf.scale.set(1,1.4,1);cf.position.set(0,-.2,-.03);c.add(cf);kpart('riese',B['sn'+k],c);}
 { // breite Brust, Nacken und Bauchmuskeln
   const g=new THREE.Group();
@@ -817,17 +817,17 @@ for(const [k,s] of SIDES){ // dicke Muskeln an Schultern, Oberarmen und Unterarm
   kpart('riese',headG,g,true);}
 
 // ---------- Monster-Trainer: rot-weiße Kappe, blaue Weste über schwarzem Shirt, grüne Handschuhe, Jeans, Turnschuhe, Fangball am Gürtel
-const TR2={vest:0x2f6fd8,shirt:0x1d1e25,jeans:0x3c5f9f,red:0xe0262f,white:0xffffff,green:0x2fae4f,yellow:0xffd23f};
+const TR2={skin:0x3ee0b0,vest:0x2f6fd8,shirt:0x1d1e25,jeans:0x3c5f9f,red:0xe0262f,white:0xffffff,green:0x2fae4f,yellow:0xffd23f};
 const trTorso=tex(x=>{x.fillStyle=hex(TR2.vest);x.fillRect(0,0,512,512);
   // offene Weste vorn: schwarzes Shirt in der Mitte, weiße Kante
   const r0=rowOf(vOf(torsoPts,2.95)),r1=rowOf(vOf(torsoPts,1.5));
   x.fillStyle=hex(TR2.shirt);x.fillRect(0,r0,46,r1-r0);x.fillRect(466,r0,46,r1-r0);
   x.fillStyle='#fff';x.fillRect(46,r0,12,r1-r0);x.fillRect(454,r0,12,r1-r0);
-  band(x,torsoPts,2.5,2.62,'#fff');band(x,torsoPts,2.62,2.95,hex(TR2.shirt));   // Kragen und Hals
+  band(x,torsoPts,2.5,2.62,'#fff');band(x,torsoPts,2.62,2.95,hex(TR2.skin));   // Kragen und Hals
   band(x,torsoPts,1.5,1.6,hex(TR2.yellow));                                      // gelber Saum
   band(x,torsoPts,1.08,1.5,hex(TR2.jeans));                                      // Jeans
   x.strokeStyle='rgba(255,220,150,.6)';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.moveTo(0,rowOf(vOf(torsoPts,1.45)));x.lineTo(512,rowOf(vOf(torsoPts,1.45)));x.stroke();x.setLineDash([]);});
-const trArm=tex(x=>{x.fillStyle=hex(TR2.shirt);x.fillRect(0,0,512,512);
+const trArm=tex(x=>{x.fillStyle=hex(TR2.skin);x.fillRect(0,0,512,512);
   band(x,armPts,-.28,.2,'#fff');band(x,armPts,-.3,-.24,hex(TR2.vest));});
 const trLeg=tex(x=>{x.fillStyle=hex(TR2.jeans);x.fillRect(0,0,512,512);
   // Jeans-Nähte und Saum
@@ -869,7 +869,7 @@ const KSKIN={
   einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
   fledermaus:{torso:fmTorso,arm:fmArm,leg:fmLeg,chest:FM.suit,elbow:FM.dark,knee:FM.suit,belt:false,emblem:false,cuffs:false,rough:.45},
   riese:{torso:grTorso,arm:grArm,leg:grLeg,chest:GR.skin,elbow:GR.skin,knee:GR.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
-  trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.shirt,elbow:TR2.shirt,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
+  trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.shirt,elbow:TR2.skin,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
 };
 
 tlog('Ausrüstung gebaut');
