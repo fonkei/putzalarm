@@ -2,6 +2,9 @@ package de.putzalarm.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -79,27 +82,38 @@ fun ProfilePickerScreen(
     opening: String? = null,
 ) {
     DottedBackground {
-        Row(Modifier.align(Alignment.TopEnd).padding(3.5.u), horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
-            if (editMode) {
-                // Mundspülen vor und Ausspucken nach dem Putzen; aus = Ablauf wie früher
-                ComicButton({ onRinse(!rinse) }, bg = if (rinse) M.Ink else Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
-                    BasicText(if (rinse) "Mundspülen an" else "Mundspülen aus", style = lilita(2.4, if (rinse) M.Yellow else M.Ink))
-                }
+        if (editMode) {
+            // Elternbereich: Titel links, nur „Fertig“ rechts (die Einstellungen stehen gesammelt unten)
+            Row(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 4.u, vertical = 3.u),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconArt(Icon.LOCK, Modifier.size(4.u))
+                Spacer(Modifier.width(1.4.u))
+                BasicText("Elternbereich", style = lilita(4.6), modifier = Modifier.weight(1f))
                 ComicButton(onDoneEditing, bg = M.Ink, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
-                    BasicText("Fertig", style = lilita(2.4, M.Yellow))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.8.u), modifier = Modifier.padding(horizontal = 1.4.u)) {
+                        IconArt(Icon.CHECK, Modifier.size(2.6.u), color = M.Yellow)
+                        BasicText("Fertig", style = lilita(2.6, M.Yellow))
+                    }
                 }
-            } else {
-                ComicButton(onParents, bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
-                    BasicText("Eltern", style = lilita(2.4))
-                }
+            }
+        } else {
+            ComicButton(onParents, Modifier.align(Alignment.TopEnd).padding(3.5.u), bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
+                BasicText("Eltern", style = lilita(2.4))
             }
         }
         Column(
-            Modifier.fillMaxSize().padding(top = 7.u),
+            Modifier.fillMaxSize().padding(top = if (editMode) 10.u else 7.u),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BasicText(if (editMode) "Welches Kind bearbeiten?" else "Wer putzt?", style = lilita(7, align = TextAlign.Center))
-            Spacer(Modifier.height(4.u))
+            if (editMode) {
+                BasicText("Kind antippen zum Bearbeiten · Plus für ein neues Kind", style = nunito(2.2, M.Ink.copy(alpha = 0.75f)))
+                Spacer(Modifier.height(1.6.u))
+            } else {
+                BasicText("Wer putzt?", style = lilita(7, align = TextAlign.Center))
+                Spacer(Modifier.height(4.u))
+            }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 5.u, vertical = 1.u),
                 horizontalArrangement = Arrangement.spacedBy(2.6.u),
@@ -128,39 +142,133 @@ fun ProfilePickerScreen(
             }
         }
         if (children.isEmpty() && !editMode) Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).width(22.u))
-        if (editMode) DetectionSettings(sensitivity, onSensitivity, showMeter, onShowMeter, music, onMusic, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.5.u))
+        if (editMode) ParentSettings(
+            sensitivity, onSensitivity, showMeter, onShowMeter, music, onMusic, rinse, onRinse,
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 6.u, end = 6.u, bottom = 3.4.u),
+        )
     }
 }
 
 /** Elternbereich: wie leicht Schrubben erkannt wird, eine Messanzeige zum Ausprobieren und die Musik. */
 @Composable
-private fun DetectionSettings(
+private fun ParentSettings(
     sensitivity: Sensitivity,
     onSensitivity: (Sensitivity) -> Unit,
     showMeter: Boolean,
     onShowMeter: (Boolean) -> Unit,
     music: Boolean,
     onMusic: (Boolean) -> Unit,
+    rinse: Boolean,
+    onRinse: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    Column(
+        modifier.padding(bottom = 0.7.u).comic(Color.White, 3.u, 0.5.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.6.u),
+        verticalArrangement = Arrangement.spacedBy(1.4.u),
+    ) {
+        // Putzerkennung: ein Schalter mit drei Stufen
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingIcon(SettingKind.BRUSH)
+            Spacer(Modifier.width(1.u))
+            BasicText("Putzerkennung", style = lilita(2.4), modifier = Modifier.width(19.u), maxLines = 1)
+            Row(
+                Modifier.weight(1f).border(BorderStroke(0.35.u, M.Ink), RoundedCornerShape(2.u))
+                    .background(Color.White, RoundedCornerShape(2.u)),
+            ) {
+                Sensitivity.entries.forEachIndexed { i, s ->
+                    val on = s == sensitivity
+                    if (i > 0) Box(Modifier.width(0.3.u).height(4.u).background(M.Ink))
+                    Box(
+                        Modifier.weight(1f).height(4.u)
+                            .background(if (on) M.Ink else Color.Transparent, segmentShape(i, Sensitivity.entries.size))
+                            .clickable(remember { MutableInteractionSource() }, null) { onSensitivity(s) },
+                        contentAlignment = Alignment.Center,
+                    ) { BasicText(s.label, style = lilita(2.2, if (on) M.Yellow else M.Ink)) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
+            SettingToggle(SettingKind.MUSIC, "Musik", music, { onMusic(!music) }, Modifier.weight(1f))
+            // Mundspülen vor und Ausspucken nach dem Putzen; aus = Ablauf wie früher
+            SettingToggle(SettingKind.RINSE, "Mundspülen", rinse, { onRinse(!rinse) }, Modifier.weight(1f))
+            SettingToggle(SettingKind.METER, "Messanzeige", showMeter, { onShowMeter(!showMeter) }, Modifier.weight(1f))
+        }
+    }
+}
+
+private fun segmentShape(i: Int, n: Int): androidx.compose.ui.graphics.Shape = when (i) {
+    0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+    n - 1 -> RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+    else -> RoundedCornerShape(0.dp)
+}
+
+private enum class SettingKind { BRUSH, MUSIC, RINSE, METER }
+
+/** Kleine Bildchen im Stil der App für die Einstellungen. */
+@Composable
+private fun SettingIcon(kind: SettingKind, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(3.u)) {
+        val w = size.width
+        val ink = M.Ink
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        when (kind) {
+            SettingKind.BRUSH -> {
+                rotate(-35f) {
+                    drawRoundRect(M.Blue, androidx.compose.ui.geometry.Offset(w * 0.42f, w * 0.38f), androidx.compose.ui.geometry.Size(w * 0.16f, w * 0.62f), androidx.compose.ui.geometry.CornerRadius(w * 0.08f))
+                    drawRoundRect(M.Mint, androidx.compose.ui.geometry.Offset(w * 0.36f, w * 0.0f), androidx.compose.ui.geometry.Size(w * 0.28f, w * 0.4f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
+                    drawRoundRect(ink, androidx.compose.ui.geometry.Offset(w * 0.36f, w * 0.0f), androidx.compose.ui.geometry.Size(w * 0.28f, w * 0.4f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f))
+                }
+            }
+            SettingKind.MUSIC -> {
+                drawLine(ink, androidx.compose.ui.geometry.Offset(w * 0.42f, w * 0.75f), androidx.compose.ui.geometry.Offset(w * 0.42f, w * 0.15f), stroke.width, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(ink, androidx.compose.ui.geometry.Offset(w * 0.42f, w * 0.15f), androidx.compose.ui.geometry.Offset(w * 0.8f, w * 0.3f), stroke.width, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(M.Pink, w * 0.16f, androidx.compose.ui.geometry.Offset(w * 0.3f, w * 0.78f))
+                drawCircle(ink, w * 0.16f, androidx.compose.ui.geometry.Offset(w * 0.3f, w * 0.78f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f))
+            }
+            SettingKind.RINSE -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.5f, w * 0.05f)
+                    cubicTo(w * 0.7f, w * 0.35f, w * 0.82f, w * 0.5f, w * 0.82f, w * 0.64f)
+                    cubicTo(w * 0.82f, w * 0.84f, w * 0.68f, w * 0.96f, w * 0.5f, w * 0.96f)
+                    cubicTo(w * 0.32f, w * 0.96f, w * 0.18f, w * 0.84f, w * 0.18f, w * 0.64f)
+                    cubicTo(w * 0.18f, w * 0.5f, w * 0.3f, w * 0.35f, w * 0.5f, w * 0.05f)
+                    close()
+                }
+                drawPath(p, Color(0xFF5AC8FA))
+                drawPath(p, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.07f))
+            }
+            SettingKind.METER -> {
+                val bw = w * 0.2f
+                listOf(0.45f, 0.7f, 0.95f).forEachIndexed { i, h ->
+                    val x = w * 0.08f + i * (bw + w * 0.1f)
+                    val col = listOf(M.Mint, M.Yellow, M.Pink)[i]
+                    drawRect(col, androidx.compose.ui.geometry.Offset(x, w * (1f - h)), androidx.compose.ui.geometry.Size(bw, w * h))
+                    drawRect(ink, androidx.compose.ui.geometry.Offset(x, w * (1f - h)), androidx.compose.ui.geometry.Size(bw, w * h), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f))
+                }
+            }
+        }
+    }
+}
+
+/** Eine Einstellung zum An- und Ausschalten: Bildchen, Name und Schiebeschalter; die ganze Kachel ist antippbar. */
+@Composable
+private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(bottom = 0.7.u).comic(Color.White, 3.u, 0.5.u, 0.7.u).padding(horizontal = 2.u, vertical = 1.2.u),
+        modifier
+            .comic(Color(0xFFFFF6D6), 2.u, 0.3.u)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onToggle)
+            .padding(horizontal = 1.4.u, vertical = 1.u),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(1.2.u),
     ) {
-        BasicText("Putzerkennung", style = lilita(2.4))
-        for (s in Sensitivity.entries) {
-            val on = s == sensitivity
-            ComicButton({ onSensitivity(s) }, bg = if (on) M.Ink else Color.White, radius = 3.u, border = 0.4.u, shadow = 0.5.u, padding = 1.u) {
-                BasicText(s.label, style = lilita(2.2, if (on) M.Yellow else M.Ink))
-            }
-        }
-        Spacer(Modifier.width(1.5.u))
-        ComicButton({ onShowMeter(!showMeter) }, bg = if (showMeter) M.Ink else Color.White, radius = 3.u, border = 0.4.u, shadow = 0.5.u, padding = 1.u) {
-            BasicText(if (showMeter) "Messanzeige an" else "Messanzeige aus", style = lilita(2.2, if (showMeter) M.Yellow else M.Ink))
-        }
-        ComicButton({ onMusic(!music) }, bg = if (music) M.Ink else Color.White, radius = 3.u, border = 0.4.u, shadow = 0.5.u, padding = 1.u) {
-            BasicText(if (music) "Musik an" else "Musik aus", style = lilita(2.2, if (music) M.Yellow else M.Ink))
+        SettingIcon(kind)
+        BasicText(label, style = lilita(2.2), modifier = Modifier.weight(1f), maxLines = 1)
+        Box(
+            Modifier.width(5.4.u).height(3.u).comic(if (on) M.Mint else Color(0xFFEEEEEE), 1.5.u, 0.35.u)
+                .padding(0.45.u),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            Box(Modifier.size(2.1.u).background(Color.White, CircleShape).border(BorderStroke(0.3.u, M.Ink), CircleShape))
         }
     }
 }
