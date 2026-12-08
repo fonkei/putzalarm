@@ -790,21 +790,23 @@ const grLeg=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);
   x.strokeStyle='rgba(40,10,70,.5)';x.lineWidth=4;x.beginPath();x.moveTo(140,bot-60);x.lineTo(170,bot-10);x.moveTo(380,bot-90);x.lineTo(360,bot-30);x.stroke();});
 for(const [k,s] of SIDES){ // dicke Muskeln an Schultern, Oberarmen und Unterarmen
   const g=new THREE.Group();
-  const delt=ball(.17,grSkin);delt.scale.set(1.05,.95,1.05);delt.position.set(s*.025,.0,0);g.add(delt);
-  const bi=ball(.13,grSkin);bi.scale.set(1,1.35,1);bi.position.set(0,-.21,.055);g.add(bi);
-  const tri=ball(.12,grSkin);tri.scale.set(1,1.4,.95);tri.position.set(0,-.22,-.05);g.add(tri);
+  const delt=ball(.22,grSkin);delt.scale.set(1.08,.95,1.08);delt.position.set(s*.04,-.01,0);g.add(delt);
+  const bi=ball(.175,grSkin);bi.scale.set(1,1.3,1);bi.position.set(0,-.23,.07);g.add(bi);
+  const tri=ball(.16,grSkin);tri.scale.set(1,1.35,.95);tri.position.set(0,-.22,-.06);g.add(tri);
   kpart('riese',B['ua'+k],g);
-  const f=new THREE.Group();const fo=ball(.125,grSkin);fo.scale.set(1.05,1.5,1.05);fo.position.set(0,-.14,0);f.add(fo);
+  const f=new THREE.Group();const fo=ball(.17,grSkin);fo.scale.set(1.05,1.45,1.05);fo.position.set(0,-.15,.01);f.add(fo);
   kpart('riese',B['fa'+k],f);
-  const t=new THREE.Group();const q=ball(.17,grPants);q.scale.set(1,1.5,1);q.position.set(0,-.2,.03);t.add(q);kpart('riese',B['th'+k],t);
-  const c=new THREE.Group();const cf=ball(.12,grSkin);cf.scale.set(1,1.4,1);cf.position.set(0,-.2,-.03);c.add(cf);kpart('riese',B['sn'+k],c);}
+  const t=new THREE.Group();const q=ball(.22,grPants);q.scale.set(1,1.45,1);q.position.set(0,-.21,.03);t.add(q);kpart('riese',B['th'+k],t);
+  const c=new THREE.Group();const cf=ball(.155,grSkin);cf.scale.set(1,1.4,1);cf.position.set(0,-.2,-.04);c.add(cf);kpart('riese',B['sn'+k],c);}
 { // breite Brust, Nacken und Bauchmuskeln
   const g=new THREE.Group();
-  for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),grSkin);pec.scale.set(1.18,1.15,1.35);pec.position.set(s*.2,.15,.215);pec.rotation.z=-s*.06;g.add(pec);}
-  const traps=ball(.22,grSkin);traps.scale.set(2,.75,1);traps.position.set(0,.47,-.05);g.add(traps);
+  for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),grSkin);pec.scale.set(1.4,1.3,1.75);pec.position.set(s*.23,.15,.22);pec.rotation.z=-s*.06;g.add(pec);}
+  const traps=ball(.24,grSkin);traps.scale.set(2.3,1,1.15);traps.position.set(0,.5,-.06);g.add(traps);
+  for(const s of [-1,1]){const lat=ball(.2,grSkin);lat.scale.set(.85,1.5,1.1);lat.position.set(s*.33,.02,-.02);g.add(lat);
+    const ser=ball(.14,grSkin);ser.scale.set(.8,1.2,1);ser.position.set(s*.3,.0,.12);g.add(ser);}
   kpart('riese',B.chest,g);
   const a=new THREE.Group();
-  for(let r=0;r<3;r++)for(const s of [-1,1]){const p=ball(.058,grSkin);p.scale.set(1.15,.85,.5);p.position.set(s*.07,.37-r*.12,.205-r*.012);a.add(p);}
+  for(let r=0;r<3;r++)for(const s of [-1,1]){const p=ball(.072,grSkin);p.scale.set(1.15,.85,.55);p.position.set(s*.08,.37-r*.12,.215-r*.012);a.add(p);}
   kpart('riese',B.spine,a);
   // Strick als Gürtel
   const rope=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0x4a2178,{roughness:.8}));rope.rotation.x=Math.PI/2;rope.scale.set(1.45*.27/.262,.84,1);rope.position.y=-.06;
@@ -889,7 +891,7 @@ const COSTUMES={
   einhorn:{suit:0xfbf7ff,suitM:.1,trim:0xc49bff,cape:0xffa8d2,head:0x3ee0b0,boot:0xc49bff,glove:0xffffff,b:'#a98bff',neon:false},
   // Zweite Runde Dezember 2026
   fledermaus:{suit:0x30333d,suitM:.15,trim:0xffd23f,cape:0x15161c,head:0x3ee0b0,boot:0x15161c,glove:0x15161c,b:'#30333d',neon:false,mask:0x0c0d11,nomask:true,browZ:.205,noTop:true,sheen:0x6a7080},
-  riese:{suit:0x5fae3c,suitM:.02,trim:0x4f9a30,cape:0x6c34a8,head:0x5fae3c,boot:0x5fae3c,glove:0x5fae3c,b:'#5fae3c',neon:false,mask:0x4a9230,nomask:true,big:1.25,sheen:0xd2b0ff},
+  riese:{suit:0x5fae3c,suitM:.02,trim:0x4f9a30,cape:0x6c34a8,head:0x5fae3c,boot:0x5fae3c,glove:0x5fae3c,b:'#5fae3c',neon:false,mask:0x4a9230,nomask:true,big:1.45,noTop:true,sheen:0xd2b0ff},
   trainer:{suit:0x2f6fd8,suitM:.05,trim:0xffd23f,cape:0xe0262f,head:0x3ee0b0,boot:0x22232b,glove:0x2fae4f,b:'#2f6fd8',neon:false,mask:0x2fb08c,nomask:true,noTop:true,sheen:0xffb0b0},
 };
 const faceParts=[mask,mouthG,bristles,...cheeks,...brows.map(b=>b.g),...eyes.map(e=>e.eg)];
