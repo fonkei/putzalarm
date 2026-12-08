@@ -193,8 +193,17 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                     onWardrobe = { screen = Screen.Wardrobe(c.id) },
                     onMap = { screen = Screen.TreasureMap(c.id) },
                     onSwitch = { screen = Screen.Picker() },
-                    // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme)
-                    greet = { text -> if (c.outfit.costume == Costume.DARTH) voice.say(text, 0.62f, "darth") else voice.say(text) },
+                    // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme),
+                    // der Fledermaus-Held tief und rau, der grüne Riese brummig, der Monster-Trainer jung und hell
+                    greet = { text ->
+                        when (c.outfit.costume) {
+                            Costume.DARTH -> voice.say(text, 0.62f, "darth")
+                            Costume.FLEDERMAUS -> voice.say(text, 0.55f, "fledermaus")
+                            Costume.RIESE -> voice.say(text, 0.7f, "riese")
+                            Costume.TRAINER -> voice.say(text, 1.2f, "trainer")
+                            else -> voice.say(text)
+                        }
+                    },
                     reveal = s.reveal,
                     say = voice::say,
                     sfx = sfx,
