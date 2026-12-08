@@ -1423,6 +1423,10 @@ function solveLegs(){
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;lastX=e.clientX;velY=0;stage.setPointerCapture(e.pointerId);});
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX;lastX=e.clientX;rotY+=dx*.01;velY=dx*.01;idleT=0;});
 const end=()=>{drag=false;};stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+let sizeW=0,sizeH=0;
+// Die App hängt dieselbe Szene an Bildschirme mit anderer Größe: vor dem Malen immer auf die aktuelle Größe bringen,
+// sonst taucht Bürsti erst in der alten Größe auf und springt dann (Konni, 2026-12-08)
+function fitSize(){if(!APP)return;const w=innerWidth,h=innerHeight;if(w&&h&&(w!==sizeW||h!==sizeH)){sizeW=w;sizeH=h;resize();}}
 function resize(){const w=(APP?innerWidth:stage.clientWidth)||stage.clientWidth||300,h=(APP?innerHeight:stage.clientHeight)||stage.clientHeight||400;renderer.setSize(w,h,false);camera.aspect=w/h;
   if(!APP)camFar.pos.z=w/h<1.1?13.5:10.2;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(stage);resize();if(APP)addEventListener('resize',resize);
@@ -1526,7 +1530,7 @@ function introStep(dt){intro.t+=dt;const u=Math.min(1,intro.t/intro.T),e=1-Math.
   // von oben rechts schräg herein, leicht in die Kurve gelegt, und auf der Stelle landen
   hero.position.set(f*3.2,f*f*7.5+f*1.2,-f*1.5);hero.rotation.z=f*.45;introK=e;
   if(u>=1){hero.position.set(0,0,0);hero.rotation.z=0;introK=1;intro=null;setClip(fixedPose||'wave');nextMove=simT+2.2;try{Android.landed&&Android.landed();}catch(e){}}}
-function startIntro(mode){if(shown||dead)return;
+function startIntro(mode){if(shown||dead)return;fitSize();
   // Was jetzt neu zu sehen ist (anderer Anzug, Hut ...), noch unsichtbar fertig übersetzen und einmal malen, und warten,
   // bis die Grafik wirklich fertig ist: sonst läuft der Flug in der Rechnung schon, während das Bild noch hängt
   try{const mv=mini.visible;mini.visible=true;renderer.compile(scene,camera);mini.visible=mv;camFit(camFar.pos,camFar.look);renderer.render(scene,camera);renderer.getContext().finish();}catch(e){}
@@ -1549,6 +1553,7 @@ function frame(){
     if(dead)return;
     // fertig geladen, aber noch nicht dran (z. B. beim Vorladen hinter der App): nichts rechnen, nichts malen
     if(readySent&&!shown)return;
+    fitSize();
     try{const q0=performance.now();step(dt);const q1=performance.now();camFit(camFar.pos,camFar.look);renderer.render(scene,camera);
       // erst nachdem das erste Bild mit Bürsti am Startpunkt gemalt ist, wird die Fläche sichtbar
       if(showPending){showPending=false;cvs.style.opacity='1';}

@@ -325,6 +325,17 @@ private fun Mascot3DLive(
     // Die Szene hat unsichtbar fertig geladen: beim ersten Mal fliegt Bürsti herein, sonst blendet er über das Bild
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
+        // Erst auftreten, wenn die WebView auf diesem Bildschirm ihre neue Größe hat (eine übernommene Szene kommt
+        // von einem anders großen Bildschirm); sonst taucht Bürsti kurz in der alten Größe auf und springt dann
+        var frames = 0
+        var lastSize = -1L
+        while (frames < 30) {
+            withFrameNanos { }
+            frames++
+            val size = web.width.toLong() shl 32 or web.height.toLong()
+            if (web.isAttachedToWindow && web.width > 0 && !web.isLayoutRequested && size == lastSize) break
+            lastSize = size
+        }
         // auch wenn es so lange gedauert hat, dass schon das Bild dastand: er fliegt trotzdem herein
         val fly = !Buersti3D.introShown
         Buersti3D.introShown = true
