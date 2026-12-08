@@ -172,8 +172,25 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  */
 fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    if (!remember) return placeHeroes(mixRewards(seed, base), seed, base2)
-    return rewardCache.getOrPut(Triple(seed, base, base2)) { placeHeroes(mixRewards(seed, base), seed, base2) }
+    if (!remember) return swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed)
+    return rewardCache.getOrPut(Triple(seed, base, base2)) { swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed) }
+}
+
+/**
+ * Wünsche der Eltern: bei einem Kind (erkannt an seiner Zufallszahl, die auch geteilte Tablets gemeinsam haben)
+ * tauschen zwei Anzüge ihre Plätze. Nur für Anzüge, die das Kind beim Eintragen noch nicht hatte.
+ * 2026-12-08: Darth Bürsti kommt vor dem Spinnen-Held (beide lagen über dem damaligen Stand).
+ */
+private val WishSwaps: Map<Int, List<Pair<Costume, Costume>>> = mapOf(21 to listOf(Costume.SPINNE to Costume.DARTH))
+
+private fun swapWished(list: List<Reward>, seed: Int): List<Reward> {
+    var out = list
+    for ((a, b) in WishSwaps[seed].orEmpty()) {
+        val ra = out.filterIsInstance<CostumeReward>().firstOrNull { it.costume == a } ?: continue
+        val rb = out.filterIsInstance<CostumeReward>().firstOrNull { it.costume == b } ?: continue
+        out = out.map { if (it == ra) ra.copy(stars = rb.stars) else if (it == rb) rb.copy(stars = ra.stars) else it }.sortedBy { it.stars }
+    }
+    return out
 }
 
 /**
