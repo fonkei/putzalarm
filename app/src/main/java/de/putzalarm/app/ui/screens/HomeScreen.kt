@@ -306,6 +306,16 @@ private object Greetings {
         "Hör zu, junger Padawan: Zwei Minuten putzen, dann gehört der Sieg uns!",
         "Junger Padawan, nimm deine Bürste. Die Monster dürfen nicht entkommen!",
         "Du lernst schnell, junger Padawan. Bald bist du ein Meister der Zahnbürste!",
+        "${c.name} … ich bin … dein Zahnputz-Partner!",
+        "Ich finde deinen Mangel an Zahnpasta beunruhigend.",
+        "Du unterschätzt die Macht der Zahnbürste!",
+        "Putzen oder nicht putzen. Ein Vielleicht gibt es nicht. Wir putzen!",
+        "Das sind nicht die Monster, die du suchst … Doch, genau die sind es! Schnapp sie!",
+        "Möge der Schaum mit dir sein, ${c.name}!",
+        "Die Macht ist stark in dir, ${c.name}. Und deine Zähne werden es auch!",
+        "Ich habe ein gutes Gefühl dabei. Deine Zähne glänzen schon!",
+        "Kein Monster entkommt der Macht. Nicht in dieser Galaxis!",
+        "Hörst du mich atmen? Das ist mein Superhelm. Und jetzt wird geputzt!",
     )
 
     /** Der Fledermaus-Held spricht tief, kurz und geheimnisvoll. */
