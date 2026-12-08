@@ -1421,7 +1421,9 @@ function startIntro(mode){if(shown||dead)return;fitSize();
   clock.getDelta();acc=0;
   shown=true;tlog('Auftritt: '+mode);
   if(mode==='fly'&&!reduce){intro={t:0,T:1.6};setClip('fly');introStep(0);}
-  else cvs.style.transition='opacity .35s ease-out';
+  // 'show': übernommene, fertige Szene beim Bildschirmwechsel sofort ganz zeigen. Halb durchsichtig einblenden sah
+  // auf dem gelben Start wie ein oranges Aufblitzen aus (Konni, 2026-12-08)
+  else cvs.style.transition=mode==='show'?'none':'opacity .35s ease-out';
   showPending=true;}
 let acc=0,fpsT=0,fpsN=0,fpsSum=0,readySent=false;let dead=false,tries=0,chkT=0;let lastFps=0,lastPx=1;let chkN=0,logT=0,logN=0,msStep=0,msRender=0,msGpu=0,wantGpu=true;
 renderer.domElement.addEventListener('webglcontextlost',e=>{dead=true;alog('WebGL verloren');Android.fail();});
