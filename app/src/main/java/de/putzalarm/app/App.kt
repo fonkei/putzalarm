@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,8 +97,6 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
     // Kind, dessen Startbildschirm gerade vorbereitet wird (das Profilbild zeigt solange einen drehenden Ring)
     var opening by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    // Neue oder alte Stimmen (Elternbereich)
-    SideEffect { voice.useRecordings = store.newVoices; sfx.useRecordings = store.newVoices }
 
     // Ob ein Riesen-Boss kommt, wird beim Start gewürfelt
     fun giantFor(childId: String) = store.get(childId)?.rollGiant()?.id
@@ -170,8 +167,6 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                 onShowMeter = store::updateShowMeter,
                 music = store.music,
                 onMusic = store::updateMusic,
-                newVoices = store.newVoices,
-                onNewVoices = store::updateNewVoices,
                 rinse = store.rinse,
                 onRinse = store::updateRinse,
             )
