@@ -75,6 +75,7 @@ import de.putzalarm.app.ui.art.drawSparkle
 import de.putzalarm.app.ui.art.drawStar
 import de.putzalarm.app.ui.theme.M
 import de.putzalarm.app.ui.theme.comic
+import de.putzalarm.app.ui.theme.softCard
 import de.putzalarm.app.ui.theme.lilita
 import de.putzalarm.app.ui.theme.u
 import kotlinx.coroutines.delay
@@ -188,8 +189,11 @@ private fun DrawScope.drawMap(theme: MapTheme, field: Float, time: Float) {
         for (i in 0 until pts.size - 1) for (k in 0..3) add(pts[i] + (pts[i + 1] - pts[i]) * (k / 4f))
         add(pts.last())
     }
-    blobs.forEach { drawCircle(M.Ink, r + 0.8f * u, it) }
+    // Glanz-Comic: helles Flachwasser um die Insel, dünne Kontur, Land mit etwas Licht von oben
+    blobs.forEach { drawCircle(Color.White.copy(alpha = 0.3f), r + 3.4f * u, it) }
+    blobs.forEach { drawCircle(M.Ink, r + 0.5f * u, it) }
     blobs.forEach { drawCircle(theme.land, r, it) }
+    blobs.forEach { drawCircle(Color.White.copy(alpha = 0.22f), r * 0.6f, it + Offset(-r * 0.2f, -r * 0.25f)) }
     // Bäume am Rand
     listOf(0.12f to 0.42f, 0.24f to 0.9f, 0.52f to 0.12f, 0.55f to 0.55f, 0.74f to 0.33f, 0.95f to 0.62f, 0.3f to 0.52f).forEach { (x, y) ->
         val c = Offset(x * w, y * h)
@@ -204,9 +208,10 @@ private fun DrawScope.drawMap(theme: MapTheme, field: Float, time: Float) {
     pts.forEachIndexed { i, p ->
         if (i == pts.size - 1) return@forEachIndexed
         val done = i <= field
-        drawCircle(M.Ink, 4.4f * u, p + Offset(0f, 0.6f * u))
+        drawCircle(M.Ink.copy(alpha = 0.3f), 4.4f * u, p + Offset(0f, 0.9f * u))
         drawCircle(if (done) M.Yellow else Color.White, 4.4f * u, p)
-        drawCircle(M.Ink, 4.4f * u, p, style = Stroke(0.6f * u))
+        drawCircle(M.Ink, 4.4f * u, p, style = Stroke(0.45f * u))
+        drawCircle(Color.White.copy(alpha = 0.7f), 1.1f * u, p + Offset(-1.6f * u, -1.6f * u))
         if (done && i > 0) drawStar(p, 5f * u)
     }
     // Rotes X unter der Kiste
@@ -248,6 +253,9 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
         // Super Bürsti steht auf seinem Feld
         val p = MapPoints[field]
         val mh = h * 0.26f
+        de.putzalarm.app.ui.theme.FloorShadow(
+            Modifier.width(mh * 0.5f).height(mh * 0.1f).offset(x = w * p.first - mh * 0.25f, y = h * p.second - mh * 0.05f),
+        )
         Mascot(
             Modifier.height(mh).offset(x = w * p.first - mh * 0.375f, y = h * p.second - mh * 0.92f - (1.2.u * bob)),
             pose = HeroPose.WAVE,
@@ -255,7 +263,7 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
         RoundIconButton(Icon.BACK, onBack, Modifier.align(Alignment.TopStart).padding(3.u), size = 6.u)
         // Unten rechts (im Meer, weg von der Kiste oben rechts): was in den Kisten steckt, gefunden oder noch verschlossen
         Row(
-            Modifier.align(Alignment.BottomEnd).padding(3.u).comic(Color.White, 2.4.u, 0.45.u, 0.6.u).padding(horizontal = 1.4.u, vertical = 0.8.u),
+            Modifier.align(Alignment.BottomEnd).padding(3.u).then(Modifier.softCard(2.4.u, 0.7.u)).padding(horizontal = 1.4.u, vertical = 0.8.u),
             horizontalArrangement = Arrangement.spacedBy(1.2.u),
             verticalAlignment = Alignment.CenterVertically,
         ) {

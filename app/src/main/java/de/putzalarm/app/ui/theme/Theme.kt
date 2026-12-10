@@ -145,6 +145,9 @@ fun ComicButton(
     gloss: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    // Glanz-Knöpfe mit schmalerem Rand und flacherem Schatten (Konni, 10.12.2026: sonst zu dick)
+    val border = if (gloss) border * 0.6f else border
+    val shadow = if (gloss) shadow * 0.6f else shadow
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val sink = if (pressed || held) shadow * 0.8f else 0.dp

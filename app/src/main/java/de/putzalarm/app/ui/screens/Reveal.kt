@@ -154,19 +154,28 @@ private fun GiftOverlay(
         doOpen()
     }
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF3A1F66).copy(alpha = 0.92f))
+        Modifier.fillMaxSize().background(
+            // Glanz-Comic: in der Mitte heller, am Rand dunkel, damit das Geschenk leuchtet
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF6B45B0).copy(alpha = 0.92f), Color(0xFF2A1450).copy(alpha = 0.95f))),
+        )
             .clickable(remember { MutableInteractionSource() }, null) { if (open.value >= 1f) onDone() else doOpen() },
         contentAlignment = Alignment.Center,
     ) {
         val k = open.value
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(center.x, size.height * 0.6f)
-            val r = size.minDimension * (0.3f + 0.5f * k)
-            if (k > 0f) rotate(spin, c) {
+            val r = size.minDimension * (0.45f + 0.35f * k)
+            // Strahlen hinter dem Geschenk: schon vor dem Öffnen leise, danach golden
+            rotate(spin, c) {
                 for (i in 0 until 14) rotate(i * (360f / 14), c) {
                     val p = Path().apply { moveTo(c.x, c.y); lineTo(c.x - r * 0.1f, c.y - r); lineTo(c.x + r * 0.1f, c.y - r); close() }
-                    drawPath(p, M.Yellow.copy(alpha = 0.35f * k))
+                    drawPath(p, M.Yellow.copy(alpha = 0.12f + 0.23f * k))
                 }
+            }
+            // Tipp-Ring, solange es noch zu ist
+            if (k == 0f) {
+                val q = (spin / 40f) % 1f
+                drawCircle(Color.White.copy(alpha = 0.5f * (1f - q)), size.minDimension * (0.2f + 0.12f * q), c, style = Stroke(size.minDimension * 0.01f))
             }
             // Konfetti fliegt beim Öffnen auseinander
             if (k > 0f) for (i in 0 until 18) {
