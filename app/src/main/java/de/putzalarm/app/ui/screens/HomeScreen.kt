@@ -53,6 +53,13 @@ import de.putzalarm.app.ui.art.Icon
 import de.putzalarm.app.ui.art.IconArt
 import de.putzalarm.app.ui.art.Mascot
 import de.putzalarm.app.ui.theme.ComicButton
+import de.putzalarm.app.ui.theme.FloorShadow
+import de.putzalarm.app.ui.theme.HeroGlow
+import de.putzalarm.app.ui.theme.Pic
+import de.putzalarm.app.ui.theme.PicArt
+import de.putzalarm.app.ui.theme.drawPlayTriangle
+import de.putzalarm.app.ui.theme.drawWeekTooth
+import de.putzalarm.app.ui.theme.softCard
 import de.putzalarm.app.ui.theme.M
 import de.putzalarm.app.ui.theme.comic
 import de.putzalarm.app.ui.theme.lilita
@@ -61,7 +68,7 @@ import de.putzalarm.app.ui.theme.u
 import java.io.File
 import java.time.LocalTime
 
-/** Start: Super Bürsti, großer Los-Knopf, Wochen-Serie und Zugang zum Album. */
+/** Start im Glanz-Comic: Super Bürsti im Licht, großer Los-Knopf, Woche als Zähne, Kacheln für Album, Schrank und Schatzkarte. */
 @Composable
 fun HomeScreen(
     child: Child,
@@ -91,14 +98,16 @@ fun HomeScreen(
     BackHandler(onBack = onSwitch)
     val snow = remember { de.putzalarm.app.ui.art.snowToday() }
     BackdropBox(child.backdropNow) {
+        // Licht hinter Bürsti, passend zum Hintergrund, und ein weicher Schatten unter ihm
+        HeroGlow(child.backdropNow, Modifier.align(Alignment.CenterStart).offset(x = (-12).u).size(76.u))
+        FloorShadow(Modifier.align(Alignment.BottomStart).padding(start = 9.u, bottom = 1.u).width(30.u).height(4.u))
         Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).fillMaxHeight(0.86f), onTap = { greet(Greetings.poke(child, suit)) })
         Row(Modifier.align(Alignment.TopStart).padding(3.5.u), verticalAlignment = Alignment.CenterVertically) {
             ComicButton(onSwitch, bg = Color.White, radius = 10.u, border = 0.45.u, shadow = 0.6.u, padding = 0.4.u) {
                 ChildAvatar(child, photoDir, 6.u)
             }
             Spacer(Modifier.width(2.u))
-            // Boss der Woche mit Lebensbalken; antippen erklärt ihn. Nach einem Sieg ist gleich der nächste Boss dran
-            // (die besiegten zeigt das Album mit rotem Kreuz).
+            // Boss der Woche mit Lebensbalken; antippen erklärt ihn. Nach einem Sieg ist gleich der nächste Boss dran.
             val boss = child.currentBoss
             val beaten = child.bossesBeatenNow
             ComicButton(
@@ -110,7 +119,6 @@ fun HomeScreen(
                 },
                 bg = Color.White, radius = 2.4.u, border = 0.45.u, shadow = 0.6.u, padding = 0.u,
             ) {
-                // Innen genug Luft, damit Boss und Lebensbalken nicht am Rand kleben
                 Row(
                     Modifier.padding(start = 1.4.u, end = 2.4.u, top = 0.8.u, bottom = 0.8.u),
                     verticalAlignment = Alignment.CenterVertically,
@@ -121,79 +129,85 @@ fun HomeScreen(
                 }
             }
         }
+        // Oben rechts nur die Flamme: so viele Tage in Folge geputzt (Sterne stehen auf der Schrank-Kachel)
+        ComicButton(
+            { greet(if (child.streak >= 2) "Schon ${child.streak} Tage hintereinander geputzt! Weiter so!" else "Putz jeden Tag, dann wird deine Flamme immer größer!") },
+            Modifier.align(Alignment.TopEnd).padding(top = 3.5.u, end = 4.u),
+            bg = Color.White, radius = 5.u, border = 0.35.u, shadow = 0.6.u, padding = 0.u,
+        ) {
+            Row(Modifier.padding(start = 1.2.u, end = 2.u, top = 0.6.u, bottom = 0.6.u), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.6.u)) {
+                PicArt(Pic.FLAME, Modifier.size(4.u))
+                BasicText("${child.streak}", style = lilita(3))
+            }
+        }
         Column(
-            Modifier.fillMaxHeight().fillMaxWidth(0.5f).align(Alignment.CenterEnd).padding(end = 5.u),
+            Modifier.fillMaxHeight().width(46.u).align(Alignment.CenterEnd).padding(top = 12.u, end = 4.u, bottom = 3.5.u),
             verticalArrangement = Arrangement.Center,
         ) {
-            BasicText("Hallo ${child.name}!", style = lilita(7.6), maxLines = 2)
-            Spacer(Modifier.height(1.6.u))
-            BasicText("Die Monster warten schon. ${if (child.brushSeconds < 120) "90 Sekunden" else "2 Minuten"}, 4 Zonen.", style = nunito(2.4, weight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
-            Spacer(Modifier.height(2.6.u))
-            ComicButton(onStart, Modifier.fillMaxWidth(), padding = 2.2.u) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.6.u)) {
-                    IconArt(Icon.PLAY, Modifier.size(5.u), color = Color.White)
-                    BasicText("Monster verjagen!", style = lilita(4.4, Color.White, TextAlign.Center))
+            // Großer Glanz-Knopf: zwei Monster flüchten vor dem Spielknopf
+            ComicButton(onStart, Modifier.fillMaxWidth().height(15.u), radius = 4.u, padding = 0.u) {
+                Box(Modifier.fillMaxSize()) {
+                    GermImage(Color(0xFF7ED957), de.putzalarm.app.ui.art.GermKind.STAR, Modifier.align(Alignment.CenterStart).padding(start = 4.u).size(8.u), seed = 3f)
+                    GermImage(Color(0xFFFFB020), de.putzalarm.app.ui.art.GermKind.JELLY, Modifier.align(Alignment.CenterEnd).padding(end = 4.u).size(7.u), seed = 7f)
+                    Box(Modifier.align(Alignment.Center).size(10.u).background(Color.White, CircleShape)) {
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawPlayTriangle(M.Pink) }
+                    }
                 }
             }
-            Spacer(Modifier.height(2.6.u))
+            Spacer(Modifier.height(2.4.u))
+            // Woche als sieben Zähne mit Mo–So darin; darunter Sonne (morgens) und Mond (abends)
             val week = child.week
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.u)) {
-                val slots = child.weekSlots
-                val today = LocalDate.now().dayOfWeek.value - 1
+            val slots = child.weekSlots
+            val today = LocalDate.now().dayOfWeek.value - 1
+            Row(
+                Modifier.fillMaxWidth().softCard(3.u, 0.7.u).padding(horizontal = 1.4.u, vertical = 1.u),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEachIndexed { i, d ->
                     val on = week[i]
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.6.u)) {
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).comic(if (on) M.Blue else Color.White, 10.u, if (i == today) 0.7.u else 0.45.u),
-                            contentAlignment = Alignment.Center,
-                        ) { BasicText(d, style = lilita(2, if (on) Color.White else M.Ink)) }
-                        // Darunter: Sonne = morgens geputzt, Mond = abends geputzt; nicht geputzt ganz blass
-                        Row(horizontalArrangement = Arrangement.spacedBy(0.3.u)) {
-                            SlotMark(Icon.SUN, slots[i].morning, Color(0xFF8FD3FF)) // Taghimmel, damit die Sonne gut leuchtet
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.4.u)) {
+                        Box(Modifier.width(4.8.u).height(5.2.u).scale(if (i == today) 1.18f else 1f), contentAlignment = Alignment.Center) {
+                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawWeekTooth(on) }
+                            BasicText(d, Modifier.offset(y = (-0.5).u), style = lilita(1.5, if (on) M.Ink else Color(0xFFB9A6D8), TextAlign.Center))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(0.2.u)) {
+                            SlotMark(Icon.SUN, slots[i].morning, Color(0xFF8FD3FF))
                             SlotMark(Icon.MOON, slots[i].evening, M.Blue)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(1.u))
-            val s = child.streak
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(
-                    when (s) { 0 -> "Heute geht's los!"; 1 -> "1 Tag geputzt"; else -> "$s Tage in Folge geputzt" },
-                    style = nunito(2),
-                    modifier = Modifier.weight(1f),
-                )
-                // Schatzkarte: Kiste und wie weit es noch ist (gefüllte Punkte = geschaffte Felder)
-                ComicButton(onMap, bg = Color(0xFFBFE8FF), radius = 2.u, border = 0.45.u, shadow = 0.7.u, padding = 1.u) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.8.u)) {
-                        ChestIcon(Modifier.width(5.u))
-                        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(0.3.u)) {
-                            for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(0.3.u)) {
-                                for (i in row * 5 until row * 5 + 5) Box(
-                                    Modifier.size(1.2.u).background(if (i < child.mapField) M.Yellow else Color.White, CircleShape).border(0.15.u, M.Ink, CircleShape),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             Spacer(Modifier.height(2.u))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
-                ComicButton(onAlbum, bg = Color.White, radius = 2.u, border = 0.45.u, shadow = 0.7.u, padding = 1.u) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
-                        val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
-                        MonsterImage(last, Modifier.width(5.u))
-                        BasicText("Album  ${child.stickers.size} / ${Monsters.size}", style = lilita(2.6))
+            // Drei gleiche Kacheln: Album, Bürstis Schrank, Schatzkarte
+            Row(Modifier.fillMaxWidth().height(13.u), horizontalArrangement = Arrangement.spacedBy(1.6.u)) {
+                HomeTile(onAlbum, Modifier.weight(1f)) {
+                    val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
+                    MonsterImage(last, Modifier.size(6.u))
+                    Box(Modifier.fillMaxWidth().height(1.2.u).background(Color(0xFFEDE4F7), CircleShape)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth((child.stickers.size.toFloat() / Monsters.size).coerceIn(0.04f, 1f)).background(M.Pink, CircleShape))
+                    }
+                    BasicText("${child.stickers.size}/${Monsters.size}", style = lilita(1.6))
+                }
+                HomeTile(onWardrobe, Modifier.weight(1f)) {
+                    Box {
+                        PicArt(Pic.WARDROBE, Modifier.size(7.u))
+                        // Was als Nächstes kommt, bleibt eine Überraschung: nur ein Geschenk
+                        if (child.nextReward() != null) GiftIcon(Modifier.align(Alignment.TopEnd).offset(x = 1.6.u, y = (-0.6).u).height(3.4.u))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
+                        de.putzalarm.app.ui.art.Star(true, Modifier.size(2.6.u))
+                        BasicText("${child.stars}", style = lilita(2))
                     }
                 }
-                // Bürstis Schrank: Kleiderbügel, Sterne und was als Nächstes frei wird
-                ComicButton(onWardrobe, bg = Color.White, radius = 2.u, border = 0.45.u, shadow = 0.7.u, padding = 1.u) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
-                        IconArt(Icon.HANGER, Modifier.size(5.u))
-                        de.putzalarm.app.ui.art.Star(true, Modifier.size(3.4.u))
-                        BasicText("${child.stars}", style = lilita(2.6))
-                        // Was als Nächstes kommt, bleibt eine Überraschung: nur ein Geschenk
-                        if (child.nextReward() != null) GiftIcon(Modifier.height(5.u))
+                HomeTile(onMap, Modifier.weight(1f)) {
+                    PicArt(Pic.MAP, Modifier.size(7.u))
+                    // Wie weit es noch zur Kiste ist (gefüllte Punkte = geschaffte Felder)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.3.u)) {
+                        for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(0.3.u)) {
+                            for (i in row * 5 until row * 5 + 5) Box(
+                                Modifier.size(1.1.u).background(if (i < child.mapField) M.Yellow else Color.White, CircleShape).border(0.15.u, M.Ink, CircleShape),
+                            )
+                        }
                     }
                 }
             }
@@ -444,6 +458,18 @@ private object Greetings {
         return pick
     }
 
+}
+
+/** Kachel auf dem Start-Bildschirm: weißer Glanz-Knopf, Inhalt untereinander. */
+@Composable
+private fun HomeTile(onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    ComicButton(onClick, modifier.fillMaxHeight(), bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.7.u, padding = 0.8.u) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) { content() }
+    }
 }
 
 /** Kleines Tageszeit-Zeichen unter einem Wochentag: farbig, wenn zu der Zeit geputzt wurde, sonst ganz blass. */

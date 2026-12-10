@@ -58,6 +58,12 @@ import de.putzalarm.app.ui.theme.comic
 import de.putzalarm.app.ui.theme.lilita
 import de.putzalarm.app.ui.theme.nunito
 import de.putzalarm.app.ui.theme.u
+import de.putzalarm.app.ui.theme.ParentBackground
+import de.putzalarm.app.ui.theme.ParentInk
+import de.putzalarm.app.ui.theme.Pic
+import de.putzalarm.app.ui.theme.PicArt
+import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.foundation.layout.BoxScope
 import java.io.File
 
 /** „Wer putzt?“: Das Kind tippt auf sein eigenes Foto. Im Elternmodus öffnet ein Tipp den Editor. */
@@ -81,38 +87,38 @@ fun ProfilePickerScreen(
     /** Kind, dessen Start gerade lädt: sein Profilbild bekommt einen drehenden Ring. */
     opening: String? = null,
 ) {
-    DottedBackground {
+    // Kinder sehen den gelben Grund, der Elternbereich ist dunkel (nur dort steht Text)
+    PickerBackground(editMode) {
         if (editMode) {
             // Elternbereich: Titel links, nur „Fertig“ rechts (die Einstellungen stehen gesammelt unten)
             Row(
                 Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 4.u, vertical = 3.u),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconArt(Icon.LOCK, Modifier.size(4.u))
+                IconArt(Icon.LOCK, Modifier.size(4.u), color = Color.White)
                 Spacer(Modifier.width(1.4.u))
-                BasicText("Elternbereich", style = lilita(4.6), modifier = Modifier.weight(1f))
-                ComicButton(onDoneEditing, bg = M.Ink, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
+                BasicText("Elternbereich", style = lilita(4.6, Color.White), modifier = Modifier.weight(1f))
+                ComicButton(onDoneEditing, bg = Color(0xFF3CC86A), radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.8.u), modifier = Modifier.padding(horizontal = 1.4.u)) {
-                        IconArt(Icon.CHECK, Modifier.size(2.6.u), color = M.Yellow)
-                        BasicText("Fertig", style = lilita(2.6, M.Yellow))
+                        IconArt(Icon.CHECK, Modifier.size(2.6.u), color = Color.White)
+                        BasicText("Fertig", style = lilita(2.6, Color.White))
                     }
                 }
             }
         } else {
+            // Schloss für die Eltern (ohne Text)
             ComicButton(onParents, Modifier.align(Alignment.TopEnd).padding(3.5.u), bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
-                BasicText("Eltern", style = lilita(2.4))
+                IconArt(Icon.LOCK, Modifier.size(3.6.u))
             }
         }
         Column(
-            Modifier.fillMaxSize().padding(top = if (editMode) 10.u else 7.u),
+            Modifier.fillMaxSize().padding(top = if (editMode) 10.u else 0.u),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (editMode) Arrangement.Top else Arrangement.Center,
         ) {
             if (editMode) {
-                BasicText("Kind antippen zum Bearbeiten · Plus für ein neues Kind", style = nunito(2.2, M.Ink.copy(alpha = 0.75f)))
+                BasicText("Kind antippen zum Bearbeiten · Plus für ein neues Kind", style = nunito(2.2, Color.White.copy(alpha = 0.75f)))
                 Spacer(Modifier.height(1.6.u))
-            } else {
-                BasicText("Wer putzt?", style = lilita(7, align = TextAlign.Center))
-                Spacer(Modifier.height(4.u))
             }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 5.u, vertical = 1.u),
@@ -130,23 +136,30 @@ fun ProfilePickerScreen(
                             }
                         }
                         BasicText(c.name, style = lilita(4, align = TextAlign.Center), maxLines = 1)
-                        val streak = c.streak
-                        BasicText(if (streak == 1) "1 Tag" else "$streak Tage", style = nunito(1.6, M.Pink))
+                        // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
+                            PicArt(Pic.FLAME, Modifier.size(2.8.u))
+                            BasicText("${c.streak}", style = lilita(2.4))
+                        }
                     }
                 }
-                AddCard(onAdd)
+                AddCard(onAdd, if (editMode) Color.White else M.Ink)
             }
             if (children.isEmpty()) {
                 Spacer(Modifier.height(2.u))
-                BasicText("Tippe auf das Plus, um das erste Kind anzulegen.", style = nunito(2.2))
+                BasicText("Tippe auf das Plus, um das erste Kind anzulegen.", style = nunito(2.2, if (editMode) Color.White else M.Ink))
             }
         }
-        if (children.isEmpty() && !editMode) Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).width(22.u))
         if (editMode) ParentSettings(
             sensitivity, onSensitivity, showMeter, onShowMeter, music, onMusic, rinse, onRinse,
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 6.u, end = 6.u, bottom = 3.4.u),
         )
     }
+}
+
+@Composable
+private fun PickerBackground(parents: Boolean, content: @Composable BoxScope.() -> Unit) {
+    if (parents) ParentBackground(content) else DottedBackground(content = content)
 }
 
 /** Elternbereich: wie leicht Schrubben erkannt wird, eine Messanzeige zum Ausprobieren und die Musik. */
@@ -163,7 +176,7 @@ private fun ParentSettings(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.padding(bottom = 0.7.u).comic(Color.White, 3.u, 0.5.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.6.u),
+        modifier.padding(bottom = 0.7.u).softCard(3.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.6.u),
         verticalArrangement = Arrangement.spacedBy(1.4.u),
     ) {
         // Putzerkennung: ein Schalter mit drei Stufen
@@ -172,18 +185,16 @@ private fun ParentSettings(
             Spacer(Modifier.width(1.u))
             BasicText("Putzerkennung", style = lilita(2.4), modifier = Modifier.width(19.u), maxLines = 1)
             Row(
-                Modifier.weight(1f).border(BorderStroke(0.35.u, M.Ink), RoundedCornerShape(2.u))
-                    .background(Color.White, RoundedCornerShape(2.u)),
+                Modifier.weight(1f).background(Color(0xFFEFE8F8), RoundedCornerShape(2.u)).padding(0.4.u),
             ) {
                 Sensitivity.entries.forEachIndexed { i, s ->
                     val on = s == sensitivity
-                    if (i > 0) Box(Modifier.width(0.3.u).height(4.u).background(M.Ink))
                     Box(
                         Modifier.weight(1f).height(4.u)
-                            .background(if (on) M.Ink else Color.Transparent, segmentShape(i, Sensitivity.entries.size))
+                            .background(if (on) ParentInk else Color.Transparent, RoundedCornerShape(1.6.u))
                             .clickable(remember { MutableInteractionSource() }, null) { onSensitivity(s) },
                         contentAlignment = Alignment.Center,
-                    ) { BasicText(s.label, style = lilita(2.2, if (on) M.Yellow else M.Ink)) }
+                    ) { BasicText(s.label, style = lilita(2.2, if (on) Color.White else M.Ink)) }
                 }
             }
         }
@@ -255,7 +266,7 @@ private fun SettingIcon(kind: SettingKind, modifier: Modifier = Modifier) {
 private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .comic(Color(0xFFFFF6D6), 2.u, 0.3.u)
+            .background(Color(0xFFF6F1FC), RoundedCornerShape(2.u))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onToggle)
             .padding(horizontal = 1.4.u, vertical = 1.u),
         verticalAlignment = Alignment.CenterVertically,
@@ -264,11 +275,11 @@ private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggl
         SettingIcon(kind)
         BasicText(label, style = lilita(2.2), modifier = Modifier.weight(1f), maxLines = 1)
         Box(
-            Modifier.width(5.4.u).height(3.u).comic(if (on) M.Mint else Color(0xFFEEEEEE), 1.5.u, 0.35.u)
+            Modifier.width(5.4.u).height(3.u).background(if (on) Color(0xFF3CC86A) else Color(0xFFD5CBE3), CircleShape)
                 .padding(0.45.u),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(2.1.u).background(Color.White, CircleShape).border(BorderStroke(0.3.u, M.Ink), CircleShape))
+            Box(Modifier.size(2.1.u).background(Color.White, CircleShape))
         }
     }
 }
@@ -281,20 +292,20 @@ private fun ProfileCard(onClick: () -> Unit, held: Boolean = false, content: @Co
 }
 
 @Composable
-private fun AddCard(onAdd: () -> Unit) {
+private fun AddCard(onAdd: () -> Unit, ink: Color = M.Ink) {
     Column(
         Modifier
             .width(21.u)
-            .border(BorderStroke(0.6.u, M.Ink), RoundedCornerShape(3.u))
+            .border(BorderStroke(0.6.u, ink), RoundedCornerShape(3.u))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onAdd)
             .padding(2.u),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(0.8.u),
     ) {
-        Box(Modifier.size(16.u).border(BorderStroke(0.6.u, M.Ink), CircleShape), contentAlignment = Alignment.Center) {
-            BasicText("+", style = lilita(9))
+        Box(Modifier.size(16.u).border(BorderStroke(0.6.u, ink), CircleShape), contentAlignment = Alignment.Center) {
+            BasicText("+", style = lilita(9, ink))
         }
-        BasicText("Neu", style = lilita(4))
+        BasicText("Neu", style = lilita(4, ink))
         BasicText(" ", style = nunito(1.6))
     }
 }
@@ -342,14 +353,17 @@ fun ParentGateScreen(onPass: () -> Unit, onCancel: () -> Unit) {
         val options = (setOf(right) + generateSequence { right + listOf(-10, -6, -3, 3, 4, 7, 9).random() }.filter { it > 0 && it != right }.distinct().take(2)).shuffled()
         Triple("$a × $b = ?", right, options)
     }
-    DottedBackground(M.Blue) {
+    ParentBackground {
         RoundIconButton(Icon.CLOSE, onCancel, Modifier.align(Alignment.TopStart).padding(3.u))
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("Elternbereich", style = nunito(2.2, M.Yellow), modifier = Modifier.comic(M.Ink, 3.u, 0.u).padding(horizontal = 2.u, vertical = 0.6.u))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
+                IconArt(Icon.LOCK, Modifier.size(3.u), color = M.Yellow)
+                BasicText("Elternbereich", style = nunito(2.2, M.Yellow))
+            }
             Spacer(Modifier.height(2.u))
             BasicText(task.first, style = lilita(8, Color.White))
             Spacer(Modifier.height(1.u))
-            BasicText(if (wrong) "Nicht ganz. Neue Aufgabe!" else "Bitte die richtige Zahl antippen.", style = nunito(2, Color.White))
+            BasicText(if (wrong) "Nicht ganz. Neue Aufgabe!" else "Bitte die richtige Zahl antippen.", style = nunito(2, Color.White.copy(alpha = 0.8f)))
             Spacer(Modifier.height(3.u))
             Row(horizontalArrangement = Arrangement.spacedBy(3.u)) {
                 for (o in task.third) {
@@ -359,10 +373,9 @@ fun ParentGateScreen(onPass: () -> Unit, onCancel: () -> Unit) {
                         },
                         modifier = Modifier.width(14.u),
                         bg = Color.White,
-                    ) { BasicText("$o", style = lilita(6, align = TextAlign.Center)) }
+                    ) { BasicText("$o", style = lilita(6, ParentInk, TextAlign.Center)) }
                 }
             }
         }
-        Mascot(Modifier.align(Alignment.BottomEnd).padding(end = 4.u).width(16.u).offset(y = 2.u), pose = HeroPose.FLEX)
     }
 }

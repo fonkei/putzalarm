@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -97,12 +98,25 @@ fun Modifier.comic(
     border: Dp,
     shadow: Dp = 0.dp,
     borderColor: Color = M.Ink,
+    /** Glanz-Comic: Verlauf, Glanzstreifen oben und eine farbige Kante im Schatten. */
+    gloss: Boolean = false,
 ): Modifier = drawBehind {
     val r = radius.toPx()
     val bw = border.toPx()
     val sh = shadow.toPx()
-    if (sh > 0f) drawRoundRect(borderColor, topLeft = Offset(0f, sh), size = size, cornerRadius = CornerRadius(r))
-    drawRoundRect(bg, size = size, cornerRadius = CornerRadius(r))
+    val white = bg == Color.White
+    if (sh > 0f) {
+        drawRoundRect(borderColor, topLeft = Offset(0f, sh), size = size, cornerRadius = CornerRadius(r))
+        if (gloss) drawRoundRect(
+            if (white) Color(0xFFB9A6D8) else bg.darker(),
+            topLeft = Offset(bw, sh), size = Size(size.width - 2 * bw, size.height - bw),
+            cornerRadius = CornerRadius((r - bw).coerceAtLeast(0f)),
+        )
+    }
+    if (gloss) drawRoundRect(
+        Brush.verticalGradient(if (white) listOf(Color.White, Color(0xFFF1EAFF)) else listOf(bg.lighter(0.22f), bg, bg.darker(0.94f))),
+        size = size, cornerRadius = CornerRadius(r),
+    ) else drawRoundRect(bg, size = size, cornerRadius = CornerRadius(r))
     if (bw > 0f) {
         drawRoundRect(
             borderColor,
@@ -112,6 +126,7 @@ fun Modifier.comic(
             style = Stroke(bw),
         )
     }
+    if (gloss && !white) drawGloss(r, bw)
 }
 
 /** Großer Comic-Knopf, der beim Drücken in seinen Schatten sinkt. */
@@ -126,6 +141,8 @@ fun ComicButton(
     padding: Dp = 2.u,
     /** true: bleibt eingedrückt wie ein gedrückter Knopf (z. B. während etwas lädt). */
     held: Boolean = false,
+    /** Glanz-Comic-Look (Standard); false für flache Kästen. */
+    gloss: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -135,7 +152,7 @@ fun ComicButton(
         modifier
             .padding(bottom = shadow)
             .offset(y = sink)
-            .comic(bg, radius, border, shadow - sink)
+            .comic(bg, radius, border, shadow - sink, gloss = gloss)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .padding(padding),
         contentAlignment = Alignment.Center,
