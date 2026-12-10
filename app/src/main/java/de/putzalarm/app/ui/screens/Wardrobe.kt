@@ -1,5 +1,7 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -106,7 +108,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
             }
             // Alle Anzüge in einer Reihe zum Wischen, nach Sternen geordnet (freie zuerst); etwa sechs passen, der nächste schaut an.
             LazyRow(
-                Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.45.u).padding(1.2.u),
+                Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(1.2.u),
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
                 items(Costume.entries.sortedBy { child.costumeStars(it) }) { c ->
@@ -130,7 +132,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
             for (slot in GearSlot.entries) {
                 val worn = if (slot == GearSlot.HAT) child.hat else child.glasses
                 LazyRow(
-                    Modifier.fillMaxWidth().height(15.u).comic(Color.White, 2.4.u, 0.45.u).padding(1.2.u),
+                    Modifier.fillMaxWidth().height(15.u).softCard(2.4.u, 0.7.u).padding(1.2.u),
                     horizontalArrangement = Arrangement.spacedBy(1.2.u),
                 ) {
                     item {
@@ -178,7 +180,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 }
             }
             LazyRow(
-                Modifier.fillMaxWidth().height(18.u).comic(Color.White, 2.4.u, 0.45.u).padding(1.2.u),
+                Modifier.fillMaxWidth().height(18.u).softCard(2.4.u, 0.7.u).padding(1.2.u),
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
                 items(HeroPose.entries.toList()) { p ->
@@ -196,7 +198,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
 @Composable
 private fun Shelf(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.45.u).padding(1.2.u),
+        Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(1.2.u),
         horizontalArrangement = Arrangement.spacedBy(1.2.u),
         content = content,
     )
@@ -212,6 +214,16 @@ private fun Tile(
 ) {
     Box(
         modifier
+            // Ausgewähltes leuchtet blau (Glanz-Comic)
+            .then(
+                if (selected) Modifier.drawBehind {
+                    val g = 0.9.u.toPx()
+                    drawRoundRect(
+                        M.Blue.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(-g, -g),
+                        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(2.4.u.toPx()),
+                    )
+                } else Modifier,
+            )
             .comic(if (open) M.Cream else Color(0xFFDDD3EE), 1.6.u, if (selected) 0.7.u else 0.35.u, borderColor = if (selected) M.Blue else M.Ink)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
             .padding(0.5.u),

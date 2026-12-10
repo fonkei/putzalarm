@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.ui.theme.softCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -400,7 +401,7 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
     Box(modifier.padding(3.5.u)) {
         // Punkte
         Row(
-            Modifier.align(Alignment.TopStart).padding(bottom = 0.7.u).comic(Color.White, 5.u, 0.5.u, 0.7.u).padding(start = 0.8.u, end = 2.2.u, top = 0.6.u, bottom = 0.6.u),
+            Modifier.align(Alignment.TopStart).padding(bottom = 0.7.u).softCard(5.u, 0.7.u).padding(start = 0.8.u, end = 2.2.u, top = 0.6.u, bottom = 0.6.u),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(1.u),
         ) {
@@ -415,7 +416,7 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
         }
         // Gebiss mit aktiver Zone
         Box(
-            Modifier.align(Alignment.CenterStart).width(18.u).padding(bottom = 0.7.u).comic(Color.White, 3.u, 0.5.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.2.u),
+            Modifier.align(Alignment.CenterStart).width(18.u).padding(bottom = 0.7.u).softCard(3.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.2.u),
         ) {
             JawHud(if (game.phase == Phase.DONE) -1 else game.zone, game.zoneDone, Modifier.fillMaxWidth())
         }

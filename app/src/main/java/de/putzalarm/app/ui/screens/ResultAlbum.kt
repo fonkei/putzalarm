@@ -63,6 +63,7 @@ import de.putzalarm.app.ui.art.MonsterImage
 import de.putzalarm.app.ui.art.Icon
 import de.putzalarm.app.ui.art.IconArt
 import de.putzalarm.app.ui.art.JawResult
+import de.putzalarm.app.ui.theme.softCard
 import de.putzalarm.app.ui.art.Star
 import de.putzalarm.app.ui.theme.ComicButton
 import de.putzalarm.app.ui.theme.M
@@ -104,15 +105,15 @@ fun ResultScreen(
     BackHandler(onBack = onHome)
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().background(M.Blue).padding(horizontal = 5.u, vertical = 4.u)) {
-        BasicText(if (clean == 4) "Super geputzt!" else "Gut gemacht!", style = lilita(6.6, Color.White), modifier = Modifier.align(Alignment.TopStart))
-        Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(1.2.u)) {
+        // Ohne Text: drei große Sterne über dem Gebiss sagen, wie gut es war
+        Row(Modifier.align(Alignment.TopStart).fillMaxWidth(0.54f), horizontalArrangement = Arrangement.spacedBy(1.6.u, Alignment.CenterHorizontally)) {
             for (i in 0 until 3) {
                 val pop = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(300L + i * 350L)
                     pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMediumLow))
                 }
-                Star(i < stars, Modifier.width(7.u).scale(pop.value))
+                Star(i < stars, Modifier.width(if (i == 1) 9.u else 7.5.u).scale(pop.value))
             }
         }
         Row(Modifier.fillMaxSize().padding(top = 12.u), horizontalArrangement = Arrangement.spacedBy(4.u)) {
@@ -126,7 +127,7 @@ fun ResultScreen(
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(1.4.u)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
-                    val card = Modifier.height(8.5.u).padding(bottom = 0.8.u).comic(Color.White, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 1.u)
+                    val card = Modifier.height(8.5.u).padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.u)
                     Row(card.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
                         GermImage(Color(0xFF7BDC5A), de.putzalarm.app.ui.art.GermKind.BLOB, Modifier.width(5.5.u))
                         BasicText("${result.monsters}", style = lilita(4.4))
@@ -138,7 +139,7 @@ fun ResultScreen(
                 }
                 BossHit(
                     child, earned,
-                    Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(Color.White, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 2.4.u, vertical = 1.4.u),
+                    Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.4.u),
                 )
                 // Was dazwischen passt, darf scrollen; die Knöpfe unten bleiben immer ganz
                 Column(
@@ -146,14 +147,14 @@ fun ResultScreen(
                     verticalArrangement = Arrangement.spacedBy(1.4.u),
                 ) {
                     if (missed >= 0) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(M.Yellow, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 1.4.u)) {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, M.Yellow).padding(horizontal = 1.8.u, vertical = 1.4.u)) {
                             BasicText("Da verstecken sich noch welche. Nächstes Mal erwischst du sie!", style = nunito(1.8))
                         }
                     }
                     // Riesen-Boss dieser Runde: besiegt mit Sternen, sonst fliegt er davon
                     result.giant?.let { id ->
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(if (result.giantBeaten) M.Mint else Color.White, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 0.8.u),
+                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, if (result.giantBeaten) M.Mint else Color.White).padding(horizontal = 1.8.u, vertical = 0.8.u),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(1.6.u),
                         ) {
@@ -165,7 +166,7 @@ fun ResultScreen(
                     // Monster, die durch erneutes Verjagen gewachsen sind
                     if (outcome.levelUps.isNotEmpty()) {
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(Color.White, 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 0.8.u),
+                            Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 0.8.u),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.u),
                         ) {
@@ -188,14 +189,16 @@ fun ResultScreen(
                     // Schatzkarte: ein Feld weiter
                     MapStrip(
                         outcome.mapBefore,
-                        Modifier.fillMaxWidth().padding(bottom = 0.8.u).comic(Color(0xFFBFE8FF), 2.4.u, 0.5.u, 0.8.u).padding(horizontal = 1.8.u, vertical = 0.8.u),
+                        Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, Color(0xFFE3F4FF)).padding(horizontal = 1.8.u, vertical = 0.8.u),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u)) {
+                    // Album als Bild statt Wort (nicht alle Kinder lesen schon)
                     ComicButton(onAlbum, Modifier.weight(1f), bg = Color.White) {
-                        BasicText("Album", style = lilita(3.4, align = TextAlign.Center))
+                        val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
+                        MonsterImage(last, Modifier.size(5.u))
                     }
-                    ComicButton(onHome, Modifier.weight(1f)) {
+                    ComicButton(onHome, Modifier.weight(1f), bg = Color(0xFF3CC86A)) {
                         IconArt(Icon.CHECK, Modifier.size(5.u), color = Color.White)
                     }
                 }
@@ -292,7 +295,7 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
         // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe und antippbar für die Großansicht, noch nie besiegte nur als Schatten.
         // Je Reihe acht, seit Dezember 2026 gibt es 16 Bosse (zwei Reihen).
         Column(
-            Modifier.fillMaxWidth().comic(Color.White, 2.4.u, 0.5.u).padding(horizontal = 2.u, vertical = 0.6.u),
+            Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(horizontal = 2.u, vertical = 0.6.u),
             verticalArrangement = Arrangement.spacedBy(0.4.u),
         ) {
             Bosses.chunked(8).forEach { row ->

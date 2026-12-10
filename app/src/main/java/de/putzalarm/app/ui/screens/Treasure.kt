@@ -298,6 +298,8 @@ fun MapStrip(before: Int, modifier: Modifier = Modifier) {
         pos.animateTo(from + 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        de.putzalarm.app.ui.theme.PicArt(de.putzalarm.app.ui.theme.Pic.MAP, Modifier.size(5.u))
+        Spacer(Modifier.width(1.u))
         Canvas(Modifier.weight(1f).height(4.u)) {
             val n = MapLen
             val step = (size.width - size.height) / n
