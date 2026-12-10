@@ -22,6 +22,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
@@ -60,6 +61,8 @@ import de.putzalarm.app.ui.theme.PicArt
 import de.putzalarm.app.ui.theme.drawPlayTriangle
 import de.putzalarm.app.ui.theme.drawWeekTooth
 import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import de.putzalarm.app.ui.theme.M
 import de.putzalarm.app.ui.theme.comic
 import de.putzalarm.app.ui.theme.lilita
@@ -104,7 +107,7 @@ fun HomeScreen(
         Mascot(Modifier.align(Alignment.BottomStart).padding(start = 4.u).fillMaxHeight(0.86f), onTap = { greet(Greetings.poke(child, suit)) })
         Row(Modifier.align(Alignment.TopStart).padding(3.5.u), verticalAlignment = Alignment.CenterVertically) {
             ComicButton(onSwitch, bg = Color.White, radius = 10.u, border = 0.45.u, shadow = 0.6.u, padding = 0.4.u) {
-                ChildAvatar(child, photoDir, 6.u)
+                ChildAvatar(child, photoDir, 7.6.u)
             }
             Spacer(Modifier.width(2.u))
             // Boss der Woche mit Lebensbalken; antippen erklärt ihn. Nach einem Sieg ist gleich der nächste Boss dran.
@@ -142,19 +145,22 @@ fun HomeScreen(
         }
         Column(
             Modifier.fillMaxHeight().width(46.u).align(Alignment.CenterEnd).padding(top = 12.u, end = 4.u, bottom = 3.5.u),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Top,
         ) {
             // Großer Glanz-Knopf: zwei Monster flüchten vor dem Spielknopf
-            ComicButton(onStart, Modifier.fillMaxWidth().height(15.u), radius = 4.u, padding = 0.u) {
+            ComicButton(onStart, Modifier.fillMaxWidth().height(14.u), radius = 4.u, padding = 0.u) {
                 Box(Modifier.fillMaxSize()) {
-                    GermImage(Color(0xFF7ED957), de.putzalarm.app.ui.art.GermKind.STAR, Modifier.align(Alignment.CenterStart).padding(start = 4.u).size(8.u), seed = 3f)
-                    GermImage(Color(0xFFFFB020), de.putzalarm.app.ui.art.GermKind.JELLY, Modifier.align(Alignment.CenterEnd).padding(end = 4.u).size(7.u), seed = 7f)
-                    Box(Modifier.align(Alignment.Center).size(10.u).background(Color.White, CircleShape)) {
+                    GermImage(Color(0xFF7ED957), de.putzalarm.app.ui.art.GermKind.STAR, Modifier.align(Alignment.CenterStart).padding(start = 3.u).size(8.5.u).rotate(-10f), seed = 3f)
+                    GermImage(Color(0xFFFFB020), de.putzalarm.app.ui.art.GermKind.JELLY, Modifier.align(Alignment.CenterEnd).padding(end = 3.u).size(8.5.u).rotate(8f), seed = 7f)
+                    // Weißer Kreis mit Dreieck, pulsiert sanft
+                    val beat = rememberInfiniteTransition(label = "los")
+                    val pulse by beat.animateFloat(1f, 1.07f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "puls")
+                    Box(Modifier.align(Alignment.Center).size(9.u).scale(pulse).background(Color.White, CircleShape)) {
                         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawPlayTriangle(M.Pink) }
                     }
                 }
             }
-            Spacer(Modifier.height(2.4.u))
+            Spacer(Modifier.height(4.6.u))
             // Woche als sieben Zähne mit Mo–So darin; darunter Sonne (morgens) und Mond (abends)
             val week = child.week
             val slots = child.weekSlots
@@ -177,35 +183,47 @@ fun HomeScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(2.u))
-            // Drei gleiche Kacheln: Album, Bürstis Schrank, Schatzkarte
-            Row(Modifier.fillMaxWidth().height(13.u), horizontalArrangement = Arrangement.spacedBy(1.6.u)) {
-                HomeTile(onAlbum, Modifier.weight(1f)) {
-                    val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
-                    MonsterImage(last, Modifier.size(6.u))
-                    Box(Modifier.fillMaxWidth().height(1.2.u).background(Color(0xFFEDE4F7), CircleShape)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth((child.stickers.size.toFloat() / Monsters.size).coerceIn(0.04f, 1f)).background(M.Pink, CircleShape))
+            Spacer(Modifier.height(2.2.u))
+            // Drei gleiche Kacheln wie im Entwurf: oben farbiges Bild, unten weißer Streifen
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(1.8.u)) {
+                HomeTile(
+                    onAlbum, Modifier.weight(1f), Color(0xFFE6F0FF), Color(0xFFCFE0FF),
+                    top = {
+                        val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
+                        MonsterImage(last, Modifier.fillMaxHeight(0.62f))
+                    },
+                ) {
+                    Box(Modifier.weight(1f).height(1.3.u).background(Color(0xFFEFE6F7), CircleShape)) {
+                        Box(
+                            Modifier.fillMaxHeight().fillMaxWidth((child.stickers.size.toFloat() / Monsters.size).coerceIn(0.04f, 1f))
+                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3EE0B0), M.Blue)), CircleShape),
+                        )
                     }
-                    BasicText("${child.stickers.size}/${Monsters.size}", style = lilita(1.6))
+                    BasicText("${child.stickers.size}/${Monsters.size}", style = lilita(1.9))
                 }
-                HomeTile(onWardrobe, Modifier.weight(1f)) {
-                    Box {
-                        PicArt(Pic.WARDROBE, Modifier.size(7.u))
-                        // Was als Nächstes kommt, bleibt eine Überraschung: nur ein Geschenk
-                        if (child.nextReward() != null) GiftIcon(Modifier.align(Alignment.TopEnd).offset(x = 1.6.u, y = (-0.6).u).height(3.4.u))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
-                        de.putzalarm.app.ui.art.Star(true, Modifier.size(2.6.u))
-                        BasicText("${child.stars}", style = lilita(2))
-                    }
+                HomeTile(
+                    onWardrobe, Modifier.weight(1f), Color(0xFFFFE6EF), Color(0xFFFFD0DF),
+                    top = {
+                        PicArt(Pic.WARDROBE, Modifier.fillMaxHeight(0.7f).aspectRatio(1f))
+                        // Was als Nächstes kommt, bleibt eine Überraschung: nur ein rosa Punkt
+                        if (child.nextReward() != null) Box(
+                            Modifier.align(Alignment.TopEnd).padding(0.9.u).size(3.u)
+                                .border(0.3.u, Color.White, CircleShape).padding(0.3.u).background(M.Pink, CircleShape),
+                        ) { GiftIcon(Modifier.align(Alignment.Center).fillMaxSize(0.62f), color = Color.White) }
+                    },
+                ) {
+                    de.putzalarm.app.ui.art.Star(true, Modifier.size(2.4.u))
+                    BasicText("${child.stars}", style = lilita(2.2))
                 }
-                HomeTile(onMap, Modifier.weight(1f)) {
-                    PicArt(Pic.MAP, Modifier.size(7.u))
-                    // Wie weit es noch zur Kiste ist (gefüllte Punkte = geschaffte Felder)
-                    Column(verticalArrangement = Arrangement.spacedBy(0.3.u)) {
-                        for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(0.3.u)) {
+                HomeTile(
+                    onMap, Modifier.weight(1f), Color(0xFFE2F8FF), Color(0xFFBFE8FF),
+                    top = { PicArt(Pic.MAP, Modifier.fillMaxHeight(0.7f).aspectRatio(1f)) },
+                ) {
+                    // Wie weit es noch zur Kiste ist (gelbe Punkte = geschaffte Felder)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.35.u)) {
+                        for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(0.35.u)) {
                             for (i in row * 5 until row * 5 + 5) Box(
-                                Modifier.size(1.1.u).background(if (i < child.mapField) M.Yellow else Color.White, CircleShape).border(0.15.u, M.Ink, CircleShape),
+                                Modifier.size(1.25.u).background(if (i < child.mapField) M.Yellow else Color(0xFFEFE6F7), CircleShape),
                             )
                         }
                     }
@@ -460,15 +478,30 @@ private object Greetings {
 
 }
 
-/** Kachel auf dem Start-Bildschirm: weißer Glanz-Knopf, Inhalt untereinander. */
+/** Kachel auf dem Start-Bildschirm: weiße Karte, oben ein farbiges Bild, unten ein weißer Streifen. */
 @Composable
-private fun HomeTile(onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
-    ComicButton(onClick, modifier.fillMaxHeight(), bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.7.u, padding = 0.8.u) {
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-        ) { content() }
+private fun HomeTile(
+    onClick: () -> Unit, modifier: Modifier, topA: Color, topB: Color,
+    top: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+    bottom: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(3.u)
+    Column(
+        modifier.fillMaxHeight().softCard(3.u, 0.7.u)
+            .then(Modifier.clip(shape))
+            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = onClick),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().weight(1f).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(topA, topB))),
+            contentAlignment = Alignment.Center,
+            content = top,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 1.u, end = 1.u, top = 0.8.u, bottom = 1.1.u),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.7.u, Alignment.CenterHorizontally),
+            content = bottom,
+        )
     }
 }
 

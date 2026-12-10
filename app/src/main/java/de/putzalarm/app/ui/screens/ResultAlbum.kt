@@ -111,7 +111,22 @@ fun ResultScreen(
     }
     BackHandler(onBack = onHome)
     Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize().background(M.Blue).padding(horizontal = 5.u, vertical = 4.u)) {
+    // Glanz-Comic wie im Entwurf: Blau mit Licht von links oben, zarten Punkten und Strahlen hinter den Sternen
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.radialGradient(0f to Color(0xFF6F9DFF), 0.5f to M.Blue, 1f to Color(0xFF1F4FD6), center = Offset(500f, 300f), radius = 1500f))
+            .drawBehind {
+                val step = 4.2f * size.width / 100f
+                var y = step / 2
+                while (y < size.height) {
+                    var x = step / 2
+                    while (x < size.width) { drawCircle(Color.White.copy(alpha = 0.08f), step * 0.09f, Offset(x, y)); x += step }
+                    y += step
+                }
+            },
+    ) {
+    de.putzalarm.app.ui.theme.HeroGlow(de.putzalarm.app.data.Backdrop.DOTS, Modifier.offset(x = (-6).u).size(60.u).alpha(0.5f))
+    Box(Modifier.fillMaxSize().padding(horizontal = 5.u, vertical = 4.u)) {
         // Ohne Text: drei große Sterne über dem Gebiss sagen, wie gut es war
         Row(Modifier.align(Alignment.TopStart).fillMaxWidth(0.54f), horizontalArrangement = Arrangement.spacedBy(1.6.u, Alignment.CenterHorizontally)) {
             for (i in 0 until 3) {
@@ -125,7 +140,10 @@ fun ResultScreen(
         }
         Row(Modifier.fillMaxSize().padding(top = 12.u), horizontalArrangement = Arrangement.spacedBy(4.u)) {
             Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxHeight(0.95f).aspectRatio(400f / 330f)) {
+                Box(
+                    Modifier.fillMaxHeight(0.95f).aspectRatio(400f / 330f).padding(bottom = 0.7.u)
+                        .comic(Color.White, 3.u, 0.32.u, 0.7.u).padding(2.u),
+                ) {
                     JawResult(result.zones, Modifier.fillMaxSize())
                     // 0 bis 3 Sterne in der Ecke jeder Kieferzone (oben links, oben rechts, unten links, unten rechts)
                     val corners = listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
@@ -134,7 +152,7 @@ fun ResultScreen(
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(1.4.u)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
-                    val card = Modifier.height(8.5.u).padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.u)
+                    val card = Modifier.height(8.5.u).padding(bottom = 0.55.u).comic(Color.White, 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 1.8.u, vertical = 1.u)
                     Row(card.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
                         GermImage(Color(0xFF7BDC5A), de.putzalarm.app.ui.art.GermKind.BLOB, Modifier.width(5.5.u))
                         BasicText("${result.monsters}", style = lilita(4.4))
@@ -146,18 +164,13 @@ fun ResultScreen(
                 }
                 BossHit(
                     child, earned,
-                    Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.4.u),
+                    Modifier.fillMaxWidth().padding(bottom = 0.55.u).comic(Color.White, 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 2.u, vertical = 1.2.u),
                 )
                 // Was dazwischen passt, darf scrollen; die Knöpfe unten bleiben immer ganz
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(1.4.u),
                 ) {
-                    if (missed >= 0) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, M.Yellow).padding(horizontal = 1.8.u, vertical = 1.4.u)) {
-                            BasicText("Da verstecken sich noch welche. Nächstes Mal erwischst du sie!", style = nunito(1.8))
-                        }
-                    }
                     // Riesen-Boss dieser Runde: besiegt mit Sternen, sonst fliegt er davon
                     result.giant?.let { id ->
                         Row(
@@ -196,21 +209,21 @@ fun ResultScreen(
                     // Schatzkarte: ein Feld weiter
                     MapStrip(
                         outcome.mapBefore,
-                        Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, Color(0xFFE3F4FF)).padding(horizontal = 1.8.u, vertical = 0.8.u),
+                        Modifier.fillMaxWidth().padding(bottom = 0.55.u).comic(Color(0xFFD4F0FF), 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 2.u, vertical = 0.8.u),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u)) {
                     // Album als Bild statt Wort (nicht alle Kinder lesen schon)
                     ComicButton(onAlbum, Modifier.weight(1f), bg = Color.White) {
-                        val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
-                        MonsterImage(last, Modifier.size(5.u))
+                        de.putzalarm.app.ui.theme.BookIcon(Modifier.size(7.u, 5.8.u))
                     }
-                    ComicButton(onHome, Modifier.weight(1f), bg = Color(0xFF3CC86A)) {
+                    ComicButton(onHome, Modifier.weight(1.4f), bg = Color(0xFF3EE0B0)) {
                         IconArt(Icon.CHECK, Modifier.size(5.u), color = Color.White)
                     }
                 }
             }
         }
+    }
     }
     // Freigeschalteter Feier-Effekt über allem (fängt keine Berührungen ab)
     CelebrationOverlay(child.effectNow)

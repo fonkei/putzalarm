@@ -401,7 +401,7 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
     Box(modifier.padding(3.5.u)) {
         // Punkte
         Row(
-            Modifier.align(Alignment.TopStart).padding(bottom = 0.7.u).softCard(5.u, 0.7.u).padding(start = 0.8.u, end = 2.2.u, top = 0.6.u, bottom = 0.6.u),
+            Modifier.align(Alignment.TopStart).padding(bottom = 0.55.u).comic(Color.White, 5.u, 0.32.u, 0.55.u).padding(start = 0.8.u, end = 2.2.u, top = 0.6.u, bottom = 0.6.u),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(1.u),
         ) {
@@ -410,13 +410,13 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
         }
         // Timer
         Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
-            TimerRing(game, Modifier.size(15.u))
+            TimerRing(game, Modifier.size(14.u))
             Spacer(Modifier.height(2.u))
             ComboBadge(game.combo)
         }
         // Gebiss mit aktiver Zone
         Box(
-            Modifier.align(Alignment.CenterStart).width(18.u).padding(bottom = 0.7.u).softCard(3.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.2.u),
+            Modifier.align(Alignment.CenterStart).width(18.u).padding(bottom = 0.55.u).comic(Color.White, 3.u, 0.32.u, 0.55.u).padding(1.2.u),
         ) {
             JawHud(if (game.phase == Phase.DONE) -1 else game.zone, game.zoneDone, Modifier.fillMaxWidth())
         }
@@ -449,12 +449,14 @@ private fun TimerRing(game: BrushGame, modifier: Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_VARIABLE") val tick = game.frame
             val s = size.width / 100f
+            // Glanz-Comic-Uhr: dunkler Schatten, weißes Zifferblatt, zarte Spur, grüner Ring
+            drawCircle(M.Ink, 46f * s, Offset(50f * s, 53f * s))
             drawCircle(Color.White, 46f * s)
-            drawCircle(M.Ink, 46f * s, style = Stroke(5f * s))
-            drawCircle(M.Cream, 38f * s, style = Stroke(10f * s))
+            drawCircle(M.Ink, 46f * s, style = Stroke(3f * s))
+            drawCircle(Color(0xFFEFE6F7), 40f * s, style = Stroke(9f * s))
             val left = if (game.phase == Phase.COUNTDOWN) 1f else (1f - game.elapsed / game.duration).coerceIn(0f, 1f)
             if (left > 0f) {
-                drawArc(M.Pink, -90f, 360f * left, false, Offset(12f * s, 12f * s), Size(76f * s, 76f * s), style = Stroke(10f * s, cap = StrokeCap.Round))
+                drawArc(Color(0xFF3EE0B0), -90f, 360f * left, false, Offset(10f * s, 10f * s), Size(80f * s, 80f * s), style = Stroke(9f * s, cap = StrokeCap.Round))
             }
         }
         val t = game.secondsLeft
@@ -475,8 +477,9 @@ private fun ComboBadge(combo: Int) {
         }
     }
     if (combo < 2) return
-    Box(Modifier.scale(bump.value).rotate(8f).padding(bottom = 0.7.u).comic(M.Pink, 1.4.u, 0.5.u, 0.7.u).padding(horizontal = 2.u, vertical = 0.6.u)) {
-        BasicText("$combo× Combo!", style = lilita(3.4, Color.White))
+    // Wie im Entwurf: kleiner rosa Glanz-Chip „×3“ ohne Wort
+    Box(Modifier.scale(bump.value).padding(bottom = 0.55.u).comic(M.Pink, 5.u, 0.32.u, 0.55.u, gloss = true).padding(horizontal = 1.6.u, vertical = 0.4.u)) {
+        BasicText("×$combo", style = lilita(3, Color.White))
     }
 }
 

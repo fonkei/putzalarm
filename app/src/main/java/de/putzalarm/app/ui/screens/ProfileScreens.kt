@@ -63,6 +63,8 @@ import de.putzalarm.app.ui.theme.ParentInk
 import de.putzalarm.app.ui.theme.Pic
 import de.putzalarm.app.ui.theme.PicArt
 import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.BoxScope
 import java.io.File
 
@@ -106,10 +108,12 @@ fun ProfilePickerScreen(
                 }
             }
         } else {
-            // Schloss für die Eltern (ohne Text)
-            ComicButton(onParents, Modifier.align(Alignment.TopEnd).padding(3.5.u), bg = Color.White, radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
-                IconArt(Icon.LOCK, Modifier.size(3.6.u))
-            }
+            // Wie im Entwurf: Strahlen hinter den Karten und ein dezentes Schloss für die Eltern (ohne Text)
+            de.putzalarm.app.ui.theme.HeroGlow(de.putzalarm.app.data.Backdrop.DOTS, Modifier.align(Alignment.TopCenter).offset(y = (-10).u).size(60.u))
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(3.u).size(6.u).background(M.Ink.copy(alpha = 0.12f), CircleShape)
+                    .clickable(remember { MutableInteractionSource() }, null, onClick = onParents).padding(1.4.u),
+            ) { IconArt(Icon.LOCK, Modifier.fillMaxSize(), color = M.Ink.copy(alpha = 0.7f)) }
         }
         Column(
             Modifier.fillMaxSize().padding(top = if (editMode) 10.u else 0.u),
@@ -124,22 +128,23 @@ fun ProfilePickerScreen(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 5.u, vertical = 1.u),
                 horizontalArrangement = Arrangement.spacedBy(2.6.u),
             ) {
-                for (c in children) {
+                children.forEachIndexed { idx, c ->
                     val loading = c.id == opening
-                    ProfileCard(onClick = { onPick(c) }, held = loading) {
+                    ProfileCard(onClick = { onPick(c) }, held = loading, tint = idx, top = {
                         Box {
-                            if (loading) HopGlow { ChildAvatar(c, photoDir, 16.u) } else ChildAvatar(c, photoDir, 16.u)
+                            if (loading) HopGlow { ChildAvatar(c, photoDir, 13.u) } else ChildAvatar(c, photoDir, 13.u)
                             if (editMode) {
                                 Box(Modifier.align(Alignment.BottomEnd).size(5.u).comic(M.Pink, 5.u, 0.45.u).padding(1.u)) {
                                     IconArt(Icon.PENCIL, color = Color.White)
                                 }
                             }
                         }
-                        BasicText(c.name, style = lilita(4, align = TextAlign.Center), maxLines = 1)
+                    }) {
+                        BasicText(c.name, style = lilita(3.8, align = TextAlign.Center), maxLines = 1)
                         // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
-                            PicArt(Pic.FLAME, Modifier.size(2.8.u))
-                            BasicText("${c.streak}", style = lilita(2.4))
+                            PicArt(Pic.FLAME, Modifier.size(2.6.u))
+                            BasicText("${c.streak}", style = lilita(2.4, M.Pink))
                         }
                     }
                 }
@@ -284,29 +289,53 @@ private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggl
     }
 }
 
+/** Karte im Entwurf: oben ein farbiger Bereich mit Bild, unten Name und Flamme. */
 @Composable
-private fun ProfileCard(onClick: () -> Unit, held: Boolean = false, content: @Composable () -> Unit) {
-    ComicButton(onClick, Modifier.width(21.u), bg = Color.White, radius = 3.u, border = 0.6.u, shadow = 1.u, padding = 2.u, held = held) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.8.u)) { content() }
+private fun ProfileCard(
+    onClick: () -> Unit, held: Boolean = false, tint: Int = 0,
+    top: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val tops = listOf(
+        listOf(Color(0xFFFFE0EC), Color(0xFFFFC4D8)), listOf(Color(0xFFE0F0FF), Color(0xFFC4E0FF)),
+        listOf(Color(0xFFDDF8EE), Color(0xFFB8EEDA)), listOf(Color(0xFFFFF2CC), Color(0xFFFFE08A)),
+    )
+    ComicButton(
+        onClick, Modifier.width(19.u).height(35.u), bg = Color.White, radius = 3.6.u, border = 0.32.u, shadow = 1.u,
+        padding = 0.u, held = held, gloss = false,
+    ) {
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(3.6.u)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.fillMaxWidth().weight(0.62f).background(Brush.verticalGradient(tops[tint % tops.size])),
+                contentAlignment = Alignment.Center,
+            ) { top() }
+            Column(
+                Modifier.fillMaxWidth().weight(0.38f).padding(bottom = 1.6.u),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(0.4.u, Alignment.CenterVertically),
+            ) { content() }
+        }
     }
 }
 
 @Composable
 private fun AddCard(onAdd: () -> Unit, ink: Color = M.Ink) {
-    Column(
+    val r = 3.6.u
+    val w = 0.32.u
+    Box(
         Modifier
-            .width(21.u)
-            .border(BorderStroke(0.6.u, ink), RoundedCornerShape(3.u))
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onAdd)
-            .padding(2.u),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(0.8.u),
+            .width(19.u).height(35.u)
+            .background(Color.White.copy(alpha = if (ink == M.Ink) 0.4f else 0.08f), RoundedCornerShape(r))
+            .drawBehind {
+                drawRoundRect(
+                    ink.copy(alpha = 0.6f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(w.toPx() * 4, w.toPx() * 3))),
+                )
+            }
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onAdd),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(16.u).border(BorderStroke(0.6.u, ink), CircleShape), contentAlignment = Alignment.Center) {
-            BasicText("+", style = lilita(9, ink))
-        }
-        BasicText("Neu", style = lilita(4, ink))
-        BasicText(" ", style = nunito(1.6))
+        BasicText("+", style = lilita(12, ink.copy(alpha = 0.45f)))
     }
 }
 
