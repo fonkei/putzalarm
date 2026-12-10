@@ -1035,11 +1035,21 @@ const CLIPS={
     {FL:[0,.03,-.05,0,.45],FR:[0,.03,-.05,0,.45],L:{f:.1,r:.25,e:1.0,c:.7},R:{f:.1,r:.25,e:1.0,c:.7},hp:[0,-.03,0],hd:[0,-.3,0]},
     {FR:[0,0,-.22,0,0],FL:[0,.09,.12,0,.9],R:{f:.5,r:.25,e:1.0,c:.7},L:{f:-.4,r:.25,e:1.0,c:.7},hp:[0,-.06,0],hd:[0,-.3,0],ch:[.05,0,0]},
     {FL:[0,.03,-.05,0,.45],FR:[0,.03,-.05,0,.45],L:{f:.1,r:.25,e:1.0,c:.7},R:{f:.1,r:.25,e:1.0,c:.7},hp:[0,-.03,0],hd:[0,-.3,0]}]},
-  karate:{T:2.6,stiff:2.4,keys:[
-    {L:{f:1.15,r:.15,e:2.1,c:1,b:0},R:{f:.2,r:.3,e:2.4,c:1,b:0,t:-.5},hp:[0,-.2,0],FL:[-.12,0,.15,.4],FR:[.15,0,-.15,.4],rt:.3},
-    {L:{f:.2,r:.3,e:2.4,c:1,b:0,t:-.5},R:{f:1.55,r:.05,e:0,c:1,b:0,h:.35},hp:[0,-.2,0],hr:[0,-.4,0],ch:[.1,-.2,0],FL:[-.12,0,.15,.4],FR:[.15,0,-.15,.4],rt:.3,hd:[0,.25,0]},
-    {L:{f:1.0,r:.2,e:1.9,c:1,b:0},R:{f:1.0,r:.2,e:1.9,c:1,b:0},hp:[0,-.02,-.05],ch:[-.12,0,0],FR:[.02,.5,.55,0,.6],FL:[-.05,0,0],rt:.3},
-    {L:{r:1.45,e:.05,c:0,b:.3,t:-Q},R:{f:.9,r:.2,e:2.0,c:1,b:0},hp:[.08,-.05,0],sp:[0,0,.18],FL:[-.55,.45,0,0,.3],FR:[.05,0,0],rt:.3,hd:[0,-.5,0]}]},
+  // Karate: Kampfstellung, zwei gerade Schläge, Knie anziehen, hoher Seitkick (Fuß bis Schulterhöhe), Handkantenschlag
+  // (Konni, 2026-12-10: "Kick mit dem Bein in die Höhe"). Seitlich getreten, damit man den Kick von vorn gut sieht.
+  karate:{T:4.2,stiff:2.2,full:true,keys:(()=>{
+    const st={FL:[-.1,0,.3,.3],FR:[.12,0,-.28,.55],hp:[0,-.24,0]};
+    const hipF={f:-.25,r:.3,e:2.3,c:1,b:0,t:-.3},punch={f:1.55,r:0,e:.02,c:1,b:0,h:.5,t:-.2};
+    const guard={L:{f:1.05,r:.3,e:2.0,c:1,b:0,h:.15},R:{f:.75,r:.3,e:2.3,c:1,b:0,t:-.3}};
+    const armsK={L:{r:.6,f:.6,e:2.0,c:1,b:0},R:{r:1.3,e:.2,c:1,b:0,f:-.2}};
+    const knee={FL:[-.08,0,0],FR:[.5,.95,.05,1.2,.4],hp:[-.06,-.16,0],hr:[0,0,.18],sp:[0,0,.1],ch:[0,0,.05],hd:[0,0,-.12],rt:.3,L:armsK.L,R:{r:.9,f:.3,e:1.6,c:1,b:0}};
+    const kick=(y,l)=>({FL:[-.12,0,0,0,0],FR:[1.3+y*.05,2.75+y,.05,1.2,-.3],hp:[-.12,-.14,0],hr:[0,0,l],sp:[0,0,.2],ch:[0,0,.08],hd:[0,.15,-.22],rt:.3,L:armsK.L,R:armsK.R});
+    const chop=(k)=>Object.assign({},st,{L:{r:1.45,e:.05-k,c:0,b:.3,t:-Q},R:{f:.9,r:.2,e:2.0,c:1,b:0},rt:.35,sp:[0,0,.14+k],hd:[0,-.45,0],hp:[.06,-.26-k,0]});
+    return [Object.assign({},st,guard,{rt:.55,ch:[.06,0,0]}),
+      Object.assign({},st,{L:hipF,R:punch,hr:[0,-.3,0],ch:[.08,-.3,0],rt:.55,hd:[0,.25,0]}),
+      Object.assign({},st,{R:hipF,L:punch,hr:[0,.15,0],ch:[.08,.25,0],rt:.55,hd:[0,-.1,0]}),
+      Object.assign({},st,guard,{rt:.4}),
+      knee,kick(0,.36),kick(.1,.38),knee,chop(0),chop(.02)];})()},
   jack:{T:.9,stiff:2.4,keys:[
     {L:{r:.15,e:.1,c:.2},R:{r:.15,e:.1,c:.2},hp:[0,-.14,0]},
     {L:{r:1.4,e:.15,c:.1},R:{r:1.4,e:.15,c:.1},up:.22,FL:[-.12,0,0,0,.4],FR:[.12,0,0,0,.4]},
@@ -1559,7 +1569,7 @@ function appDirector(t){
   if(t>nextMove){
     // Im Fußball-Anzug jongliert er zwischendurch immer wieder
     if(currentCostume==='fussball'&&clipName!=='kickup'&&Math.random()<.45){setClip('kickup');nextMove=t+CLIPS.kickup.T*(4+Math.floor(Math.random()*3))-.02;return;}
-    const all=appMoves.filter(k=>k!==clipName&&CLIPS[k]);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=t+2.6+Math.random()*1.6;}
+    const all=appMoves.filter(k=>k!==clipName&&CLIPS[k]);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=t+Math.max(2.6+Math.random()*1.6,clip.full?clip.T-.1:0);}
   if(faceSel==='lachen'&&t>pokeUntil)faceSel='auto';
 }
 const applyGear0=applyGear;
@@ -1576,7 +1586,7 @@ function appSet(o){
 if(APP){
   window.B={
     set:appSet,
-    poke(){if(!fixedPose&&!intro){const all=appMoves.filter(k=>k!==clipName);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=simT+3+Math.random()*1.5;}
+    poke(){if(!fixedPose&&!intro){const all=appMoves.filter(k=>k!==clipName);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=simT+Math.max(3+Math.random()*1.5,clip.full?clip.T-.1:0);}
       if(!talk.on){faceSel='lachen';pokeUntil=simT+1.5;}},
     say(text,durMs){if(!fixedPose&&!intro){setClip('idle');talkHold=simT+.9;}say(text,{dur:durMs||0});},
     range(ci){if(talk.on&&talk.ext)onBoundary(ci);},
