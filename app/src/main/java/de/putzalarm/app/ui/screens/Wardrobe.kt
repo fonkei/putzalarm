@@ -212,15 +212,17 @@ private fun Tile(
     open: Boolean = have >= need,
     content: @Composable () -> Unit,
 ) {
+    val glowPad = 0.9.u
+    val glowR = 2.4.u
     Box(
         modifier
             // Ausgewähltes leuchtet blau (Glanz-Comic)
             .then(
                 if (selected) Modifier.drawBehind {
-                    val g = 0.9.u.toPx()
+                    val g = glowPad.toPx()
                     drawRoundRect(
                         M.Blue.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(-g, -g),
-                        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(2.4.u.toPx()),
+                        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(glowR.toPx()),
                     )
                 } else Modifier,
             )
