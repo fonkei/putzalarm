@@ -1190,12 +1190,11 @@ const CLIPS={
     {L:{r:.15,e:.05,c:1,b:0},R:{r:.15,e:.05,c:1,b:0},hp:[0,-.04,0]},
     {L:{r:-.45,h:.55,e:.05,c:1,b:0},R:{r:.55,h:-.55,e:.05,c:1,b:0},hp:[-.1,-.06,0],hr:[0,0,-.08]},
     {L:{r:.15,e:.05,c:1,b:0},R:{r:.15,e:.05,c:1,b:0},hp:[0,-.04,0]}]},
-  // Fäuste liegen außen an Brust/Bauch an statt im Körper zu stecken (Konni, 2026-12-10)
-  chicken:{T:.6,stiff:2.4,keys:[
-    {L:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.16,-.02],ch:[.2,0,0],nk:[-.3,0,0],hd:[.2,0,0],FL:[0,.18,.05,0,.5]},
-    {L:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.08,0],ch:[.12,0,0],nk:[.35,0,0],hd:[-.2,0,0]},
-    {L:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.16,-.02],ch:[.2,0,0],nk:[-.3,0,0],hd:[.2,0,0],FR:[0,.18,.05,0,.5]},
-    {L:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.08,0],ch:[.12,0,0],nk:[.35,0,0],hd:[-.2,0,0]}]},
+  // Hähnchen: Fäuste bleiben fest vorn an der Brust, nur die Ellbogen schlagen hoch und runter, sonst bleibt alles still
+  // (Konni, 2026-12-10). Die Arme stellt chickIK() über IK, die Posen hier geben nur Fäuste und Kopf.
+  chicken:{T:.6,stiff:2.4,chick:true,keys:[
+    {L:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:.7,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.05,0],hd:[.04,0,0]},
+    {L:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},R:{r:1.1,f:1.0,h:.35,t:-Q,e:1.6,c:1,b:0},hp:[0,-.05,0],hd:[-.04,0,0]}]},
   hula:{T:.9,stiff:1.6,keys:[0,1,2,3].map(k=>{const a=k*Q;return {L:{r:2.5,e:.7+.2*Math.sin(a),t:1.0,c:.2},R:{r:2.5,e:.7+.2*Math.cos(a),t:1.0,c:.2},
     hp:[.1*Math.cos(a),-.07,.1*Math.sin(a)],hr:[.08*Math.sin(a),0,-.08*Math.cos(a)],sp:[-.06*Math.sin(a),0,.06*Math.cos(a)],ch:[-.04*Math.sin(a),0,.05*Math.cos(a)],hd:[0,0,-.05*Math.cos(a)],FL:[-.05,0,0],FR:[.05,0,0]};})},
   stomp:{T:1.3,stiff:2.2,keys:[
@@ -1446,6 +1445,17 @@ function brushIK(t){
   const wq=new THREE.Quaternion().setFromRotationMatrix(m);
   mini.parent.getWorldQuaternion(_q3);mini.quaternion.copy(_q3.invert().multiply(wq));
 }
+// Hähnchen: Fäuste fest an der Brust, Ellbogen wandern zwischen unten-außen und oben-außen (weich ein- und ausgeblendet)
+let chickW=0;const _cq=new THREE.Quaternion(),_cu={};
+function chickIK(dt){chickW+=((clip.chick?1:0)-chickW)*Math.min(1,dt*6);if(chickW<.002)return;
+  const a=-1.25+2.0*(.5-.5*Math.cos(clipT/CLIPS.chicken.T*Math.PI*2));
+  B.chest.getWorldQuaternion(_cq);
+  for(const [k,s] of SIDES){const ua=B['ua'+k],fa=B['fa'+k];_cu.u=ua.quaternion.clone();_cu.f=fa.quaternion.clone();
+    const T=B.chest.localToWorld(V3(s*.33,.14,.52));
+    const pole=V3(s*Math.cos(a),Math.sin(a),-.15).normalize().applyQuaternion(_cq);
+    armIK(k,s,T,pole);
+    if(chickW<.998){ua.quaternion.slerpQuaternions(_cu.u,ua.quaternion.clone(),chickW);fa.quaternion.slerpQuaternions(_cu.f,fa.quaternion.clone(),chickW);}
+    hero.updateMatrixWorld(true);}}
 const lookTmp=new THREE.Vector3();let lookY=0,lookX=0;
 // Fußball: liegt neben dem Fuß und rollt mit; beim Jonglieren fliegt er vom rechten Fuß hoch und landet wieder darauf
 const _bf=new THREE.Vector3(),_bi=new THREE.Matrix4();let ballW=0;
@@ -1533,7 +1543,7 @@ function step(dt){
   lookY+=(ly*.75-lookY)*Math.min(1,dt*3.2);lookX+=(lx*.6-lookX)*Math.min(1,dt*3.2);
   // Skelett
   rig.rotation.y=cur[IX.rt0];hero.rotation.y=rotY;
-  applyRig();hero.updateMatrixWorld(true);solveLegs();hero.updateMatrixWorld(true);if(clip.brush)brushIK(clipT);
+  applyRig();hero.updateMatrixWorld(true);solveLegs();hero.updateMatrixWorld(true);if(clip.brush)brushIK(clipT);chickIK(dt);
   if(fbBall.visible)ballStep(dt);
   if(buddy.visible)buddyStep(dt,t);
   // Gesicht
