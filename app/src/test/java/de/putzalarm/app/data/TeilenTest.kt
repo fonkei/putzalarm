@@ -60,4 +60,23 @@ class TeilenTest {
         assertNull(codeAus("hallo"))
         assertTrue(aenderung(Stand(mapOf("st" to 5L)), Stand(mapOf("st" to 9L)), 1).z.isEmpty())
     }
+
+    /** Helden-Anzüge: das andere Tablet übernimmt den Helden-Stand vom Start-Tablet, sperrt dabei aber nie etwas wieder. */
+    @Test
+    fun heldenAnzuegeGleichOhneWiederSperren() {
+        val frei = { c: Child -> de.putzalarm.app.ui.art.Costume.entries.filter { c.stars >= c.costumeStars(it) }.toSet() }
+        // Viele Sterne: alles frei, der Stand vom Start-Tablet wird übernommen
+        val viel = Child(id = "k", stars = 5000, rewardSeed = 21, rewardBase = 300, rewardBase2 = 400)
+        assertEquals(900, viel.mitStart(Start(Stand(), 21, 300, emptyList(), 900)).rewardBase2)
+        // Für jeden Stand: was frei war, bleibt frei; und übernommen wird nur, wenn das gilt
+        for (stars in 0..1400 step 10) for (eigen in listOf(0, 300, 600, 900)) for (start2 in listOf(-1, 0, 300, 600, 900, 1200)) {
+            val c = Child(id = "k", stars = stars, rewardSeed = 21, rewardBase = 300, rewardBase2 = eigen)
+            val n = c.mitStart(Start(Stand(), 21, 300, emptyList(), start2))
+            assertTrue("$stars $eigen $start2", frei(n).containsAll(frei(c)))
+            assertTrue(n.rewardBase2 == eigen || n.rewardBase2 == start2)
+        }
+        // Alter Startstand ohne Helden-Stand ändert nichts
+        assertEquals(600, Child(id = "k", stars = 700, rewardSeed = 21, rewardBase = 300, rewardBase2 = 600)
+            .mitStart(Start(Stand(), 21, 300, emptyList())).rewardBase2)
+    }
 }

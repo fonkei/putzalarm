@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.putzalarm.app.ui.art.Costume
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -29,8 +30,12 @@ import java.util.concurrent.Executors
 
 private const val Basis = "https://firestore.googleapis.com/v1/projects/putzalarm-sync/databases/(default)/documents/teilen"
 
-/** Startstand eines geteilten Kindes: vom Tablet, das das Teilen begonnen hat, inklusive gemeinsamer Reihenfolgen. */
-data class Start(val stand: Stand, val seed: Int, val base: Int, val kisten: List<String>)
+/**
+ * Startstand eines geteilten Kindes: vom Tablet, das das Teilen begonnen hat, inklusive gemeinsamer Reihenfolgen.
+ * [base2]: ab welchem Stand die Helden-Anzüge eingereiht werden (siehe placeHeroes), damit sie auf allen Tablets
+ * bei denselben Sternen frei werden; -1 = noch unbekannt (Startstand von vor dem 10.12.2026).
+ */
+data class Start(val stand: Stand, val seed: Int, val base: Int, val kisten: List<String>, val base2: Int = -1)
 
 /** Was dieses Tablet zu einem geteilten Kind weiß. */
 data class Geteilt(
@@ -121,6 +126,14 @@ fun Child.mitStart(start: Start): Child {
     var c = this
     if (start.seed != 0) c = c.copy(rewardSeed = start.seed, rewardBase = start.base)
     if (start.kisten.isNotEmpty()) c = c.copy(chestOrder = start.kisten)
+    // Helden-Anzüge an dieselben Stellen wie auf dem Start-Tablet, aber nur, wenn dabei nichts wieder gesperrt wird,
+    // was hier schon frei ist (sonst beim nächsten Abgleich nochmal versuchen, wenn genug Sterne da sind).
+    if (start.base2 >= 0 && start.base2 != c.rewardBase2) {
+        val vorher = c
+        val nachher = c.copy(rewardBase2 = start.base2)
+        val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
+        if (frei.all { nachher.stars >= nachher.costumeStars(it) }) c = nachher
+    }
     return c
 }
 
@@ -146,11 +159,12 @@ private fun JSONObject?.stand(): Stand {
 }
 
 private fun Start.json(): JSONObject = JSONObject().put("stand", stand.json()).put("seed", seed).put("base", base).put("kisten", JSONArray(kisten))
+    .put("base2", base2)
 
 private fun JSONObject?.start(): Start? {
     if (this == null || !has("stand")) return null
     val k = optJSONArray("kisten")
-    return Start(optJSONObject("stand").stand(), optInt("seed"), optInt("base"), if (k == null) emptyList() else (0 until k.length()).map { k.getString(it) })
+    return Start(optJSONObject("stand").stand(), optInt("seed"), optInt("base"), if (k == null) emptyList() else (0 until k.length()).map { k.getString(it) }, optInt("base2", -1))
 }
 
 private fun Geteilt.json(): JSONObject = JSONObject()
@@ -208,7 +222,7 @@ class Teilen(context: Context, private val store: ProfileStore) {
     fun beginnen(childId: String) {
         val c = store.get(childId) ?: return
         val st = c.stand()
-        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder), starter = true)
+        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder, c.rewardBase2), starter = true)
         speichern(kinder + (childId to g))
         abgleichen()
     }
@@ -289,9 +303,12 @@ class Teilen(context: Context, private val store: ProfileStore) {
         var g: Geteilt? = null
         aufMain {
             val c = store.get(id)
-            val alt = kinder[id]
-            if (c == null || alt == null) { if (alt != null) speichern(kinder - id); return@aufMain }
+            val alt0 = kinder[id]
+            if (c == null || alt0 == null) { if (alt0 != null) speichern(kinder - id); return@aufMain }
             val st = c.stand()
+            // Startstand von früher ohne Helden-Stand? Das Start-Tablet trägt seinen eigenen nach (ändert hier nichts).
+            val alt = if (alt0.starter && alt0.start != null && alt0.start.base2 < 0 && c.rewardBase2 >= 0)
+                alt0.copy(start = alt0.start.copy(base2 = c.rewardBase2)) else alt0
             g = alt.copy(beitrag = alt.beitrag.dazu(aenderung(st, alt.zuletzt, System.currentTimeMillis())), zuletzt = st)
             speichern(kinder + (id to g!!))
         }
@@ -304,7 +321,9 @@ class Teilen(context: Context, private val store: ProfileStore) {
                 .apply { if (mein.starter && mein.start != null) put("start", mein.start.json()) })
             val docs = holen(mein.code)
             val andere = docs.filter { it.first != geraet }
-            val start = mein.start ?: docs.firstNotNullOfOrNull { it.second.optJSONObject("start").start() }
+            // Die anderen Tablets nehmen immer den aktuellen Startstand vom Start-Tablet (er kann z. B. den Helden-Stand nachtragen).
+            val start = if (mein.starter) mein.start
+                else docs.firstNotNullOfOrNull { it.second.optJSONObject("start").start() } ?: mein.start
             // 3. Gemeinsamen Stand bilden und aufs Kind legen
             aufMain {
                 val c = store.get(id) ?: return@aufMain
