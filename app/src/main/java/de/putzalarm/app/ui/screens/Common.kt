@@ -40,7 +40,15 @@ fun DottedBackground(color: Color = M.Yellow, content: @Composable BoxScope.() -
     Box(
         Modifier
             .fillMaxSize()
-            .background(color)
+            .then(
+                // Gelb im Glanz-Comic als warmer Verlauf mit Licht, andere Farben flach
+                if (color == M.Yellow) Modifier.background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to Color(0xFFFFF0A8), 0.38f to Color(0xFFFFD84A), 1f to Color(0xFFFFB830),
+                        center = Offset(500f, 500f), radius = 1600f,
+                    ),
+                ) else Modifier.background(color),
+            )
             .drawBehind {
                 val s = step.toPx()
                 val r = s * 0.12f

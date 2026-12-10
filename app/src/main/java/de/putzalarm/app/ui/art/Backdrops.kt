@@ -62,7 +62,8 @@ fun DrawScope.drawBackdrop(b: Backdrop, time: Float) {
     val u = w / 100f
     when (b) {
         Backdrop.DOTS -> {
-            drawRect(M.Yellow)
+            // Glanz-Comic: warmes Gelb, hell dort, wo Bürsti steht
+            drawRect(Brush.radialGradient(0f to Color(0xFFFFF0A8), 0.38f to Color(0xFFFFD84A), 1f to Color(0xFFFFB830), center = Offset(w * 0.26f, h * 0.62f), radius = w * 0.6f))
             val s = 6 * u
             var y = s / 2
             while (y < h) { var x = s / 2; while (x < w) { drawCircle(M.Ink.copy(alpha = 0.08f), s * 0.12f, Offset(x, y)); x += s }; y += s }

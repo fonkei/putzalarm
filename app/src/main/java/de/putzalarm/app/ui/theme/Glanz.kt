@@ -234,3 +234,37 @@ fun DrawScope.drawSparkle4(c: Offset, r: Float, color: Color) {
     }
     drawPath(p, color)
 }
+
+/** Hellblaues Fliesen-Bad (Spülen und Ausspucken). */
+@Composable
+fun BathBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFFBFE8FF), Color(0xFF8FD3FF))))
+            .drawBehind {
+                val step = size.width / 12f
+                var x = step
+                while (x < size.width) { drawLine(Color.White.copy(alpha = 0.3f), Offset(x, 0f), Offset(x, size.height), 2f); x += step }
+                var y = step
+                while (y < size.height) { drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, y), Offset(size.width, y), 2f); y += step }
+            },
+        content = content,
+    )
+}
+
+private val BookLeft by lazy { path("M4 6c8-3 14-2 20 2v30c-6-4-12-5-20-2z") }
+private val BookRight by lazy { path("M44 6c-8-3-14-2-20 2v30c6-4 12-5 20-2z") }
+
+/** Aufgeschlagenes Album (Raster 48 × 40): rosa und blaue Seite. */
+@Composable
+fun BookIcon(modifier: Modifier) {
+    Canvas(modifier) {
+        val s = minOf(size.width / 48f, size.height / 40f)
+        translate((size.width - 48f * s) / 2, (size.height - 40f * s) / 2) {
+            scale(s, s, Offset.Zero) {
+                drawPath(BookLeft, M.Pink); drawPath(BookLeft, M.Ink, style = Stroke(3f, join = StrokeJoin.Round))
+                drawPath(BookRight, M.Blue); drawPath(BookRight, M.Ink, style = Stroke(3f, join = StrokeJoin.Round))
+            }
+        }
+    }
+}

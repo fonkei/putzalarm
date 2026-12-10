@@ -69,53 +69,21 @@ private val MouthGerms = listOf(
     GermKind.BEAN to Color(0xFFFFB627), GermKind.BLOB to Color(0xFF5AC8FA),
 )
 
-/**
- * Ein runder Comic-Zahn im Mund-Raster (500 × 400): Mitte der Wurzel am Zahnfleisch ([x], [y]), Breite, Länge,
- * Drehung (zeigt zur Mundmitte) und die Stelle, an der ein Monster kleben kann.
- */
-private class Tooth(val x: Float, val y: Float, val w: Float, val h: Float, val rot: Float, val ax: Float, val ay: Float)
+/** Ein Zahn im Mund-Raster (500 × 400): Rechteck und die Stelle, an der ein Monster kleben kann. */
+private class Tooth(val x: Float, val y: Float, val w: Float, val h: Float, val ax: Float, val ay: Float)
 
-/** Je Reihe 10 Zähne (5 pro Seite) entlang der inneren Mundkante, rund und knuffig wie im Comic (Konni). */
 private val Teeth: List<Tooth> = buildList {
-    val rx = 195f
-    val ry = 138f
-    for (upper in listOf(true, false)) {
-        val pts = (0 until 10).map { i ->
-            val deg = if (upper) -157f + i * (134f / 9f) else 157f - i * (134f / 9f)
-            val a = Math.toRadians(deg.toDouble())
-            Offset(250f + rx * cos(a).toFloat(), 200f + ry * sin(a).toFloat()) to a
-        }
-        pts.forEachIndexed { i, (pt, a) ->
-            val prev = pts.getOrNull(i - 1)?.first ?: pts[i + 1].first
-            val next = pts.getOrNull(i + 1)?.first ?: pts[i - 1].first
-            val gap = ((prev - pt).getDistance() + (next - pt).getDistance()) / 2f
-            // Normale der Ellipse zeigt nach außen; der Zahn wächst nach innen
-            val nx = cos(a).toFloat() / rx
-            val ny = sin(a).toFloat() / ry
-            val nl = sqrt(nx * nx + ny * ny)
-            val ix = -nx / nl
-            val iy = -ny / nl
-            val h = if (upper) 58f else 50f
-            val rot = (Math.toDegrees(kotlin.math.atan2(iy.toDouble(), ix.toDouble())) - 90.0).toFloat()
-            add(Tooth(pt.x - ix * 10f, pt.y - iy * 10f, gap * 0.94f, h, rot, pt.x + ix * h * 0.5f, pt.y + iy * h * 0.5f))
-        }
+    for (i in 0 until 6) {
+        val xc = 113f + i * 55f
+        val k = sqrt((1f - ((xc - 250f) / 195f).let { it * it }).coerceAtLeast(0f))
+        val top = 200f - 138f * k - 6f
+        add(Tooth(xc - 25f, top, 50f, 76f, xc, top + 50f))
     }
-}
-
-/** Zeichnet einen Comic-Zahn: weiß, dicke Kontur, runde Spitze und ein kleiner Glanzpunkt. */
-private fun DrawScope.drawComicTooth(g: Layout, t: Tooth) {
-    val s = g.s
-    val o = g.p(t.x, t.y)
-    withTransform({ rotate(t.rot, o) }) {
-        val w = t.w * s
-        val h = t.h * s
-        val tl = Offset(o.x - w / 2f, o.y)
-        val r = CornerRadius(w * 0.46f)
-        drawRoundRect(Color.White, tl, Size(w, h), r)
-        // leichter Schatten an der Spitze für Tiefe
-        drawRoundRect(Color(0xFFDCE9FF), Offset(tl.x + w * 0.12f, o.y + h * 0.62f), Size(w * 0.76f, h * 0.3f), CornerRadius(w * 0.3f))
-        drawRoundRect(M.Ink, tl, Size(w, h), r, style = Stroke(5f * s))
-        drawCircle(Color(0xFFBFD8FF), w * 0.09f, Offset(tl.x + w * 0.3f, o.y + h * 0.42f))
+    for (i in 0 until 6) {
+        val xc = 113f + i * 55f
+        val k = sqrt((1f - ((xc - 250f) / 195f).let { it * it }).coerceAtLeast(0f))
+        val bot = 200f + 138f * k + 6f
+        add(Tooth(xc - 24f, bot - 68f, 48f, 68f, xc, bot - 44f))
     }
 }
 
@@ -248,7 +216,7 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
         delay(500)
         done()
     }
-    DottedBackground(M.Cream) {
+    de.putzalarm.app.ui.theme.BathBackground {
         // Fertige Bilder statt 3D-Szene: der Mund mit Wasser und Monstern braucht die ganze Kraft des Tablets
         Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.FLEX, live3D = false)
         Canvas(
@@ -275,7 +243,7 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
             val rot = if (sloshing) 4f * sin(ph) else 0f
             val puff = if (sloshing) 0.03f * (1f + sin(ph)) else 0f
             val wet = t > 1.1f
-            val spots = listOf(2, 7, 12, 16)
+            val spots = listOf(1, 4, 8, 10)
             drawMouth(g, 1f + puff, 1f + puff / 2f, spots, level, sx, rot, (now * 200f) % 100f, emptyList(), 0f, 1f) {
                 // Luftblasen beim Blubbern
                 if (sloshing) for (k in 0 until 14) {
@@ -373,7 +341,7 @@ fun SpitScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit) {
             for (j in 0 until 10) add(Triple(160f + rnd(j, 10) * 180f, 190f + rnd(j, 11) * 50f, 8f + rnd(j, 12) * 10f))
         }
     }
-    DottedBackground(M.Cream) {
+    de.putzalarm.app.ui.theme.BathBackground {
         Mascot(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.58f), pose = HeroPose.JUBEL, live3D = false)
         Canvas(
             // Eigene Ebene: pro Bild wird nur der Mund neu gemalt, nicht der Punkte-Hintergrund darunter
@@ -460,9 +428,10 @@ private fun DrawScope.drawMouth(
             drawRect(MouthDark, g.p(55f, 62f), Size(390f * s, 276f * s))
             drawOval(Tongue, g.p(130f, 192f), Size(240f * s, 116f * s))
             drawLine(Color(0xFFE86D8A), g.p(250f, 205f), g.p(250f, 265f), 6f * s, StrokeCap.Round)
-            // Zahnfleisch als rosa Rand, darauf die runden Comic-Zähne
-            drawOval(Color(0xFFFF9DB5), g.p(55f, 62f), Size(390f * s, 276f * s), style = Stroke(34f * s))
-            for (tooth in Teeth) drawComicTooth(g, tooth)
+            for (tooth in Teeth) {
+                drawRoundRect(Color.White, g.p(tooth.x, tooth.y), Size(tooth.w * s, tooth.h * s), CornerRadius(16f * s))
+                drawRoundRect(M.Ink, g.p(tooth.x, tooth.y), Size(tooth.w * s, tooth.h * s), CornerRadius(16f * s), style = Stroke(5f * s))
+            }
             // Grüner Schleim, mit dem die Monster an den Zähnen kleben
             for (ti in slime) {
                 val tooth = Teeth[ti]
@@ -509,8 +478,11 @@ private fun DrawScope.drawSink(g: Layout) {
 
 /** Gelber, pulsierender Ring: hier tippen. */
 private fun DrawScope.drawRing(c: Offset, r: Float, now: Float) {
-    val q = (now % 1.4f) / 1.4f
-    drawCircle(M.Yellow, r * (0.85f + 0.3f * q), c, alpha = 1f - q, style = Stroke(size.width * 0.006f))
+    // Glanz-Comic: fester gelber Ring mit weichem Hof, der sanft pulsiert
+    val q = (now % 1.2f) / 1.2f
+    val k = 1f + 0.06f * kotlin.math.sin(q * 2f * kotlin.math.PI.toFloat())
+    drawCircle(M.Yellow.copy(alpha = 0.35f), r * k, c, style = Stroke(size.width * 0.011f))
+    drawCircle(M.Yellow, r * k, c, style = Stroke(size.width * 0.007f))
 }
 
 private fun DrawScope.drawDrop(c: Offset, r: Float, alpha: Float) {

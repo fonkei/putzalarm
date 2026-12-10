@@ -64,6 +64,9 @@ import de.putzalarm.app.ui.art.Icon
 import de.putzalarm.app.ui.art.IconArt
 import de.putzalarm.app.ui.art.JawResult
 import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -108,7 +111,22 @@ fun ResultScreen(
     }
     BackHandler(onBack = onHome)
     Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize().background(M.Blue).padding(horizontal = 5.u, vertical = 4.u)) {
+    // Glanz-Comic wie im Entwurf: Blau mit Licht von links oben, zarten Punkten und Strahlen hinter den Sternen
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.radialGradient(0f to Color(0xFF6F9DFF), 0.5f to M.Blue, 1f to Color(0xFF1F4FD6), center = Offset(500f, 300f), radius = 1500f))
+            .drawBehind {
+                val step = 4.2f * size.width / 100f
+                var y = step / 2
+                while (y < size.height) {
+                    var x = step / 2
+                    while (x < size.width) { drawCircle(Color.White.copy(alpha = 0.08f), step * 0.09f, Offset(x, y)); x += step }
+                    y += step
+                }
+            },
+    ) {
+    de.putzalarm.app.ui.theme.HeroGlow(de.putzalarm.app.data.Backdrop.DOTS, Modifier.offset(x = (-6).u).size(60.u).alpha(0.5f))
+    Box(Modifier.fillMaxSize().padding(horizontal = 5.u, vertical = 4.u)) {
         // Ohne Text: drei große Sterne über dem Gebiss sagen, wie gut es war
         Row(Modifier.align(Alignment.TopStart).fillMaxWidth(0.54f), horizontalArrangement = Arrangement.spacedBy(1.6.u, Alignment.CenterHorizontally)) {
             for (i in 0 until 3) {
@@ -122,7 +140,10 @@ fun ResultScreen(
         }
         Row(Modifier.fillMaxSize().padding(top = 12.u), horizontalArrangement = Arrangement.spacedBy(4.u)) {
             Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxHeight(0.95f).aspectRatio(400f / 330f)) {
+                Box(
+                    Modifier.fillMaxHeight(0.95f).aspectRatio(400f / 330f).padding(bottom = 0.7.u)
+                        .comic(Color.White, 3.u, 0.32.u, 0.7.u).padding(2.u),
+                ) {
                     JawResult(result.zones, Modifier.fillMaxSize())
                     // 0 bis 3 Sterne in der Ecke jeder Kieferzone (oben links, oben rechts, unten links, unten rechts)
                     val corners = listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
@@ -131,7 +152,7 @@ fun ResultScreen(
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(1.4.u)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
-                    val card = Modifier.height(8.5.u).padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 1.8.u, vertical = 1.u)
+                    val card = Modifier.height(8.5.u).padding(bottom = 0.55.u).comic(Color.White, 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 1.8.u, vertical = 1.u)
                     Row(card.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.u)) {
                         GermImage(Color(0xFF7BDC5A), de.putzalarm.app.ui.art.GermKind.BLOB, Modifier.width(5.5.u))
                         BasicText("${result.monsters}", style = lilita(4.4))
@@ -143,18 +164,13 @@ fun ResultScreen(
                 }
                 BossHit(
                     child, earned,
-                    Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.4.u),
+                    Modifier.fillMaxWidth().padding(bottom = 0.55.u).comic(Color.White, 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 2.u, vertical = 1.2.u),
                 )
                 // Was dazwischen passt, darf scrollen; die Knöpfe unten bleiben immer ganz
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(1.4.u),
                 ) {
-                    if (missed >= 0) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, M.Yellow).padding(horizontal = 1.8.u, vertical = 1.4.u)) {
-                            BasicText("Da verstecken sich noch welche. Nächstes Mal erwischst du sie!", style = nunito(1.8))
-                        }
-                    }
                     // Riesen-Boss dieser Runde: besiegt mit Sternen, sonst fliegt er davon
                     result.giant?.let { id ->
                         Row(
@@ -193,21 +209,21 @@ fun ResultScreen(
                     // Schatzkarte: ein Feld weiter
                     MapStrip(
                         outcome.mapBefore,
-                        Modifier.fillMaxWidth().padding(bottom = 0.8.u).softCard(2.4.u, 0.7.u, Color(0xFFE3F4FF)).padding(horizontal = 1.8.u, vertical = 0.8.u),
+                        Modifier.fillMaxWidth().padding(bottom = 0.55.u).comic(Color(0xFFD4F0FF), 2.6.u, 0.32.u, 0.55.u).padding(horizontal = 2.u, vertical = 0.8.u),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u)) {
                     // Album als Bild statt Wort (nicht alle Kinder lesen schon)
                     ComicButton(onAlbum, Modifier.weight(1f), bg = Color.White) {
-                        val last = child.stickers.lastOrNull()?.let { Monsters.getOrNull(it) } ?: Monsters[0]
-                        MonsterImage(last, Modifier.size(5.u))
+                        de.putzalarm.app.ui.theme.BookIcon(Modifier.size(7.u, 5.8.u))
                     }
-                    ComicButton(onHome, Modifier.weight(1f), bg = Color(0xFF3CC86A)) {
+                    ComicButton(onHome, Modifier.weight(1.4f), bg = Color(0xFF3EE0B0)) {
                         IconArt(Icon.CHECK, Modifier.size(5.u), color = Color.White)
                     }
                 }
             }
         }
+    }
     }
     // Freigeschalteter Feier-Effekt über allem (fängt keine Berührungen ab)
     CelebrationOverlay(child.effectNow)
@@ -280,115 +296,142 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
     }
     BackHandler { if (shown != null) shown = null else if (shownBoss != null) shownBoss = null else onBack() }
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(M.Pink).padding(horizontal = 5.u, vertical = 3.5.u)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icon.BACK, onBack, size = 6.u)
-            Spacer(Modifier.width(2.u))
-            // Ohne Überschrift (Kinder lesen noch nicht alle): nur wie viele schon gesammelt sind
-            Spacer(Modifier.weight(1f))
-            BasicText(
-                "${child.stickers.size} / ${Monsters.size}",
-                style = lilita(3),
-                modifier = Modifier.softCard(3.u, 0.6.u).padding(horizontal = 2.u, vertical = 0.6.u),
-            )
-            if (xmas) {
-                Spacer(Modifier.width(2.u))
-                RoundIconButton(Icon.TREE, { tree = true }, size = 6.u)
+    // Glanz-Comic wie im Entwurf: lila Grund mit zarten Punkten, oben Reiter (Monster, Bosse, Baum) und Fortschritt
+    var bossTab by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF6E46C9), Color(0xFF4A2A9A))))
+            .drawBehind {
+                val step = 4.2f * size.width / 100f
+                var y = step / 2
+                while (y < size.height) {
+                    var x = step / 2
+                    while (x < size.width) { drawCircle(Color.White.copy(alpha = 0.08f), step * 0.09f, Offset(x, y)); x += step }
+                    y += step
+                }
+            }
+            .padding(horizontal = 3.u, vertical = 2.6.u),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.6.u)) {
+            RoundIconButton(Icon.BACK, onBack, size = 6.4.u)
+            Row(
+                Modifier.background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(4.u)).padding(0.5.u),
+                horizontalArrangement = Arrangement.spacedBy(0.5.u),
+            ) {
+                AlbumTab(!bossTab, { bossTab = false }) { MonsterImage(Monsters[0], Modifier.size(4.2.u)) }
+                AlbumTab(bossTab, { bossTab = true }) { BossImage(Bosses[0], Modifier.size(4.2.u)) }
+                if (xmas) AlbumTab(false, { tree = true }) { IconArt(Icon.TREE, Modifier.size(4.2.u)) }
+            }
+            // Fortschritt: Balken und Zahl
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.2.u)) {
+                Box(Modifier.weight(1f).height(2.u).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(2.u))) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth((child.stickers.size.toFloat() / Monsters.size).coerceIn(0.03f, 1f))
+                            .background(Brush.horizontalGradient(listOf(M.Yellow, M.Pink)), RoundedCornerShape(2.u)),
+                    )
+                }
+                BasicText("${child.stickers.size}/${Monsters.size}", style = lilita(2.8, Color.White))
             }
         }
-        Spacer(Modifier.height(1.6.u))
-        // Boss-Monster: besiegte (als Boss der Woche oder als Riesen-Boss) in Farbe und antippbar für die Großansicht, noch nie besiegte nur als Schatten.
-        // Je Reihe acht, seit Dezember 2026 gibt es 16 Bosse (zwei Reihen).
-        Column(
-            Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(horizontal = 2.u, vertical = 0.6.u),
-            verticalArrangement = Arrangement.spacedBy(0.4.u),
-        ) {
-            Bosses.chunked(8).forEach { row ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    row.forEach { b ->
-                        val wins = child.bossWinsOf(b.id)
-                        Row(
-                            Modifier.clickable(remember { MutableInteractionSource() }, null) {
-                                if (wins > 0) shownBoss = b
-                                say(if (wins > 0) "${b.name}! Den hast du schon ${if (wins == 1) "einmal" else "$wins mal"} besiegt." else "Diesen Boss hast du noch nicht besiegt. Vielleicht kommt er bald!")
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BossImage(b, Modifier.width(7.u), tint = if (wins > 0) null else M.Ink.copy(alpha = 0.25f))
-                            if (wins > 1) BasicText("×$wins", style = lilita(2.4))
-                        }
+        Spacer(Modifier.height(2.u))
+        if (bossTab) {
+            // Bosse: besiegte in Farbe und antippbar, noch nie besiegte als Schatten mit Schloss
+            LazyVerticalGrid(
+                GridCells.Fixed(6), Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 0.6.u, bottom = 2.u),
+                horizontalArrangement = Arrangement.spacedBy(1.6.u), verticalArrangement = Arrangement.spacedBy(1.6.u),
+            ) {
+                items(Bosses, key = { it.id }) { b ->
+                    val wins = child.bossWinsOf(b.id)
+                    AlbumCard(
+                        owned = wins > 0, rare = false, egg = false, fresh = false,
+                        onClick = {
+                            if (wins > 0) shownBoss = b
+                            say(if (wins > 0) "${b.name}! Den hast du schon ${if (wins == 1) "einmal" else "$wins mal"} besiegt." else "Diesen Boss hast du noch nicht besiegt. Vielleicht kommt er bald!")
+                        },
+                    ) {
+                        BossImage(b, Modifier.fillMaxWidth(0.78f), tint = if (wins > 0) null else Color.White.copy(alpha = 0.16f))
+                        if (wins > 1) BasicText("×$wins", style = lilita(2), modifier = Modifier.align(Alignment.BottomEnd).padding(0.8.u))
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(0.8.u))
-        LazyVerticalGrid(
-            GridCells.Fixed(5),
+        } else LazyVerticalGrid(
+            GridCells.Fixed(6),
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 1.6.u, bottom = 2.u),
-            horizontalArrangement = Arrangement.spacedBy(2.u),
-            verticalArrangement = Arrangement.spacedBy(2.u),
+            contentPadding = PaddingValues(top = 0.6.u, bottom = 2.u),
+            horizontalArrangement = Arrangement.spacedBy(1.6.u),
+            verticalArrangement = Arrangement.spacedBy(1.6.u),
         ) {
             items(Monsters, key = { it.id }) { m ->
                 val owned = m.id in child.stickers
                 val fresh = m.id == highlight
                 val lv = if (owned) child.level(m.id) else 1
-                val glow = 0.9.u
-                Box(
-                    Modifier.clickable(remember { MutableInteractionSource() }, null) {
+                AlbumCard(
+                    owned = owned, rare = m.rare, egg = m.egg, fresh = fresh,
+                    onClick = {
                         shown = m
                         say(if (owned) "Das ist ${m.name}!" else "Den hast du noch nicht. Putz weiter, dann findest du ihn!")
                     },
                 ) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(0.82f)
-                            .rotate(if (fresh) -3f else 0f)
-                            // Neue Karte leuchtet weiß
-                            .then(if (fresh) Modifier.drawBehind { drawRoundRect(Color.White.copy(alpha = 0.6f), Offset(-glow.toPx(), -glow.toPx()), Size(size.width + 2 * glow.toPx(), size.height + 2 * glow.toPx()), CornerRadius(glow.toPx() * 2.5f)) } else Modifier)
-                            .comic(
-                                when {
-                                    fresh -> M.Yellow
-                                    m.rare -> if (owned) RareGold else RareLocked
-                                    m.egg -> if (owned) EggCard else RareLocked
-                                    owned -> Color.White
-                                    else -> M.LockPink
-                                },
-                                2.u, 0.35.u, if (owned) 0.6.u else 0.u,
-                                // Gefundene Karten glänzen wie Sammelkarten, gesperrte bleiben flach
-                                gloss = owned,
-                            )
-                            .padding(1.u),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        // Je öfter es verjagt wurde, desto größer ist es
-                        MonsterImage(m, Modifier.fillMaxWidth(0.68f).scale(levelScale(lv)), tint = if (owned) null else M.Ink.copy(alpha = 0.25f))
-                        // Platz für zwei Zeilen, damit lange Namen ganz zu lesen sind
-                        Box(Modifier.fillMaxWidth().height(6.u), contentAlignment = Alignment.Center) {
-                            if (owned) BasicText(m.name, style = lilita(2.4, align = TextAlign.Center), maxLines = 2)
-                            else IconArt(Icon.LOCK, Modifier.size(3.u), color = M.Ink.copy(alpha = 0.3f))
-                        }
-                    }
-                    LevelStars(lv, Modifier.align(Alignment.TopStart).padding(1.u), star = 1.6.u)
-                    if (fresh) {
-                        BasicText(
-                            "NEU!",
-                            style = lilita(2, Color.White),
-                            modifier = Modifier.align(Alignment.TopEnd).offset(x = 1.2.u, y = (-1.4).u).comic(M.Blue, 1.u, 0.4.u).padding(horizontal = 1.u, vertical = 0.3.u),
-                        )
-                    }
+                    // Je öfter es verjagt wurde, desto größer ist es
+                    MonsterImage(m, Modifier.fillMaxWidth(0.72f).scale(levelScale(lv)), tint = if (owned) null else Color.White.copy(alpha = 0.16f))
+                    LevelStars(lv, Modifier.align(Alignment.TopStart).padding(0.8.u), star = 1.5.u)
                 }
             }
         }
     }
     shown?.let { m -> MonsterCard(m, owned = m.id in child.stickers, level = child.level(m.id), onClose = { shown = null }) }
     shownBoss?.let { b -> BossCard(b, wins = child.bossWinsOf(b.id), onClose = { shownBoss = null }) }
+    }
+}
+
+/** Reiter oben im Album: weiß, wenn gewählt. */
+@Composable
+private fun AlbumTab(on: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(7.u, 5.4.u).background(if (on) Color.White else Color.Transparent, RoundedCornerShape(3.u))
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/**
+ * Sammelkarte im Album (Glanz-Comic): weiß mit Schatten, seltene in Goldfolie, Ei-Monster pastell,
+ * neue mit pulsierendem gelbem Rand, fehlende als heller Schatten mit Schloss.
+ */
+@Composable
+private fun AlbumCard(owned: Boolean, rare: Boolean, egg: Boolean, fresh: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val r = 2.4.u
+    val sh = 0.6.u
+    val ring = 0.5.u
+    val pulse = if (fresh) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "neu")
+        t.animateFloat(0.4f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "puls").value
+    } else 0f
+    val bg: Brush = when {
+        !owned -> androidx.compose.ui.graphics.SolidColor(Color.White.copy(alpha = 0.12f))
+        rare -> Brush.linearGradient(listOf(Color(0xFFFFF4B8), Color(0xFFFFD23F), Color(0xFFFFF2A0), Color(0xFFE8A900)))
+        egg -> androidx.compose.ui.graphics.SolidColor(EggCard)
+        else -> androidx.compose.ui.graphics.SolidColor(Color.White)
+    }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(1f)
+            .drawBehind {
+                if (owned) drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(0f, sh.toPx()), size, CornerRadius(r.toPx()))
+                drawRoundRect(bg, size = size, cornerRadius = CornerRadius(r.toPx()))
+                if (fresh) {
+                    val g = ring.toPx()
+                    drawRoundRect(
+                        M.Yellow.copy(alpha = pulse), Offset(-g, -g), Size(size.width + 2 * g, size.height + 2 * g),
+                        CornerRadius(r.toPx() + g), style = androidx.compose.ui.graphics.drawscope.Stroke(g),
+                    )
+                }
+            }
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        if (!owned) IconArt(Icon.LOCK, Modifier.fillMaxWidth(0.26f).alpha(0.55f), color = Color.White)
     }
 }
 

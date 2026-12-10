@@ -1,6 +1,10 @@
 package de.putzalarm.app.ui.screens
 
 import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -93,10 +97,18 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
     val outfit = child.outfit
     var preview by remember { mutableStateOf<HeroPose?>(null) }
     fun locked(stars: Int) = say(if (stars - child.stars == 1) "Noch ein Stern, dann ist das frei!" else "Noch ${stars - child.stars} Sterne, dann ist das frei!")
-    Row(Modifier.fillMaxSize().background(M.Lilac).padding(horizontal = 4.u, vertical = 3.u), horizontalArrangement = Arrangement.spacedBy(3.u)) {
+    // Glanz-Comic: helles Lila mit Licht links, Bürsti steht im Strahlenkranz auf seiner Bühne
+    Row(
+        Modifier.fillMaxSize()
+            .background(Brush.radialGradient(0f to Color.White, 0.4f to Color(0xFFEFE5FF), 1f to Color(0xFFD9C6FF), center = Offset(260f, 420f), radius = 1400f))
+            .padding(horizontal = 4.u, vertical = 3.u),
+        horizontalArrangement = Arrangement.spacedBy(3.u),
+    ) {
         Box(Modifier.weight(0.75f).fillMaxHeight()) {
+            de.putzalarm.app.ui.theme.HeroGlow(Backdrop.DOTS, Modifier.align(Alignment.Center).fillMaxWidth(1.3f).aspectRatio(1f))
+            de.putzalarm.app.ui.theme.FloorShadow(Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.7f).height(4.u))
             RoundIconButton(Icon.BACK, onBack, Modifier.align(Alignment.TopStart), size = 6.u)
-            Mascot(Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.88f), pose = preview, onTap = { preview = null })
+            Mascot(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.u).fillMaxHeight(0.88f), pose = preview, onTap = { preview = null })
         }
         Column(
             Modifier.weight(1.25f).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -204,7 +216,10 @@ private fun Shelf(content: @Composable androidx.compose.foundation.layout.RowSco
     )
 }
 
-/** Eine Kachel im Schrank; gesperrt mit Schloss und Sternenzahl, gewählt mit dickem blauem Rand. */
+/**
+ * Eine Kachel im Schrank (Glanz-Comic): hell mit zarter Kante, gewählt blau leuchtend,
+ * gesperrt lila mit Geschenk und Sternenzahl.
+ */
 @Composable
 private fun Tile(
     modifier: Modifier, need: Int, have: Int, selected: Boolean, onClick: () -> Unit,
@@ -212,21 +227,32 @@ private fun Tile(
     open: Boolean = have >= need,
     content: @Composable () -> Unit,
 ) {
-    val glowPad = 0.9.u
-    val glowR = 2.4.u
+    val r = 1.8.u
+    val edge = 0.25.u
+    val selEdge = 0.5.u
+    val glow = 0.8.u
+    val shape = RoundedCornerShape(r)
+    val bg = when {
+        !open -> Brush.verticalGradient(listOf(Color(0xFFCDB8F2), Color(0xFFA98AE0)))
+        selected -> Brush.verticalGradient(listOf(Color(0xFFEEF4FF), Color(0xFFD7E5FF)))
+        else -> Brush.verticalGradient(listOf(Color.White, Color(0xFFF3ECFF)))
+    }
     Box(
         modifier
-            // Ausgewähltes leuchtet blau (Glanz-Comic)
+            .drawBehind {
+                if (selected) drawRoundRect(
+                    M.Blue.copy(alpha = 0.3f), Offset(-glow.toPx(), -glow.toPx()),
+                    Size(size.width + 2 * glow.toPx(), size.height + 2 * glow.toPx()), CornerRadius(r.toPx() + glow.toPx()),
+                )
+            }
+            .background(bg, shape)
             .then(
-                if (selected) Modifier.drawBehind {
-                    val g = glowPad.toPx()
-                    drawRoundRect(
-                        M.Blue.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(-g, -g),
-                        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(glowR.toPx()),
-                    )
-                } else Modifier,
+                when {
+                    !open -> Modifier
+                    selected -> Modifier.border(selEdge, M.Blue, shape)
+                    else -> Modifier.border(edge, Color(0xFFE4D8F5), shape)
+                },
             )
-            .comic(if (open) M.Cream else Color(0xFFDDD3EE), 1.6.u, if (selected) 0.7.u else 0.35.u, borderColor = if (selected) M.Blue else M.Ink)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
             .padding(0.5.u),
         contentAlignment = Alignment.Center,
@@ -237,22 +263,22 @@ private fun Tile(
             // (bzw. eine verschlossene Schatzkiste), nicht was drin ist (Konni, 07.12.2026).
             Box(Modifier.fillMaxSize().padding(bottom = if (need < 0) 0.u else 2.2.u), contentAlignment = Alignment.Center) {
                 if (need < 0) ChestIcon(Modifier.fillMaxWidth(0.8f))
-                else GiftIcon(Modifier.fillMaxWidth(0.7f).heightIn(max = 9.u), color = GiftTint)
+                else GiftIcon(Modifier.fillMaxWidth(0.6f).heightIn(max = 9.u), color = GiftTint)
             }
             if (need >= 0) Row(
-                Modifier.align(Alignment.BottomCenter).comic(M.Yellow, 1.u, 0.3.u).padding(horizontal = 0.6.u, vertical = 0.2.u),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 0.2.u),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(0.3.u),
             ) {
-                Star(true, Modifier.width(2.u))
-                BasicText("$need", style = lilita(2))
+                Star(true, Modifier.width(1.9.u))
+                BasicText("$need", style = lilita(1.9, Color.White))
             }
         }
     }
 }
 
 /** Gesperrte Kacheln: ein ruhiges Lila-Geschenk, damit der Schrank nicht zu bunt wird. */
-private val GiftTint = Color(0xFFA463F2)
+private val GiftTint = Color(0xFF8A63D2)
 
 /** Ein Umhang als kleines Bild in seiner Farbe. */
 @Composable
@@ -277,7 +303,7 @@ fun CapeSwatch(color: Color, modifier: Modifier = Modifier) {
 @Composable
 fun StarChip(stars: Int, size: Dp = 4.u, text: Double = 3.2) {
     Row(
-        Modifier.comic(Color.White, 3.u, 0.45.u, 0.6.u).padding(horizontal = 1.4.u, vertical = 0.6.u),
+        Modifier.softCard(3.u, 0.6.u).padding(horizontal = 1.4.u, vertical = 0.6.u),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(0.8.u),
     ) {
@@ -294,7 +320,7 @@ fun NextRewardChip(child: Child, modifier: Modifier = Modifier) {
     val prev = child.rewards.lastOrNull { it.stars <= stars }?.stars ?: 0
     val k = ((stars - prev).toFloat() / (next.stars - prev)).coerceIn(0f, 1f)
     Row(
-        modifier.comic(Color.White, 3.u, 0.45.u, 0.6.u).padding(horizontal = 1.2.u, vertical = 0.5.u),
+        modifier.softCard(3.u, 0.6.u).padding(horizontal = 1.2.u, vertical = 0.5.u),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(1.u),
     ) {
