@@ -102,7 +102,7 @@ fun EditChildScreen(
     }
     BackHandler { replacePhoto(initial?.photo); onCancel() }
 
-    Box(Modifier.fillMaxSize().background(M.Blue)) {
+    de.putzalarm.app.ui.theme.ParentBackground {
         Row(Modifier.fillMaxSize().padding(horizontal = 5.u, vertical = 4.u)) {
             // Links: Foto
             Column(Modifier.width(36.u).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
