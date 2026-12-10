@@ -15,10 +15,10 @@ import java.util.Locale
  * Sprachansagen. Feste Sätze kommen als fertige Aufnahmen aus assets/stimme (erzeugt mit
  * tools/stimme_saetze.py z. B. mit VoiceStudio), alles andere, z. B. Namen und Zahlen, spricht die Android-Sprachsynthese.
  * Fehlen die Aufnahmen, spricht die Sprachsynthese alles wie früher. Ersetzt Text für Kinder, die noch nicht lesen.
- * Nimmt die natürlichste deutsche Stimme, die das Gerät hat. Fehlt die Sprachsynthese, bleibt die App stumm.
+ * Bürsti spricht mit einer männlichen deutschen Stimme, wenn das Gerät eine hat (auch wenn in Android eine Frauenstimme
+ * eingestellt ist); sonst mit der eingestellten Stimme, eine Frauenstimme etwas tiefer. Fehlt die Sprachsynthese, bleibt die App stumm.
  */
 class Voice(context: Context) : TextToSpeech.OnInitListener {
-    private val tts = TextToSpeech(context.applicationContext, this)
     private var ready = false
     private val assets = context.applicationContext.assets
     private val main = Handler(Looper.getMainLooper())
@@ -41,33 +41,63 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         all
     }
 
+    /** Die Gerätestimme. Kann einmal auf die Google-Sprachausgabe wechseln, wenn nur diese eine männliche deutsche Stimme hat. */
+    private var tts = TextToSpeech(context.applicationContext, this)
+    private val appContext = context.applicationContext
+    private var probe: TextToSpeech? = null
+    /** Stimmlage der Gerätestimme; tiefer, wenn es nur eine Frauenstimme gibt (Ersatzlösung). */
+    private var basePitch = 1f
+    private var closed = false
+
     override fun onInit(status: Int) {
-        if (status != TextToSpeech.SUCCESS) return
+        if (status != TextToSpeech.SUCCESS || closed) return
         val r = tts.setLanguage(Locale.GERMANY)
-        ready = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-        if (!ready) return
-        // Die Stimme, die in den Android-Einstellungen gewählt ist, hat Vorrang (z. B. eine männliche).
-        // Nur wenn dort keine deutsche Stimme eingestellt ist, sucht die App selbst eine aus.
-        val system = runCatching { tts.defaultVoice }.getOrNull()
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return
+        // Bürsti ist ein Mann: eine männliche deutsche Stimme wird automatisch genommen, egal was in den
+        // Android-Einstellungen gewählt ist (bei Mama ist dort z. B. eine Frauenstimme eingestellt).
+        if (pickMale(tts) == null && tts.defaultEngine != GOOGLE && runCatching { tts.engines.any { it.name == GOOGLE } }.getOrDefault(false)) {
+            // Die eingestellte Sprachausgabe (z. B. Samsung) hat keinen Mann: schauen, ob Googles eine hat.
+            // Bis die Antwort da ist (höchstens 4 s), wird nichts eingestellt, damit die Rufe nicht doppelt entstehen.
+            var settled = false
+            val fallback = Runnable { if (!settled && !closed) { settled = true; probe?.shutdown(); probe = null; finishInit() } }
+            probe = TextToSpeech(appContext, { st ->
+                main.post {
+                    if (settled || closed) { if (closed) runCatching { probe?.shutdown() }; return@post }
+                    settled = true
+                    val g = probe
+                    probe = null
+                    if (g != null && st == TextToSpeech.SUCCESS &&
+                        g.setLanguage(Locale.GERMANY).let { it != TextToSpeech.LANG_MISSING_DATA && it != TextToSpeech.LANG_NOT_SUPPORTED } &&
+                        pickMale(g) != null
+                    ) {
+                        val old = tts
+                        tts = g
+                        runCatching { old.shutdown() }
+                    } else runCatching { g?.shutdown() }
+                    finishInit()
+                }
+            }, GOOGLE)
+            main.postDelayed(fallback, 4000)
+            return
+        }
+        finishInit()
+    }
+
+    /** Stimme wählen, Stimmlage setzen, Zuhörer anmelden: ab jetzt spricht die App. */
+    private fun finishInit() {
+        val de = germanVoices(tts)
+        val system = runCatching { tts.defaultVoice }.getOrNull()?.takeIf { it.locale.language == "de" }
         // Sonst beste Stimme: höchste Qualität, lokal installierte vor Netzwerk-Stimmen, de-DE vor anderen deutschen
-        val best = runCatching {
-            tts.voices
-                ?.filter { it.locale.language == "de" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
-                ?.maxWithOrNull(
-                    compareBy<android.speech.tts.Voice> { it.quality }
-                        .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
-                        .thenBy { if (it.locale.country == "DE") 1 else 0 },
-                )
-        }.getOrNull()
-        speakVoice = if (system != null && system.locale.language == "de") system else best
-        // Für die Monster-Rufe lieber eine Frauenstimme (klingt hochgepitcht niedlicher). Android verrät das
-        // Geschlecht nicht; bei Google sind „dea“ und „deb“ die Frauenstimmen, sonst nimmt die App eine andere als die Systemstimme.
-        monsterVoice = runCatching {
-            val de = tts.voices?.filter { it.locale.language == "de" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }.orEmpty()
-            de.filter { "-dea-" in it.name || "-deb-" in it.name }.maxByOrNull { if (it.isNetworkConnectionRequired) 0 else 1 }
-                ?: best.takeIf { it != speakVoice }
-                ?: de.firstOrNull { it != speakVoice }
-        }.getOrNull() ?: speakVoice
+        val best = de.maxWithOrNull(ranking)
+        val male = pickMale(tts)
+        speakVoice = male ?: system ?: best
+        // Ersatzlösung ohne Männerstimme: die vorhandene Stimme etwas tiefer, wenn sie sicher eine Frau ist.
+        basePitch = if (male == null && speakVoice?.let { gender(it) } == FEMALE) 0.8f else 1f
+        // Für die Monster-Rufe lieber eine Frauenstimme (klingt hochgepitcht niedlicher).
+        monsterVoice = (de.filter { gender(it) == FEMALE }.maxWithOrNull(ranking)
+            ?: best.takeIf { it != speakVoice }
+            ?: de.firstOrNull { it != speakVoice }) ?: speakVoice
+        ready = true
         speakVoice?.let { tts.voice = it }
         restoreVoice()
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -147,7 +177,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
 
     private fun restoreVoice() {
         speakVoice?.let { tts.voice = it }
-        tts.setPitch(1.0f)
+        tts.setPitch(basePitch)
         tts.setSpeechRate(0.95f)
     }
 
@@ -223,10 +253,10 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         } else {
             if (!ready) { next(); return }
             // Während die Monster-Rufe noch entstehen, nicht dazwischenfunken, sondern hinten anstellen.
-            if (sayPitch != 1f) tts.setPitch(sayPitch)
+            if (sayPitch != 1f) tts.setPitch(sayPitch * basePitch)
             segText["seg$id"] = seg.text
             tts.speak(what, if (rendering) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH, null, "seg$id")
-            if (sayPitch != 1f) tts.setPitch(1f)
+            if (sayPitch != 1f) tts.setPitch(basePitch)
         }
     }
 
@@ -249,11 +279,49 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun shutdown() {
+        closed = true
         halt()
+        probe?.shutdown()
+        probe = null
         tts.shutdown()
     }
 
     companion object {
+        private const val GOOGLE = "com.google.android.tts"
+        private const val MALE = 1
+        private const val FEMALE = 2
+
+        private val ranking = compareBy<android.speech.tts.Voice> { it.quality }
+            .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
+            .thenBy { if (it.locale.country == "DE") 1 else 0 }
+
+        /** Installierte deutsche Stimmen einer Sprachausgabe. */
+        private fun germanVoices(t: TextToSpeech) = runCatching {
+            t.voices?.filter { it.locale.language == "de" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+        }.getOrNull().orEmpty()
+
+        /** Beste männliche deutsche Stimme, lokale vor Netzwerk-Stimmen; null, wenn keine erkennbar ist. */
+        private fun pickMale(t: TextToSpeech) = germanVoices(t).filter { gender(it) == MALE }
+            .maxWithOrNull(compareBy<android.speech.tts.Voice> { if (it.isNetworkConnectionRequired) 0 else 1 }.then(ranking))
+
+        /**
+         * Android verrät das Geschlecht einer Stimme nicht. Bekannt: Google de-de-x-deb und -deg sind Männer,
+         * -dea und -nfh Frauen; Samsung nennt Stimmen …SMTm… / …SMTf…; manche Hersteller schreiben male/female in Name oder Merkmale.
+         */
+        private fun gender(v: android.speech.tts.Voice): Int {
+            val n = v.name.lowercase(Locale.ROOT)
+            val f = (v.features ?: emptySet<String>()).joinToString(" ").lowercase(Locale.ROOT)
+            return when {
+                Regex("-x-(deb|deg)(-|$)").containsMatchIn(n) -> MALE
+                Regex("-x-(dea|nfh)(-|$)").containsMatchIn(n) -> FEMALE
+                "smtm" in n -> MALE
+                "smtf" in n -> FEMALE
+                "female" in n || "female" in f || "frau" in n -> FEMALE
+                "male" in n || "male" in f || "mann" in n -> MALE
+                else -> 0
+            }
+        }
+
         // Gleiche Regeln wie tools/stimme_saetze.py (sentences, parts, norm)
         private val Sentence = Regex("[^.!?]+[.!?]*")
         private val Part = Regex("[^,:]+[,:]*")
