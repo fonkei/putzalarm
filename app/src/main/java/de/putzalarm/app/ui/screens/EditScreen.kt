@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -135,8 +136,7 @@ fun EditChildScreen(
                             Modifier
                                 .size(5.u)
                                 .scale(if (sel) 1.18f else 1f)
-                                .background(Color.White, CircleShape)
-                                .border(0.45.u, if (sel) M.Yellow else M.Ink, CircleShape)
+                                .background(if (sel) Color.White else Color.White.copy(alpha = 0.12f), CircleShape)
                                 .clickable { avatar = i; replacePhoto(null) },
                             contentAlignment = Alignment.Center,
                         ) { GermImage(m.color, m.kind, Modifier.fillMaxWidth(0.82f)) }
@@ -147,10 +147,10 @@ fun EditChildScreen(
             // Rechts: Formular
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(1.u)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    BasicText("Elternbereich", style = nunito(1.8, M.Yellow), modifier = Modifier.comic(M.Ink, 3.u, 0.u).padding(horizontal = 1.8.u, vertical = 0.6.u))
+                    BasicText("Elternbereich", style = nunito(1.9, M.Ink), modifier = Modifier.background(M.Yellow, RoundedCornerShape(3.u)).padding(horizontal = 1.6.u, vertical = 0.4.u))
                 }
                 Spacer(Modifier.height(2.u))
-                BasicText("NAME", style = nunito(1.9, Color.White))
+                BasicText("Name", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
                 BasicTextField(
                     value = name,
                     onValueChange = { name = it.take(16) },
@@ -158,22 +158,20 @@ fun EditChildScreen(
                     textStyle = lilita(4.4),
                     cursorBrush = SolidColor(M.Pink),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().comic(Color.White, 2.u, 0.5.u).padding(horizontal = 2.u, vertical = 1.4.u),
+                    modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(2.u)).padding(horizontal = 2.u, vertical = 1.2.u),
                 )
                 Spacer(Modifier.height(1.6.u))
-                BasicText("ALTER", style = nunito(1.9, Color.White))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.u)) {
+                BasicText("Alter", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
                     for (a in 3..9) {
                         val sel = age == a
                         Box(
                             Modifier
-                                .weight(1f)
-                                .height(6.u)
-                                .scale(if (sel) 1.15f else 1f)
-                                .comic(if (sel) M.Yellow else Color.White, 6.u, 0.45.u, if (sel) 0.6.u else 0.u)
+                                .size(5.4.u)
+                                .background(if (sel) M.Blue else Color.White.copy(alpha = 0.12f), CircleShape)
                                 .clickable { age = a },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(if (a == 9) "9+" else "$a", style = lilita(2.8)) }
+                        ) { BasicText(if (a == 9) "9+" else "$a", style = lilita(2.8, Color.White)) }
                     }
                 }
                 BasicText(
@@ -186,7 +184,7 @@ fun EditChildScreen(
                         RoundIconButton(Icon.TRASH, { askDelete = true }, bg = if (askDelete) M.Pink else Color.White, tint = if (askDelete) Color.White else M.Ink)
                         ComicButton(
                             onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar)) },
-                            bg = M.Yellow,
+                            bg = Color.White,
                         ) { BasicText("Teilen", style = lilita(3.6, M.Ink, TextAlign.Center)) }
                     }
                     ComicButton(

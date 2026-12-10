@@ -1,5 +1,8 @@
 package de.putzalarm.app.ui.screens
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -75,13 +78,13 @@ fun LoadingScreen(start: () -> Unit = {}, onDone: () -> Unit) {
     }
     Box(
         Modifier.fillMaxSize().alpha(fade.value)
-            .background(Brush.verticalGradient(listOf(Color(0xFF14245A), Color(0xFF2B4AA0))))
+            // Glanz-Comic wie im Entwurf: warmes Gelb mit Strahlen
+            .background(Brush.radialGradient(0f to Color(0xFFFFF0A8), 0.38f to Color(0xFFFFD84A), 1f to Color(0xFFFFB830), center = Offset(800f, 450f), radius = 1600f))
             // Tippen geht nicht durch
             .clickable(remember { MutableInteractionSource() }, null) {},
     ) {
-        val stars = remember { List(60) { Triple(Random.nextFloat(), Random.nextFloat() * 0.6f, 1f + Random.nextFloat() * 3f) } }
+        de.putzalarm.app.ui.theme.HeroGlow(de.putzalarm.app.data.Backdrop.DOTS, Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(1f))
         Canvas(Modifier.fillMaxSize()) {
-            stars.forEach { (x, y, r) -> drawCircle(Color.White.copy(alpha = 0.5f), r * density / 2f, Offset(x * size.width, y * size.height)) }
             // Zeichnung in 1600 x 1000, mittig eingepasst
             val k = min(size.width / 1600f, size.height / 1000f)
             withTransform({
@@ -89,7 +92,7 @@ fun LoadingScreen(start: () -> Unit = {}, onDone: () -> Unit) {
                 scale(k, k, Offset.Zero)
             }) {
                 val wig = if (sparkle.value in 0.01f..0.6f) sin(clock.floatValue * 35f) * 2f else 0f
-                drawOval(Color(0x660A1433), Offset(260f, 610f), Size(1120f, 60f))
+                drawOval(Color(0x33241238), Offset(300f, 620f), Size(1000f, 50f))
                 withTransform({ rotate(wig, Offset(820f, 500f)) }) { brush(shown.floatValue, clock.floatValue) }
                 if (sparkle.value > 0f) sparkles(sparkle.value)
             }
@@ -121,27 +124,46 @@ private fun DrawScope.brushShape(fill: Brush, head: Brush, bristle: Brush, strok
     }
 }
 
+/** Zahnbürste aus dem Entwurf (Raster 800 × 220), in die 1600 × 1000-Zeichnung gesetzt. */
 private fun DrawScope.brush(p: Float, t: Float) {
-    // grau und halb durchsichtig
-    val grey = Brush.linearGradient(listOf(Color(0x59C4CCD8), Color(0x59C4CCD8)))
-    brushShape(grey, grey, grey, Color(0x59E6EBF3), 8f)
-    // bunt, so weit geladen
-    val x = 250f + (1390f - 250f) * p
-    clipRect(0f, 0f, x, 1000f) {
-        val rainbow = Brush.horizontalGradient(
-            listOf(Color(0xFFFF5C8A), Color(0xFFFFB13D), Color(0xFF4FE0C0), Color(0xFF3D8BFF)), startX = 260f, endX = 1200f,
-        )
-        brushShape(
-            rainbow,
-            Brush.linearGradient(listOf(Color(0xFFF4F7FB), Color(0xFFF4F7FB))),
-            Brush.verticalGradient(listOf(Color.White, Color(0xFF7FD3FF)), startY = 364f, endY = 484f),
-            Ink, 10f,
-        )
-        drawOval(Color(0x59FFFFFF), Offset(370f, 488f), Size(300f, 44f))
-        drawLine(Color(0x8CFFFFFF), Offset(320f, 478f), Offset(980f, 466f), 10f, StrokeCap.Round)
+    val k = 1.4f
+    fun o(x: Float, y: Float) = Offset(240f + x * k, 352f + y * k)
+    fun sz(w: Float, h: Float) = Size(w * k, h * k)
+    val ink = Color(0xFF24123A)
+    // Durchsichtiger Umriss der ganzen Bürste
+    drawRoundRect(Color.White.copy(alpha = 0.35f), o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k))
+    drawRoundRect(Color.White.copy(alpha = 0.35f), o(540f, 80f), sz(200f, 86f), CornerRadius(26f * k))
+    for (i in 0 until 6) {
+        drawRoundRect(Color.White.copy(alpha = 0.5f), o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k))
+        drawRoundRect(ink.copy(alpha = 0.5f), o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k), style = Stroke(6f * k))
     }
-    // Leuchtkante am Ladestand
-    if (p < 1f) drawRoundRect(Color.White.copy(alpha = 0.4f + 0.4f * sin(t * 6.5f).let { it * it }), Offset(x - 5f, 350f), Size(10f, 230f), CornerRadius(5f))
+    // Bunt, so weit geladen: blauer Griff mit Glanz, mintfarbener Kopf, weiße Borsten
+    val x = o(40f, 0f).x + (o(740f, 0f).x - o(40f, 0f).x) * p
+    clipRect(0f, 0f, x, 1000f) {
+        drawRoundRect(Color(0xFF2F6BFF), o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k))
+        drawRoundRect(ink, o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k), style = Stroke(8f * k))
+        drawRoundRect(Color.White.copy(alpha = 0.5f), o(80f, 108f), sz(300f, 12f), CornerRadius(6f * k))
+        drawRoundRect(Color(0xFF3EE0B0), o(540f, 80f), sz(200f, 86f), CornerRadius(26f * k))
+        drawRoundRect(ink, o(540f, 80f), sz(200f, 86f), CornerRadius(26f * k), style = Stroke(8f * k))
+        drawRoundRect(Color.White.copy(alpha = 0.45f), o(560f, 92f), sz(150f, 14f), CornerRadius(7f * k))
+        for (i in 0 until 6) {
+            drawRoundRect(Color.White, o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k))
+            drawRoundRect(ink, o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k), style = Stroke(6f * k))
+        }
+    }
+    // Funkeln an der Ladekante
+    if (p < 1f) {
+        val c = Offset(x, o(0f, 123f).y)
+        val pulse = 0.75f + 0.25f * sin(t * 6.5f).let { it * it }
+        drawCircle(Color.White.copy(alpha = 0.35f), 34f * k * pulse, c)
+        drawCircle(Color.White, 16f * k, c)
+        val r = 36f * k * pulse
+        val star = Path().apply {
+            moveTo(c.x, c.y - r - 60f); lineTo(c.x + r * 0.25f, c.y - 60f - r * 0.25f); lineTo(c.x + r, c.y - 60f); lineTo(c.x + r * 0.25f, c.y - 60f + r * 0.25f)
+            lineTo(c.x, c.y - 60f + r); lineTo(c.x - r * 0.25f, c.y - 60f + r * 0.25f); lineTo(c.x - r, c.y - 60f); lineTo(c.x - r * 0.25f, c.y - 60f - r * 0.25f); close()
+        }
+        drawPath(star, Color.White)
+    }
 }
 
 private fun DrawScope.sparkles(s: Float) {
@@ -155,6 +177,6 @@ private fun DrawScope.sparkles(s: Float) {
             moveTo(cx, cy - r); lineTo(cx + r * 0.3f, cy - r * 0.3f); lineTo(cx + r, cy); lineTo(cx + r * 0.3f, cy + r * 0.3f)
             lineTo(cx, cy + r); lineTo(cx - r * 0.3f, cy + r * 0.3f); lineTo(cx - r, cy); lineTo(cx - r * 0.3f, cy - r * 0.3f); close()
         }
-        drawPath(star, Color(0xFFFFE680).copy(alpha = a))
+        drawPath(star, Color.White.copy(alpha = a))
     }
 }
