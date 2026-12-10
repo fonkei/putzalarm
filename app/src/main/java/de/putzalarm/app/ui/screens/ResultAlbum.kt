@@ -64,6 +64,10 @@ import de.putzalarm.app.ui.art.Icon
 import de.putzalarm.app.ui.art.IconArt
 import de.putzalarm.app.ui.art.JawResult
 import de.putzalarm.app.ui.theme.softCard
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import de.putzalarm.app.ui.art.Star
 import de.putzalarm.app.ui.theme.ComicButton
 import de.putzalarm.app.ui.theme.M
@@ -280,11 +284,12 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(Icon.BACK, onBack, size = 6.u)
             Spacer(Modifier.width(2.u))
-            BasicText("Monster-Album", style = lilita(6, Color.White), modifier = Modifier.weight(1f))
+            // Ohne Überschrift (Kinder lesen noch nicht alle): nur wie viele schon gesammelt sind
+            Spacer(Modifier.weight(1f))
             BasicText(
                 "${child.stickers.size} / ${Monsters.size}",
                 style = lilita(3),
-                modifier = Modifier.comic(Color.White, 3.u, 0.5.u).padding(horizontal = 2.u, vertical = 0.6.u),
+                modifier = Modifier.softCard(3.u, 0.6.u).padding(horizontal = 2.u, vertical = 0.6.u),
             )
             if (xmas) {
                 Spacer(Modifier.width(2.u))
@@ -332,6 +337,7 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
                 val owned = m.id in child.stickers
                 val fresh = m.id == highlight
                 val lv = if (owned) child.level(m.id) else 1
+                val glow = 0.9.u
                 Box(
                     Modifier.clickable(remember { MutableInteractionSource() }, null) {
                         shown = m
@@ -343,6 +349,8 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
                             .fillMaxWidth()
                             .aspectRatio(0.82f)
                             .rotate(if (fresh) -3f else 0f)
+                            // Neue Karte leuchtet weiß
+                            .then(if (fresh) Modifier.drawBehind { drawRoundRect(Color.White.copy(alpha = 0.6f), Offset(-glow.toPx(), -glow.toPx()), Size(size.width + 2 * glow.toPx(), size.height + 2 * glow.toPx()), CornerRadius(glow.toPx() * 2.5f)) } else Modifier)
                             .comic(
                                 when {
                                     fresh -> M.Yellow
@@ -351,7 +359,9 @@ fun AlbumScreen(child: Child, highlight: Int?, onBack: () -> Unit, say: (String)
                                     owned -> Color.White
                                     else -> M.LockPink
                                 },
-                                2.u, 0.5.u,
+                                2.u, 0.35.u, if (owned) 0.6.u else 0.u,
+                                // Gefundene Karten glänzen wie Sammelkarten, gesperrte bleiben flach
+                                gloss = owned,
                             )
                             .padding(1.u),
                         horizontalAlignment = Alignment.CenterHorizontally,
