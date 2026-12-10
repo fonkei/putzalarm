@@ -97,10 +97,10 @@ fun ProfilePickerScreen(
                 Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 4.u, vertical = 3.u),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconArt(Icon.LOCK, Modifier.size(4.u), color = Color.White)
+                IconArt(Icon.LOCK, Modifier.size(3.6.u), color = M.Yellow)
                 Spacer(Modifier.width(1.4.u))
                 BasicText("Elternbereich", style = lilita(4.6, Color.White), modifier = Modifier.weight(1f))
-                ComicButton(onDoneEditing, bg = Color(0xFF3CC86A), radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
+                ComicButton(onDoneEditing, bg = Color(0xFF3EE0B0), radius = 3.u, border = 0.45.u, shadow = 0.6.u, padding = 1.2.u) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.8.u), modifier = Modifier.padding(horizontal = 1.4.u)) {
                         IconArt(Icon.CHECK, Modifier.size(2.6.u), color = Color.White)
                         BasicText("Fertig", style = lilita(2.6, Color.White))
@@ -121,7 +121,7 @@ fun ProfilePickerScreen(
             verticalArrangement = if (editMode) Arrangement.Top else Arrangement.Center,
         ) {
             if (editMode) {
-                BasicText("Kind antippen zum Bearbeiten · Plus für ein neues Kind", style = nunito(2.2, Color.White.copy(alpha = 0.75f)))
+                BasicText("Kind antippen zum Bearbeiten, Plus für ein neues Kind", style = nunito(1.9, Color.White.copy(alpha = 0.7f)))
                 Spacer(Modifier.height(1.6.u))
             }
             Row(
@@ -130,9 +130,10 @@ fun ProfilePickerScreen(
             ) {
                 children.forEachIndexed { idx, c ->
                     val loading = c.id == opening
-                    ProfileCard(onClick = { onPick(c) }, held = loading, tint = idx, top = {
+                    ProfileCard(onClick = { onPick(c) }, held = loading, tint = idx, parents = editMode, top = {
                         Box {
-                            if (loading) HopGlow { ChildAvatar(c, photoDir, 13.u) } else ChildAvatar(c, photoDir, 13.u)
+                            val av = if (editMode) 11.u else 13.u
+                            if (loading) HopGlow { ChildAvatar(c, photoDir, av) } else ChildAvatar(c, photoDir, av)
                             if (editMode) {
                                 Box(Modifier.align(Alignment.BottomEnd).size(5.u).comic(M.Pink, 5.u, 0.45.u).padding(1.u)) {
                                     IconArt(Icon.PENCIL, color = Color.White)
@@ -140,15 +141,15 @@ fun ProfilePickerScreen(
                             }
                         }
                     }) {
-                        BasicText(c.name, style = lilita(3.8, align = TextAlign.Center), maxLines = 1)
+                        BasicText(c.name, style = lilita(if (editMode) 2.8 else 3.8, if (editMode) Color.White else M.Ink, TextAlign.Center), maxLines = 1)
                         // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
                             PicArt(Pic.FLAME, Modifier.size(2.6.u))
-                            BasicText("${c.streak}", style = lilita(2.4, M.Pink))
+                            BasicText("${c.streak}", style = lilita(2.4, if (editMode) Color(0xFFFF8FB1) else M.Pink))
                         }
                     }
                 }
-                AddCard(onAdd, if (editMode) Color.White else M.Ink)
+                AddCard(onAdd, if (editMode) Color.White else M.Ink, small = editMode)
             }
             if (children.isEmpty()) {
                 Spacer(Modifier.height(2.u))
@@ -181,25 +182,26 @@ private fun ParentSettings(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.padding(bottom = 0.7.u).softCard(3.u, 0.7.u).padding(horizontal = 2.4.u, vertical = 1.6.u),
+        modifier.background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(2.6.u)).padding(horizontal = 2.u, vertical = 1.8.u),
         verticalArrangement = Arrangement.spacedBy(1.4.u),
     ) {
         // Putzerkennung: ein Schalter mit drei Stufen
         Row(verticalAlignment = Alignment.CenterVertically) {
             SettingIcon(SettingKind.BRUSH)
-            Spacer(Modifier.width(1.u))
-            BasicText("Putzerkennung", style = lilita(2.4), modifier = Modifier.width(19.u), maxLines = 1)
+            Spacer(Modifier.width(1.4.u))
+            BasicText("Putzerkennung", style = lilita(2.4, Color.White), modifier = Modifier.width(18.u), maxLines = 1)
             Row(
-                Modifier.weight(1f).background(Color(0xFFEFE8F8), RoundedCornerShape(2.u)).padding(0.4.u),
+                Modifier.weight(1f).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(2.u)).padding(0.4.u),
+                horizontalArrangement = Arrangement.spacedBy(0.4.u),
             ) {
                 Sensitivity.entries.forEachIndexed { i, s ->
                     val on = s == sensitivity
                     Box(
                         Modifier.weight(1f).height(4.u)
-                            .background(if (on) ParentInk else Color.Transparent, RoundedCornerShape(1.6.u))
+                            .background(if (on) M.Yellow else Color.Transparent, RoundedCornerShape(1.6.u))
                             .clickable(remember { MutableInteractionSource() }, null) { onSensitivity(s) },
                         contentAlignment = Alignment.Center,
-                    ) { BasicText(s.label, style = lilita(2.2, if (on) Color.White else M.Ink)) }
+                    ) { BasicText(s.label, style = lilita(2.2, if (on) ParentInk else Color.White)) }
                 }
             }
         }
@@ -223,7 +225,8 @@ private enum class SettingKind { BRUSH, MUSIC, RINSE, METER }
 /** Kleine Bildchen im Stil der App für die Einstellungen. */
 @Composable
 private fun SettingIcon(kind: SettingKind, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(3.u)) {
+    // Wie im Entwurf: Bildchen auf einem weißen, abgerundeten Feld
+    Canvas(modifier.size(3.6.u).background(Color.White, RoundedCornerShape(1.u)).padding(0.5.u)) {
         val w = size.width
         val ink = M.Ink
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -271,20 +274,20 @@ private fun SettingIcon(kind: SettingKind, modifier: Modifier = Modifier) {
 private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .background(Color(0xFFF6F1FC), RoundedCornerShape(2.u))
+            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(2.u))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onToggle)
             .padding(horizontal = 1.4.u, vertical = 1.u),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(1.2.u),
     ) {
         SettingIcon(kind)
-        BasicText(label, style = lilita(2.2), modifier = Modifier.weight(1f), maxLines = 1)
+        BasicText(label, style = lilita(2.2, Color.White), modifier = Modifier.weight(1f), maxLines = 1)
         Box(
-            Modifier.width(5.4.u).height(3.u).background(if (on) Color(0xFF3CC86A) else Color(0xFFD5CBE3), CircleShape)
-                .padding(0.45.u),
+            Modifier.width(6.u).height(3.4.u).background(if (on) Color(0xFF3EE0B0) else Color.White.copy(alpha = 0.25f), CircleShape)
+                .padding(0.4.u),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(2.1.u).background(Color.White, CircleShape))
+            Box(Modifier.size(2.6.u).background(Color.White, CircleShape))
         }
     }
 }
@@ -293,9 +296,23 @@ private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggl
 @Composable
 private fun ProfileCard(
     onClick: () -> Unit, held: Boolean = false, tint: Int = 0,
+    /** Elternbereich: kleine durchscheinende Karte auf dunklem Grund. */
+    parents: Boolean = false,
     top: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (parents) {
+        Column(
+            Modifier.width(17.u).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(2.6.u))
+                .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(1.4.u),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(0.4.u),
+        ) {
+            top()
+            content()
+        }
+        return
+    }
     val tops = listOf(
         listOf(Color(0xFFFFE0EC), Color(0xFFFFC4D8)), listOf(Color(0xFFE0F0FF), Color(0xFFC4E0FF)),
         listOf(Color(0xFFDDF8EE), Color(0xFFB8EEDA)), listOf(Color(0xFFFFF2CC), Color(0xFFFFE08A)),
@@ -319,12 +336,12 @@ private fun ProfileCard(
 }
 
 @Composable
-private fun AddCard(onAdd: () -> Unit, ink: Color = M.Ink) {
+private fun AddCard(onAdd: () -> Unit, ink: Color = M.Ink, small: Boolean = false) {
     val r = 3.6.u
     val w = 0.32.u
     Box(
         Modifier
-            .width(19.u).height(35.u)
+            .width(if (small) 17.u else 19.u).height(if (small) 19.u else 35.u)
             .background(Color.White.copy(alpha = if (ink == M.Ink) 0.4f else 0.08f), RoundedCornerShape(r))
             .drawBehind {
                 drawRoundRect(
