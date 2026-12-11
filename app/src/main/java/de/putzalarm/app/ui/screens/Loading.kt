@@ -139,7 +139,8 @@ private fun DrawScope.brush(p: Float, t: Float) {
     }
     // Bunt, so weit geladen: blauer Griff mit Glanz, mintfarbener Kopf, weiße Borsten
     val x = o(40f, 0f).x + (o(740f, 0f).x - o(40f, 0f).x) * p
-    clipRect(0f, 0f, x, 1000f) {
+    // ganz geladen: nicht mehr beschneiden, sonst fehlt rechts die halbe Kontur des Kopfes
+    clipRect(0f, 0f, if (p >= 1f) 1600f else x, 1000f) {
         drawRoundRect(Color(0xFF2F6BFF), o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k))
         drawRoundRect(ink, o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k), style = Stroke(8f * k))
         drawRoundRect(Color.White.copy(alpha = 0.5f), o(80f, 108f), sz(300f, 12f), CornerRadius(6f * k))
