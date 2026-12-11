@@ -125,6 +125,9 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
     val gear = look?.gear.orEmpty()
     LaunchedEffect(costume, gear) { withContext(Dispatchers.Default) { Sprites.preload(costume, gear) } }
 
+    // Schon ausgepackte Geschenke (nach Objekt, nicht nach Inhalt): kommt man z. B. aus dem Album zum Start zurück,
+    // dürfen sie nicht noch einmal ausgepackt werden (Konni, 11.12.2026). Nur im Speicher, wie das Auspacken selbst.
+    val unpacked = remember { java.util.Collections.newSetFromMap(java.util.IdentityHashMap<de.putzalarm.app.ui.screens.Reveal, Boolean>()) }
     AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
         val outfit = s.childId?.let { store.get(it) }?.outfit ?: Outfit()
         // Wird dieser Bildschirm gerade ausgeblendet? Dann blendet sich auch der 3D-Bürsti aus (siehe LocalScreenLeaving)
@@ -202,11 +205,11 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                             else -> voice.say(text)
                         }
                     },
-                    reveal = s.reveal,
+                    reveal = s.reveal?.takeIf { it !in unpacked },
                     say = voice::say,
                     sfx = sfx,
                     // Erst nach dem Auspacken zieht Super Bürsti die neuen Sachen an
-                    onRevealDone = { s.reveal?.let { r -> store.get(c.id)?.let { now -> dressUp(now, r).takeIf { it != now }?.let { store.upsert(it) } } } },
+                    onRevealDone = { s.reveal?.let { r -> unpacked.add(r); store.get(c.id)?.let { now -> dressUp(now, r).takeIf { it != now }?.let { store.upsert(it) } } } },
                 )
             } ?: LaunchedEffect(Unit) { screen = Screen.Picker() }
             is Screen.Brush -> store.get(s.childId)?.let { c ->
