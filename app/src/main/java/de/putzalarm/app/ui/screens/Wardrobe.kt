@@ -106,7 +106,6 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
     ) {
         Box(Modifier.weight(0.75f).fillMaxHeight()) {
             de.putzalarm.app.ui.theme.HeroGlow(Backdrop.DOTS, Modifier.align(Alignment.Center).fillMaxWidth(1.3f).aspectRatio(1f))
-            de.putzalarm.app.ui.theme.FloorShadow(Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.7f).height(4.u))
             RoundIconButton(Icon.BACK, onBack, Modifier.align(Alignment.TopStart), size = 6.u)
             Mascot(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.u).fillMaxHeight(0.88f), pose = preview, onTap = { preview = null })
         }
