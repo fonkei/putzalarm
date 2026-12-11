@@ -221,6 +221,8 @@ data class Child(
     val rewardBase: Int = 0,
     /** Sterne beim Update mit den drei Helden-Anzügen (Dezember 2026, zweite Runde); -1 = noch nicht festgehalten. */
     val rewardBase2: Int = -1,
+    /** Farbe hinter dem Profilbild (Index in ProfileColors); -1 = einheitliche Standardfarbe (Dezember 2026). */
+    val cardColor: Int = -1,
 ) {
     /** Geöffnete Schatzkisten und das Feld auf der aktuellen Karte (0 bis MapLen - 1). */
     val chests: Int get() = mapSteps / MapLen
@@ -560,6 +562,7 @@ class ProfileStore(context: Context) {
                     rewardSeed = o.optInt("rewardSeed"),
                     rewardBase = o.optInt("rewardBase"),
                     rewardBase2 = o.optInt("rewardBase2", -1),
+                    cardColor = o.optInt("cardColor", -1),
                 )
             }
         }
@@ -590,7 +593,8 @@ class ProfileStore(context: Context) {
                     .put("giantTimer", c.giantTimer).put("giantWins", JSONArray(c.giantWins))
                     .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder))
                     .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase)
-                    .put("rewardBase2", c.rewardBase2),
+                    .put("rewardBase2", c.rewardBase2)
+                    .put("cardColor", c.cardColor),
             )
         }
         // Tages-Sicherung vor der ersten Änderung des Tages (auch wenn die App über Nacht offen war)

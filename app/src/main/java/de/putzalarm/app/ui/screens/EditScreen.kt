@@ -82,6 +82,7 @@ fun EditChildScreen(
     var age by remember { mutableStateOf(initial?.age ?: 5) }
     var photo by remember { mutableStateOf(initial?.photo) }
     var avatar by remember { mutableStateOf(initial?.avatar ?: 0) }
+    var cardColor by remember { mutableStateOf(initial?.cardColor ?: -1) }
     var capturing by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
 
@@ -178,19 +179,34 @@ fun EditChildScreen(
                     if (age <= 3) "Putzdauer: 90 Sekunden" else "Putzdauer: 2 Minuten",
                     style = nunito(1.6, Color.White.copy(alpha = 0.85f), weight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
                 )
+                Spacer(Modifier.height(1.2.u))
+                // Farbe hinter dem Profilbild in der Profilauswahl; die erste ist die einheitliche Standardfarbe
+                BasicText("Farbe hinter dem Bild", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
+                    (listOf(-1) + ProfileColors.indices).forEach { i ->
+                        val sel = cardColor == i
+                        Box(
+                            Modifier.size(5.4.u)
+                                .border(if (sel) 0.5.u else 0.u, if (sel) Color.White else Color.Transparent, CircleShape)
+                                .padding(if (sel) 0.6.u else 0.u)
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(profileColors(i)), CircleShape)
+                                .clickable { cardColor = i },
+                        )
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
                     if (initial != null) {
                         RoundIconButton(Icon.TRASH, { askDelete = true }, bg = if (askDelete) M.Pink else Color.White, tint = if (askDelete) Color.White else M.Ink)
                         ComicButton(
-                            onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar)) },
+                            onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor)) },
                             bg = Color.White,
                         ) { BasicText("Teilen", style = lilita(3.6, M.Ink, TextAlign.Center)) }
                     }
                     ComicButton(
                         onClick = {
                             val base = initial ?: Child()
-                            onSave(base.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar))
+                            onSave(base.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor))
                         },
                         modifier = Modifier.weight(1f),
                     ) { BasicText("Speichern", style = lilita(3.6, Color.White, TextAlign.Center)) }
