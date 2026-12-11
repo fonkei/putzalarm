@@ -156,7 +156,8 @@ private fun GiftOverlay(
     Box(
         Modifier.fillMaxSize().background(
             // Glanz-Comic: in der Mitte heller, am Rand dunkel, damit das Geschenk leuchtet
-            androidx.compose.ui.graphics.SolidColor(Color(0xFF24123A).copy(alpha = 0.6f)),
+            // Undurchsichtig (Konni): sonst sieht man Bürsti dahinter schon mit den neuen Sachen
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF5A3596), Color(0xFF2A1450))),
         )
             .clickable(remember { MutableInteractionSource() }, null) { if (open.value >= 1f) onDone() else doOpen() },
         contentAlignment = Alignment.Center,
