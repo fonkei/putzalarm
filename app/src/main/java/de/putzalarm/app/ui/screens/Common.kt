@@ -89,6 +89,15 @@ fun ChildAvatar(photo: String?, avatar: Int, photoDir: File, size: Dp, modifier:
     }
 }
 
+/** Einheitliche Farbe hinter dem Profilbild (Standard) und die wählbaren Farben (Elternbereich). */
+val ProfileDefaultColors = listOf(Color(0xFFF1E6FF), Color(0xFFD9C4FF))
+val ProfileColors = listOf(
+    listOf(Color(0xFFFFE0EC), Color(0xFFFFC4D8)), listOf(Color(0xFFE0F0FF), Color(0xFFC4E0FF)),
+    listOf(Color(0xFFDDF8EE), Color(0xFFB8EEDA)), listOf(Color(0xFFFFF2CC), Color(0xFFFFE08A)),
+    listOf(Color(0xFFFFE6D2), Color(0xFFFFC9A0)),
+)
+fun profileColors(index: Int): List<Color> = ProfileColors.getOrNull(index) ?: ProfileDefaultColors
+
 /** Bild eines Kindes ohne Kreis: Foto füllt die Fläche, sonst steht das Monster frei (Glanz-Comic-Profilkarten). */
 @Composable
 fun ChildPicture(child: Child, photoDir: File, modifier: Modifier = Modifier) {

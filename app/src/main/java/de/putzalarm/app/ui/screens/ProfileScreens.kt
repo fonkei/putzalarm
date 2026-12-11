@@ -128,9 +128,9 @@ fun ProfilePickerScreen(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 5.u, vertical = 1.u),
                 horizontalArrangement = Arrangement.spacedBy(2.6.u),
             ) {
-                children.forEachIndexed { idx, c ->
+                children.forEach { c ->
                     val loading = c.id == opening
-                    ProfileCard(onClick = { onPick(c) }, held = loading, tint = idx, parents = editMode, top = {
+                    ProfileCard(onClick = { onPick(c) }, held = loading, colors = profileColors(c.cardColor), parents = editMode, top = {
                         Box(if (editMode) Modifier else Modifier.fillMaxSize()) {
                             // Kinder: Foto oder Monster füllt den farbigen Kopf der Karte; Eltern: kleiner Kreis
                             if (editMode) ChildAvatar(c, photoDir, 11.u)
@@ -300,7 +300,7 @@ private fun SettingToggle(kind: SettingKind, label: String, on: Boolean, onToggl
 /** Karte im Entwurf: oben ein farbiger Bereich mit Bild, unten Name und Flamme. */
 @Composable
 private fun ProfileCard(
-    onClick: () -> Unit, held: Boolean = false, tint: Int = 0,
+    onClick: () -> Unit, held: Boolean = false, colors: List<Color> = ProfileDefaultColors,
     /** Elternbereich: kleine durchscheinende Karte auf dunklem Grund. */
     parents: Boolean = false,
     top: @Composable () -> Unit,
@@ -318,17 +318,13 @@ private fun ProfileCard(
         }
         return
     }
-    val tops = listOf(
-        listOf(Color(0xFFFFE0EC), Color(0xFFFFC4D8)), listOf(Color(0xFFE0F0FF), Color(0xFFC4E0FF)),
-        listOf(Color(0xFFDDF8EE), Color(0xFFB8EEDA)), listOf(Color(0xFFFFF2CC), Color(0xFFFFE08A)),
-    )
     ComicButton(
         onClick, Modifier.width(19.u).height(35.u), bg = Color.White, radius = 3.6.u, border = 0.32.u, shadow = 1.u,
         padding = 0.u, held = held, gloss = false,
     ) {
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(3.6.u)), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.fillMaxWidth().weight(0.62f).background(Brush.verticalGradient(tops[tint % tops.size])),
+                Modifier.fillMaxWidth().weight(0.62f).background(Brush.verticalGradient(colors)),
                 contentAlignment = Alignment.Center,
             ) { top() }
             Column(
