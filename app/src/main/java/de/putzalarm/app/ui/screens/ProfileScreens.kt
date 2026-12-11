@@ -131,9 +131,11 @@ fun ProfilePickerScreen(
                 children.forEachIndexed { idx, c ->
                     val loading = c.id == opening
                     ProfileCard(onClick = { onPick(c) }, held = loading, tint = idx, parents = editMode, top = {
-                        Box {
-                            val av = if (editMode) 11.u else 13.u
-                            if (loading) HopGlow { ChildAvatar(c, photoDir, av) } else ChildAvatar(c, photoDir, av)
+                        Box(if (editMode) Modifier else Modifier.fillMaxSize()) {
+                            // Kinder: Foto oder Monster füllt den farbigen Kopf der Karte; Eltern: kleiner Kreis
+                            if (editMode) ChildAvatar(c, photoDir, 11.u)
+                            else if (loading) HopGlow { ChildPicture(c, photoDir, Modifier.fillMaxSize()) }
+                            else ChildPicture(c, photoDir, Modifier.fillMaxSize())
                             if (editMode) {
                                 Box(Modifier.align(Alignment.BottomEnd).size(5.u).comic(M.Pink, 5.u, 0.45.u).padding(1.u)) {
                                     IconArt(Icon.PENCIL, color = Color.White)
@@ -142,8 +144,11 @@ fun ProfilePickerScreen(
                         }
                     }) {
                         BasicText(c.name, style = lilita(if (editMode) 2.8 else 3.8, if (editMode) Color.White else M.Ink, TextAlign.Center), maxLines = 1)
-                        // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u)) {
+                        // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm, als kleine rosa Pille
+                        Row(
+                            if (editMode) Modifier else Modifier.background(Color(0xFFFFE6EF), RoundedCornerShape(2.u)).padding(horizontal = 1.2.u, vertical = 0.3.u),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u),
+                        ) {
                             PicArt(Pic.FLAME, Modifier.size(2.6.u))
                             BasicText("${c.streak}", style = lilita(2.4, if (editMode) Color(0xFFFF8FB1) else M.Pink))
                         }
@@ -327,7 +332,7 @@ private fun ProfileCard(
                 contentAlignment = Alignment.Center,
             ) { top() }
             Column(
-                Modifier.fillMaxWidth().weight(0.38f).padding(bottom = 1.6.u),
+                Modifier.fillMaxWidth().weight(0.38f).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF3ECFF)))).padding(bottom = 1.2.u),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(0.4.u, Alignment.CenterVertically),
             ) { content() }
