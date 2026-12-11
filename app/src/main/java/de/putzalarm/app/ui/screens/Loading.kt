@@ -124,19 +124,28 @@ private fun DrawScope.brushShape(fill: Brush, head: Brush, bristle: Brush, strok
     }
 }
 
+/** Umriss der ganzen Bürste (Stiel, Kopf, Borsten) als eine Form, in den Koordinaten von [brush]. */
+private val Silhouette: Path by lazy {
+    val k = 1.4f
+    fun rr(x: Float, y: Float, w: Float, h: Float, r: Float) = Path().apply {
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(240f + x * k, 352f + y * k, 240f + (x + w) * k, 352f + (y + h) * k, CornerRadius(r * k)))
+    }
+    var all = rr(40f, 95f, 520f, 56f, 28f)
+    // Stiel und Kopf überlappen leicht, die Borsten reichen in den Kopf hinein: so entsteht keine Lücke
+    val parts = listOf(rr(540f, 80f, 200f, 86f, 26f)) + (0 until 6).map { i -> rr(570f + i * 28f, 36f, 18f, 50f, 8f) }
+    for (p in parts) all = Path().apply { op(all, p, androidx.compose.ui.graphics.PathOperation.Union) }
+    all
+}
+
 /** Zahnbürste aus dem Entwurf (Raster 800 × 220), in die 1600 × 1000-Zeichnung gesetzt. */
 private fun DrawScope.brush(p: Float, t: Float) {
     val k = 1.4f
     fun o(x: Float, y: Float) = Offset(240f + x * k, 352f + y * k)
     fun sz(w: Float, h: Float) = Size(w * k, h * k)
     val ink = Color(0xFF24123A)
-    // Durchsichtiger Umriss der ganzen Bürste
-    drawRoundRect(Color.White.copy(alpha = 0.35f), o(40f, 95f), sz(520f, 56f), CornerRadius(28f * k))
-    drawRoundRect(Color.White.copy(alpha = 0.35f), o(540f, 80f), sz(200f, 86f), CornerRadius(26f * k))
-    for (i in 0 until 6) {
-        drawRoundRect(Color.White.copy(alpha = 0.5f), o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k))
-        drawRoundRect(ink.copy(alpha = 0.5f), o(570f + i * 28f, 36f), sz(18f, 50f), CornerRadius(8f * k), style = Stroke(6f * k))
-    }
+    // Noch nicht geladen: die ganze Bürste als EINE durchsichtige Silhouette, ohne Kanten zwischen Stiel,
+    // Kopf und Borsten (Konni, 11.12.2026). Die Teile werden zu einer Form vereint und einmal gefüllt.
+    drawPath(Silhouette, Color.White.copy(alpha = 0.42f))
     // Bunt, so weit geladen: blauer Griff mit Glanz, mintfarbener Kopf, weiße Borsten
     val x = o(40f, 0f).x + (o(740f, 0f).x - o(40f, 0f).x) * p
     // ganz geladen: nicht mehr beschneiden, sonst fehlt rechts die halbe Kontur des Kopfes
