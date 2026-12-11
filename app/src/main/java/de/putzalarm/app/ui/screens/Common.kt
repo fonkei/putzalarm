@@ -89,6 +89,21 @@ fun ChildAvatar(photo: String?, avatar: Int, photoDir: File, size: Dp, modifier:
     }
 }
 
+/** Bild eines Kindes ohne Kreis: Foto füllt die Fläche, sonst steht das Monster frei (Glanz-Comic-Profilkarten). */
+@Composable
+fun ChildPicture(child: Child, photoDir: File, modifier: Modifier = Modifier) {
+    val bmp = remember(child.photo) {
+        child.photo?.let { runCatching { BitmapFactory.decodeFile(File(photoDir, it).path)?.asImageBitmap() }.getOrNull() }
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else {
+            val m = AvatarMonsters[child.avatar.coerceIn(0, AvatarMonsters.lastIndex)]
+            GermImage(m.color, m.kind, Modifier.fillMaxWidth(0.62f))
+        }
+    }
+}
+
 @Composable
 fun ChildAvatar(child: Child, photoDir: File, size: Dp, modifier: Modifier = Modifier) =
     ChildAvatar(child.photo, child.avatar, photoDir, size, modifier)

@@ -261,17 +261,30 @@ private fun Tile(
         else {
             // Noch nicht gewonnen: wirklich versteckt. Man sieht nur ein verpacktes Geschenk
             // (bzw. eine verschlossene Schatzkiste), nicht was drin ist (Konni, 07.12.2026).
-            Box(Modifier.fillMaxSize().padding(bottom = if (need < 0) 0.u else 2.2.u), contentAlignment = Alignment.Center) {
-                if (need < 0) ChestIcon(Modifier.fillMaxWidth(0.8f))
-                else GiftIcon(Modifier.fillMaxWidth(0.6f).heightIn(max = 9.u), color = GiftTint)
-            }
-            if (need >= 0) Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 0.2.u),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(0.3.u),
-            ) {
-                Star(true, Modifier.width(1.9.u))
-                BasicText("$need", style = lilita(1.9, Color.White))
+            // Geschenk oben, darunter eine dunkle Pille mit den fehlenden Sternen. Die Schrift passt sich der
+            // Kachelbreite an, damit sie auch auf den kleinen Umhang-Kacheln lesbar bleibt (Konni, 11.12.2026).
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val unit = 1.u
+                val digits = "$need".length.coerceAtLeast(1)
+                val text = minOf(1.9f, (maxWidth / unit) / (1.6f + 0.62f * digits)).coerceAtLeast(1.1f)
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        if (need < 0) ChestIcon(Modifier.fillMaxWidth(0.8f))
+                        else GiftIcon(Modifier.fillMaxWidth(0.6f).heightIn(max = 9.u), color = GiftTint)
+                    }
+                    if (need >= 0) Row(
+                        Modifier.background(M.Ink.copy(alpha = 0.8f), RoundedCornerShape(2.u))
+                            .padding(horizontal = (text * 0.35f).u, vertical = (text * 0.1f).u),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy((text * 0.15f).u),
+                    ) {
+                        Star(true, Modifier.width((text * 0.95f).u))
+                        BasicText("$need", style = lilita(text, Color.White), maxLines = 1, softWrap = false)
+                    }
+                }
             }
         }
     }
