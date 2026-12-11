@@ -106,7 +106,6 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
     ) {
         Box(Modifier.weight(0.75f).fillMaxHeight()) {
             de.putzalarm.app.ui.theme.HeroGlow(Backdrop.DOTS, Modifier.align(Alignment.Center).fillMaxWidth(1.3f).aspectRatio(1f))
-            de.putzalarm.app.ui.theme.FloorShadow(Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.7f).height(4.u))
             RoundIconButton(Icon.BACK, onBack, Modifier.align(Alignment.TopStart), size = 6.u)
             Mascot(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.u).fillMaxHeight(0.88f), pose = preview, onTap = { preview = null })
         }
@@ -131,13 +130,24 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                     ) { Mascot(Modifier.fillMaxSize(), pose = HeroPose.FLEX, outfit = outfit.copy(costume = c), still = true) }
                 }
             }
-            Shelf {
-                CapeColors.forEachIndexed { i, col ->
-                    val need = child.capeStars(i)
-                    Tile(
-                        Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.cape == col,
-                        onClick = { if (child.stars >= need) onPick(child.copy(cape = i)) else locked(need) },
-                    ) { CapeSwatch(col, Modifier.fillMaxSize().padding(0.8.u)) }
+            // Umhänge in Reihen zu sechst: alle elf in einer Reihe waren so schmal, dass die Sternenzahl
+            // abgeschnitten wurde (Konni, 11.12.2026). Die letzte Reihe wird mit leeren Plätzen aufgefüllt.
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(1.2.u),
+                verticalArrangement = Arrangement.spacedBy(1.2.u),
+            ) {
+                CapeColors.indices.chunked(CapesPerRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.2.u)) {
+                        row.forEach { i ->
+                            val col = CapeColors[i]
+                            val need = child.capeStars(i)
+                            Tile(
+                                Modifier.weight(1f).aspectRatio(0.8f), need, child.stars, selected = outfit.cape == col,
+                                onClick = { if (child.stars >= need) onPick(child.copy(cape = i)) else locked(need) },
+                            ) { CapeSwatch(col, Modifier.fillMaxSize().padding(0.8.u)) }
+                        }
+                        repeat(CapesPerRow - row.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
             // Hüte und Helme, dann Brillen; das erste Feld zieht alles aus. Kisten-Teile gibt es nur auf der Schatzkarte.
@@ -289,6 +299,9 @@ private fun Tile(
         }
     }
 }
+
+/** So viele Umhänge stehen nebeneinander, dann beginnt eine neue Reihe. */
+private const val CapesPerRow = 6
 
 /** Gesperrte Kacheln: ein ruhiges Lila-Geschenk, damit der Schrank nicht zu bunt wird. */
 private val GiftTint = Color(0xFF8A63D2)
