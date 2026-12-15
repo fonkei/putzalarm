@@ -94,8 +94,9 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         speakVoice = male ?: system ?: best
         // Ersatzlösung ohne Männerstimme: die vorhandene Stimme etwas tiefer, wenn sie sicher eine Frau ist.
         basePitch = if (male == null && speakVoice?.let { gender(it) } == FEMALE) 0.8f else 1f
-        // Für die Monster-Rufe lieber eine Frauenstimme (klingt hochgepitcht niedlicher).
-        monsterVoice = (de.filter { gender(it) == FEMALE }.maxWithOrNull(ranking)
+        // Monster-Rufe: genau wie vor der Männerstimmen-Auswahl (Google „dea“/„deb“, sonst eine andere als Bürsti).
+        // Nicht an die Geschlechter-Erkennung anpassen: Konni gefallen die Rufe so, wie sie waren.
+        monsterVoice = (de.filter { "-dea-" in it.name || "-deb-" in it.name }.maxByOrNull { if (it.isNetworkConnectionRequired) 0 else 1 }
             ?: best.takeIf { it != speakVoice }
             ?: de.firstOrNull { it != speakVoice }) ?: speakVoice
         ready = true
