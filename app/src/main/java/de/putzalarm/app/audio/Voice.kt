@@ -300,8 +300,8 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
             .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
             .thenBy { if (it.locale.country == "DE") 1 else 0 }
 
-        /** Englische Sätze (normalisiert) -> wie Bürstis deutsche Stimme sie aussprechen soll. */
-        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Halk Smäsch!")
+        /** Englische Sätze (normalisiert) -> wie Bürstis deutsche Stimme sie aussprechen soll („Hallk Smesch“ mit kurzem a und e wie in „Mensch“). */
+        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Hallk Smesch!")
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
         private fun germanVoices(t: TextToSpeech) = runCatching {
