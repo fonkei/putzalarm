@@ -23,7 +23,7 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
     // Dezember 2026: „Six seven“ (ohne Sterne für alle frei, er ruft es dazu)
     SIXSEVEN("sixseven", 4, 188),
     // 21.12.2026: Fallrückzieher, nur für den Signature-Move im Fußball-Anzug (Bilder nur für dieses Kostüm)
-    FALLRUECK("fallrueck", 4, 300),
+    FALLRUECK("fallrueck", 8, 190),
     // 21.12.2026: Netz-Schuss mit ausgestrecktem Arm, nur für den Signature-Move im Spinnen-Anzug
     NETZ("netz", 4, 300);
 
