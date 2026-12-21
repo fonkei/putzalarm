@@ -1620,11 +1620,20 @@ CLIPS.kickup={T:.9,stiff:2.4,ball:true,keys:[
   {L:{r:.95,e:.75,c:.4,f:.3},R:{r:.6,e:.5,c:.4,f:-.25},FR:[-.06,.36,.22,0,.15],FL:[-.02,0,0],hp:[.09,-.06,0],hr:[0,.08,-.06],ch:[.16,0,0],hd:[.4,0,0],nk:[.15,0,0],up:.03}]};
 // Fallrückzieher (Signature-Move im Fußball-Anzug, 21.12.2026): Absprung, Schussbein schwingt seitlich ganz hoch über Kopfhöhe,
 // das andere Bein angezogen, Arme zum Abfangen ausgebreitet. Das Kippen nach hinten macht die App, indem sie das Bild dreht.
-CLIPS.fallrueck={T:1.2,stiff:2.4,noBall:true,keys:[
-  {FL:[-.12,0,0],FR:[.12,0,0],hp:[0,-.32,0],ch:[.2,0,0],hd:[.1,0,0],L:{f:-.5,r:.45,e:.5,c:.3},R:{f:-.5,r:.45,e:.5,c:.3}},
-  {FL:[-.15,.45,.1,0,.4],FR:[.9,1.6,.05,1.2,-.2],hp:[-.08,-.1,0],hr:[0,0,.25],sp:[0,0,.15],hd:[0,.1,-.15],rt:.2,L:{r:1.4,e:.3,c:.2},R:{r:1.2,e:.4,c:.2}},
-  {FL:[-.2,.6,.1,0,.6],FR:[1.35,2.85,.05,1.2,-.3],hp:[-.12,-.14,0],hr:[0,0,.38],sp:[0,0,.2],ch:[0,0,.08],hd:[0,.15,-.22],rt:.3,L:{r:1.7,e:.2,c:.2},R:{r:1.0,e:.3,c:.2}},
-  {FL:[-.12,.35,.1,0,.4],FR:[1.15,2.3,.05,1.2,-.3],hp:[-.1,-.12,0],hr:[0,0,.32],sp:[0,0,.18],hd:[0,.1,-.2],rt:.3,L:{r:1.5,e:.3,c:.2},R:{r:1.1,e:.3,c:.2}}]};
+CLIPS.fallrueck={T:1.25,stiff:2.6,noBall:true,keys:(()=>{
+  // Acht Bilder: Hocke, Absprung, Schussbein schwingt gestreckt seitlich hoch (zeigt nach oben, wenn die App ihn kippt),
+  // schwingt durch und kommt zur Landung wieder runter. Fuß gestreckt, nicht verdreht.
+  const arms={L:{r:1.55,f:.15,e:.25,c:.3},R:{r:1.55,f:.15,e:.25,c:.3}};
+  const air=(fr,fl,hr)=>Object.assign({FR:fr,FL:fl,hp:[0,-.06,0],hr:[0,0,hr],sp:[0,0,hr*.5],hd:[.05,0,-hr*.4]},arms);
+  return [
+    {FL:[-.12,0,0],FR:[.12,0,0],hp:[0,-.3,0],ch:[.18,0,0],hd:[.08,0,0],L:{f:-.45,r:.5,e:.5,c:.3},R:{f:-.45,r:.5,e:.5,c:.3}},
+    air([.2,.35,.05,0,.5],[-.12,.3,.05,0,.5],.05),
+    air([.6,.75,.05,0,.6],[-.18,.5,.1,0,.6],.12),
+    air([.95,1.05,.05,0,.7],[-.2,.55,.1,0,.6],.18),
+    air([.8,1.4,.05,0,.7],[-.18,.5,.1,0,.6],.2),
+    air([.55,.8,.05,0,.5],[-.15,.4,.08,0,.5],.12),
+    air([.2,.3,.05,0,.4],[-.12,.25,.05,0,.4],.05),
+    {FL:[-.12,0,0],FR:[.12,0,0],hp:[0,-.22,0],ch:[.1,0,0],L:{r:1.0,e:.4,c:.3},R:{r:1.0,e:.4,c:.3}}];})()};
 // Netz-Schuss (Signature-Move im Spinnen-Anzug, 21.12.2026): Arm gerade ausgestreckt, Handgelenk nach hinten geknickt
 // wie beim Netz-Abschießen, erst rechts, dann beide Arme; der andere Arm am Anfang vor der Brust.
 CLIPS.netz={T:1.2,stiff:2.6,keys:(()=>{

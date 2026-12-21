@@ -694,17 +694,72 @@ private fun DrawScope.drawWave(t: Float, u: Float) {
         val bx = f - ((i * 71) % 100) / 100f * w * 0.35f
         drawCircle(Color.White, (0.8f + (i % 3) * 0.5f) * u, Offset(bx, waveSurface(bx, t, w, h, u) - 0.5f * u), alpha = a)
     }
-    // Haiflosse schwimmt mit
+    // Ein ganzer Hai schwimmt in der Welle mit (Konni, 21.12.2026: nicht nur die Flosse)
     val fx = f - w * 0.42f
-    val fy = waveSurface(fx, t, w, h, u) + h * 0.02f
-    val fin = Path().apply {
-        moveTo(fx - 5f * u, fy)
-        quadraticBezierTo(fx - 1f * u, fy - 6f * u, fx + 3f * u, fy - 11f * u)
-        quadraticBezierTo(fx + 3f * u, fy - 4f * u, fx + 6f * u, fy)
-        close()
+    val fy = waveSurface(fx, t, w, h, u) + h * 0.05f + sin(t * 5f) * 0.8f * u
+    drawShark(Offset(fx, fy), 40f * u, sin(t * 4f) * 6f, t, u, a)
+}
+
+/** Freundlicher Comic-Hai, schwimmt nach rechts: Körper, Schwanz, Rückenflosse, heller Bauch, Auge und grinsendes Maul. */
+private fun DrawScope.drawShark(c: Offset, l: Float, tilt: Float, t: Float, u: Float, a: Float) {
+    fun P(x: Float, y: Float) = Offset(c.x + x * l, c.y + y * l)
+    val ink = M.Ink
+    val skin = Color(0xFF6B7F95)
+    val outline = Stroke(0.4f * u, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    rotate(tilt, c) {
+        // Schwanz wedelt
+        val wag = sin(t * 12f) * 0.05f
+        val tail = Path().apply {
+            moveTo(P(-0.4f, 0.01f).x, P(-0.4f, 0.01f).y)
+            lineTo(P(-0.63f, -0.22f + wag).x, P(-0.63f, -0.22f + wag).y)
+            quadraticBezierTo(P(-0.54f, 0.01f).x, P(-0.54f, 0.01f).y, P(-0.63f, 0.19f + wag).x, P(-0.63f, 0.19f + wag).y)
+            close()
+        }
+        drawPath(tail, skin, alpha = a); drawPath(tail, ink, alpha = a, style = outline)
+        val fin = Path().apply {
+            moveTo(P(-0.06f, -0.14f).x, P(-0.06f, -0.14f).y)
+            quadraticBezierTo(P(0f, -0.32f).x, P(0f, -0.32f).y, P(0.08f, -0.38f).x, P(0.08f, -0.38f).y)
+            quadraticBezierTo(P(0.08f, -0.22f).x, P(0.08f, -0.22f).y, P(0.16f, -0.14f).x, P(0.16f, -0.14f).y)
+            close()
+        }
+        drawPath(fin, skin, alpha = a); drawPath(fin, ink, alpha = a, style = outline)
+        val body = Path().apply {
+            moveTo(P(0.5f, 0.02f).x, P(0.5f, 0.02f).y)
+            cubicTo(P(0.3f, -0.2f).x, P(0.3f, -0.2f).y, P(-0.15f, -0.17f).x, P(-0.15f, -0.17f).y, P(-0.42f, -0.02f).x, P(-0.42f, -0.02f).y)
+            lineTo(P(-0.42f, 0.04f).x, P(-0.42f, 0.04f).y)
+            cubicTo(P(-0.15f, 0.17f).x, P(-0.15f, 0.17f).y, P(0.3f, 0.17f).x, P(0.3f, 0.17f).y, P(0.5f, 0.02f).x, P(0.5f, 0.02f).y)
+            close()
+        }
+        drawPath(body, skin, alpha = a)
+        val belly = Path().apply {
+            moveTo(P(0.48f, 0.04f).x, P(0.48f, 0.04f).y)
+            cubicTo(P(0.3f, 0.16f).x, P(0.3f, 0.16f).y, P(-0.15f, 0.16f).x, P(-0.15f, 0.16f).y, P(-0.4f, 0.04f).x, P(-0.4f, 0.04f).y)
+            cubicTo(P(-0.1f, 0.07f).x, P(-0.1f, 0.07f).y, P(0.3f, 0.08f).x, P(0.3f, 0.08f).y, P(0.48f, 0.04f).x, P(0.48f, 0.04f).y)
+            close()
+        }
+        drawPath(belly, Color(0xFFEFF4F8), alpha = a)
+        drawPath(body, ink, alpha = a, style = outline)
+        // Brustflosse, Kiemen, Auge, grinsendes Maul mit Zähnchen
+        val side = Path().apply {
+            moveTo(P(0.1f, 0.09f).x, P(0.1f, 0.09f).y); lineTo(P(-0.02f, 0.27f).x, P(-0.02f, 0.27f).y); lineTo(P(0.2f, 0.11f).x, P(0.2f, 0.11f).y); close()
+        }
+        drawPath(side, skin, alpha = a); drawPath(side, ink, alpha = a, style = outline)
+        for (i in 0 until 3) drawLine(ink, P(0.17f + i * 0.035f, -0.05f), P(0.15f + i * 0.035f, 0.05f), 0.3f * u, alpha = a)
+        drawCircle(Color.White, 0.045f * l, P(0.33f, -0.05f), alpha = a)
+        drawCircle(ink, 0.025f * l, P(0.34f, -0.05f), alpha = a)
+        val mouth = Path().apply {
+            moveTo(P(0.27f, 0.07f).x, P(0.27f, 0.07f).y)
+            quadraticBezierTo(P(0.38f, 0.12f).x, P(0.38f, 0.12f).y, P(0.47f, 0.05f).x, P(0.47f, 0.05f).y)
+        }
+        for (i in 0 until 4) {
+            val x = 0.3f + i * 0.04f
+            val tooth = Path().apply {
+                moveTo(P(x, 0.085f).x, P(x, 0.085f).y); lineTo(P(x + 0.02f, 0.085f).x, P(x + 0.02f, 0.085f).y); lineTo(P(x + 0.01f, 0.06f).x, P(x + 0.01f, 0.06f).y); close()
+            }
+            drawPath(tooth, Color.White, alpha = a)
+        }
+        drawPath(mouth, ink, alpha = a, style = Stroke(0.45f * u, cap = StrokeCap.Round))
     }
-    drawPath(fin, Color(0xFF5B6B7C), alpha = a)
-    drawPath(fin, M.Ink, alpha = a, style = Stroke(0.5f * u))
 }
 
 private fun DrawScope.drawDisco(t: Float, u: Float, a: Float) {
