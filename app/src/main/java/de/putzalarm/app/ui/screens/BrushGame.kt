@@ -409,21 +409,11 @@ class BrushGame(
             "Six seven!" to "Six seven!",
             "Champa Krampa!" to "Tschampa Krampa!",
         ).apply { putAll(XmasScreams) }
-        /** Konni, 2026-12-21: manche Monster machen beim Rausfliegen „Six seven“ (mit den Ärmchen), eins ruft „Champa Krampa“. */
+        /** Konni, 2026-12-21: „Six seven“ (mit den Ärmchen) und „Champa Krampa“ kommen zufällig wie alle anderen Rufe. */
         const val SixSeven = "Six seven!"
-        const val ChampaKrampa = "Champa Krampa!"
-        private val Specials = setOf(SixSeven, ChampaKrampa)
-        private val NormalScreams = Screams.keys.filter { it !in XmasScreams && it !in Specials }
-        fun pickScream(): String {
-            val r = Random.nextFloat()
-            return when {
-                // etwa jeder achte Ruf ist „Six seven“, jeder zwölfte „Champa Krampa“
-                r < 0.12f -> SixSeven
-                r < 0.20f -> ChampaKrampa
-                de.putzalarm.app.ui.art.isChristmasSeason() && r < 0.48f -> XmasScreams.keys.random()
-                else -> NormalScreams.random()
-            }
-        }
+        private val NormalScreams = Screams.keys.filter { it !in XmasScreams }
+        fun pickScream(): String =
+            if (de.putzalarm.app.ui.art.isChristmasSeason() && Random.nextFloat() < 0.35f) XmasScreams.keys.random() else NormalScreams.random()
         val ZoneLines = listOf("Los! Erst oben!", "Jetzt die andere Seite oben!", "Jetzt unten!", "Und jetzt die andere Seite unten!")
     }
 }

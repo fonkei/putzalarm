@@ -172,6 +172,20 @@ private val RewardDecl: List<Reward> = listOf(
     // siehe placeCapes). Index 50 bis 61.
     CapeReward(45, 11), CapeReward(105, 12), CapeReward(165, 13), CapeReward(215, 14), CapeReward(280, 15), CapeReward(340, 16),
     CapeReward(410, 17), CapeReward(470, 18), CapeReward(530, 19), CapeReward(630, 20), CapeReward(770, 21), CapeReward(860, 22),
+    // 21.12.2026: zwölf neue Kostüme (nicht gemischt; Reihenfolge je Kind und Einreihen über den Stand beim Update,
+    // siehe placeCostumes4). Index 62 bis 73.
+    CostumeReward(75, Costume.ASTRONAUT, "der Astronauten-Anzug"),
+    CostumeReward(150, Costume.NINJA, "der Ninja-Anzug"),
+    CostumeReward(240, Costume.DINO, "das Dino-Kostüm"),
+    CostumeReward(300, Costume.ROBOTER, "das Roboter-Kostüm"),
+    CostumeReward(380, Costume.RITTER, "die Ritter-Rüstung"),
+    CostumeReward(450, Costume.HAI, "das Hai-Kostüm"),
+    CostumeReward(560, Costume.MAGIER, "das Zauberer-Kostüm"),
+    CostumeReward(650, Costume.FEUERWEHR, "der Feuerwehr-Anzug"),
+    CostumeReward(740, Costume.PHARAO, "das Pharao-Kostüm"),
+    CostumeReward(840, Costume.EISCREME, "das Eiscreme-Kostüm"),
+    CostumeReward(940, Costume.BLITZ, "der Blitz-Held-Anzug"),
+    CostumeReward(1080, Costume.PILOT, "der Weltraum-Piloten-Anzug"),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
 )
@@ -189,8 +203,11 @@ private val HeroCostumes: Set<Reward> = RewardDecl.subList(47, 50).toSet()
 /** Die zwölf gemusterten Umhänge vom 21.12.2026. */
 private val PatternCapes: List<Reward> = RewardDecl.subList(50, 62)
 private val PatternCapeSet: Set<Reward> = PatternCapes.toSet()
+/** Die zwölf Kostüme vom 21.12.2026 (Astronaut bis Weltraum-Pilot). */
+private val NewCostumes4: List<Reward> = RewardDecl.subList(62, 74)
+private val NewCostume4Set: Set<Reward> = NewCostumes4.toSet()
 /** Alle Gewinne bis zu den Helden-Anzügen: daraus wird wie bisher gemischt, damit sich dort nichts verschiebt. */
-private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet }
+private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet || it in NewCostume4Set }
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -211,11 +228,42 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
  * [seed] 0 = die feste Grund-Reihenfolge.
  */
-fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1): List<Reward> {
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1, base4: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    fun make() = placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3)
+    fun make() = placeCostumes4(placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3), seed, base4)
     if (!remember) return make()
-    return rewardCache.getOrPut(listOf(seed, base, base2, base3)) { make() }
+    return rewardCache.getOrPut(listOf(seed, base, base2, base3, base4)) { make() }
+}
+
+/**
+ * Die zwölf Kostüme vom 21.12.2026: welches Kostüm auf welchem Platz liegt, ist je Kind gemischt. Plätze, die beim
+ * Update schon unter den Sternen des Kindes lagen ([base4]), rücken darüber: ab der nächsten vollen 50 (+20) etwa alle
+ * 45 Sterne eines. So muss sich jedes Kind die neuen Kostüme erst verdienen. Die Plätze der bisherigen Gewinne bleiben.
+ */
+private fun placeCostumes4(list: List<Reward>, seed: Int, base4: Int): List<Reward> {
+    var x = seed.toLong() * 69069L + 4093L
+    fun next(bound: Int): Int {
+        x = x * 6364136223846793005L + 1442695040888963407L
+        return ((x ushr 33) % bound).toInt()
+    }
+    val slots = NewCostumes4.map { it.stars }
+    val order = NewCostumes4.toMutableList()
+    for (i in order.size - 1 downTo 1) {
+        val j = next(i + 1)
+        val t = order[i]; order[i] = order[j]; order[j] = t
+    }
+    val late = { s: Int -> base4 >= 0 && s <= base4 }
+    val taken = list.map { it.stars }.toMutableSet()
+    val start = (maxOf(base4, 0) / 50 + 1) * 50 + 20
+    var moved = 0
+    val placed = order.mapIndexed { i, r ->
+        var s = slots[i]
+        if (late(s)) s = start + 45 * moved++
+        while (s in taken) s += 5
+        taken += s
+        r.at(s)
+    }
+    return (list + placed).sortedBy { it.stars }
 }
 
 /**
@@ -327,7 +375,7 @@ private val rewardCache = java.util.concurrent.ConcurrentHashMap<List<Int>, List
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
 val Child.rewards: List<Reward>
     get() {
-        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3)
+        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3, base4 = rewardBase4)
         if (!isChristmasYet()) return list
         // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
         return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }

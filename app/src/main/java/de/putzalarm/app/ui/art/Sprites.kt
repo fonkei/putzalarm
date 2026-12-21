@@ -34,7 +34,10 @@ enum class Costume(val key: String) { GOLD("gold"), CHROM("chrom"), NEON("neon")
     // Neu im Dezember 2026 (nur hinten anhängen, gespeichert wird [key])
     FUSSBALL("fussball"), BALLERINA("ballerina"), SPINNE("spinne"), WEIHNACHT("weihnacht"), EINHORN("einhorn"),
     // Zweite Runde Dezember 2026
-    FLEDERMAUS("fledermaus"), RIESE("riese"), TRAINER("trainer") }
+    FLEDERMAUS("fledermaus"), RIESE("riese"), TRAINER("trainer"),
+    // 21.12.2026: zwölf neue Kostüme
+    ASTRONAUT("astronaut"), NINJA("ninja"), DINO("dino"), ROBOTER("roboter"), RITTER("ritter"), HAI("hai"), MAGIER("magier"),
+    FEUERWEHR("feuerwehr"), PHARAO("pharao"), EISCREME("eiscreme"), BLITZ("blitz"), PILOT("pilot") }
 
 /** Wo ein Ausrüstungsteil sitzt: auf dem Kopf oder vor den Augen. */
 enum class GearSlot { HAT, GLASSES }
