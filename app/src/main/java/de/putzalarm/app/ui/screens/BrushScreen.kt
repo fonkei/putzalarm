@@ -344,9 +344,10 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
         }
         // Messanzeige für Eltern: Balken = Bewegung am Mund, Strich = Schwelle, Punkt oben = Gesicht erkannt
         if (meter != null) {
-            val bx = 4.5f * u
-            val top = size.height - 36f * u
+            // Rechts neben dem Gebiss-Kasten (der links mittig sitzt: 3,5 u Rand + 18 u breit), damit er den Balken nicht verdeckt
+            val bx = 23.5f * u
             val bh = 22f * u
+            val top = size.height / 2 - bh / 2
             val bwid = 2.2f * u
             drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bx, top), Size(bwid, bh), CornerRadius(0.6f * u))
             val lv = face.motion.coerceIn(0f, 1f)
