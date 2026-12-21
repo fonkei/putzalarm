@@ -221,6 +221,8 @@ data class Child(
     val rewardBase: Int = 0,
     /** Sterne beim Update mit den drei Helden-Anzügen (Dezember 2026, zweite Runde); -1 = noch nicht festgehalten. */
     val rewardBase2: Int = -1,
+    /** Sterne beim Update mit den gemusterten Umhängen (21.12.2026); -1 = noch nicht festgehalten. */
+    val rewardBase3: Int = -1,
     /** Farbe hinter dem Profilbild (Index in ProfileColors); -1 = einheitliche Standardfarbe (Dezember 2026). */
     val cardColor: Int = -1,
 ) {
@@ -399,6 +401,7 @@ class ProfileStore(context: Context) {
         val child = (if (child0.chestOrder.isEmpty()) chestOrderFor(child0, others) else child0)
             .let { if (it.rewardSeed == 0) rewardOrderFor(it, others) else it }
             .let { if (it.rewardBase2 < 0) it.copy(rewardBase2 = it.stars) else it }
+            .let { if (it.rewardBase3 < 0) it.copy(rewardBase3 = it.stars) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -490,6 +493,11 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = all[i].copy(rewardBase2 = all[i].stars)
         }
+        // Ebenso für die gemusterten Umhänge (21.12.2026)
+        for (i in all.indices) if (all[i].rewardBase3 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(rewardBase3 = all[i].stars)
+        }
         return all
     }
 
@@ -562,6 +570,7 @@ class ProfileStore(context: Context) {
                     rewardSeed = o.optInt("rewardSeed"),
                     rewardBase = o.optInt("rewardBase"),
                     rewardBase2 = o.optInt("rewardBase2", -1),
+                    rewardBase3 = o.optInt("rewardBase3", -1),
                     cardColor = o.optInt("cardColor", -1),
                 )
             }
@@ -593,7 +602,7 @@ class ProfileStore(context: Context) {
                     .put("giantTimer", c.giantTimer).put("giantWins", JSONArray(c.giantWins))
                     .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder))
                     .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase)
-                    .put("rewardBase2", c.rewardBase2)
+                    .put("rewardBase2", c.rewardBase2).put("rewardBase3", c.rewardBase3)
                     .put("cardColor", c.cardColor),
             )
         }

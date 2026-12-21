@@ -13,8 +13,23 @@ val CapeColors = listOf(
     Color(0xFFFF3B30), Color(0xFFDDE3EC),
     // Neu im November 2026 (nur hinten anhängen, die Nummer ist gespeichert)
     Color(0xFFFF8A00), Color(0xFF00C2C7), Color(0xFFFFA8D2),
+    // Neu am 21.12.2026: gemusterte Umhänge (Nummer 11 bis 22, siehe CapePatterns); die Farbe ist ihre Grundfarbe für die
+    // alten Bilder ohne 3D
+    Color(0xFFFF8A00), Color(0xFF2F4FD8), Color(0xFFFF3D7F), Color(0xFFE8322B), Color(0xFFFFB3D6), Color(0xFF6B7A40),
+    Color(0xFF3B1F7A), Color(0xFF4CD9A0), Color(0xFF3EE0B0), Color(0xFFFF9A1F), Color(0xFFE8322B), Color(0xFF2F6BFF),
 )
 private val CapeWords = listOf("pinker", "blauer", "goldener", "grüner", "lila", "schwarzer", "roter", "silberner", "oranger", "türkiser", "rosa")
+
+/** Muster der Umhänge ab Nummer 11 (Name wie in design/pro/capes.js und capemuster_<name>.webp); null = einfarbig. */
+val CapePatterns: List<String?> = List(11) { null } + listOf(
+    "regenbogen", "sterne", "streifen", "punkte", "herzen", "tarnmuster", "galaxie", "blumen", "karo", "tiger", "flammen", "blitze",
+)
+private val PatternSpoken = mapOf(
+    "regenbogen" to "ein Regenbogen-Umhang", "sterne" to "ein Sternen-Umhang", "streifen" to "ein bunter Streifen-Umhang",
+    "punkte" to "ein Punkte-Umhang", "herzen" to "ein Herzchen-Umhang", "tarnmuster" to "ein Tarn-Umhang",
+    "galaxie" to "ein Galaxie-Umhang", "blumen" to "ein Blumen-Umhang", "karo" to "ein bunter Karo-Umhang",
+    "tiger" to "ein Tiger-Umhang", "flammen" to "ein Flammen-Umhang", "blitze" to "ein Blitz-Umhang",
+)
 
 /** Etwas, das ein Kind mit gesammelten Sternen für Super Bürsti freischaltet. [stars]: ab so vielen Sternen insgesamt. */
 sealed interface Reward {
@@ -25,7 +40,7 @@ sealed interface Reward {
 
 data class MoveReward(override val stars: Int, val pose: HeroPose, override val spoken: String) : Reward
 data class CapeReward(override val stars: Int, val cape: Int) : Reward {
-    override val spoken get() = "ein ${CapeWords[cape]} Umhang"
+    override val spoken get() = CapePatterns.getOrNull(cape)?.let { PatternSpoken[it] } ?: "ein ${CapeWords[cape]} Umhang"
 }
 data class CostumeReward(override val stars: Int, val costume: Costume, override val spoken: String) : Reward
 
@@ -136,6 +151,10 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(610, Costume.FLEDERMAUS, "der Fledermaus-Held-Anzug"),
     CostumeReward(790, Costume.RIESE, "der grüne Muskel-Riese"),
     CostumeReward(1000, Costume.TRAINER, "das Monster-Trainer-Kostüm"),
+    // 21.12.2026: zwölf gemusterte Umhänge (nicht gemischt; Reihenfolge je Kind und Einreihen über den Stand beim Update,
+    // siehe placeCapes). Index 50 bis 61.
+    CapeReward(45, 11), CapeReward(105, 12), CapeReward(165, 13), CapeReward(215, 14), CapeReward(280, 15), CapeReward(340, 16),
+    CapeReward(410, 17), CapeReward(470, 18), CapeReward(530, 19), CapeReward(630, 20), CapeReward(770, 21), CapeReward(860, 22),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
 )
@@ -150,6 +169,11 @@ private val Mixable: Set<Reward> = RewardDecl.take(MixedCount).toSet()
 private val LateCostumes: Set<Reward> = RewardDecl.subList(42, 47).toSet()
 /** Die drei Helden-Anzüge der zweiten Dezember-Runde (Fledermaus-Held, grüner Riese, Monster-Trainer). */
 private val HeroCostumes: Set<Reward> = RewardDecl.subList(47, 50).toSet()
+/** Die zwölf gemusterten Umhänge vom 21.12.2026. */
+private val PatternCapes: List<Reward> = RewardDecl.subList(50, 62)
+private val PatternCapeSet: Set<Reward> = PatternCapes.toSet()
+/** Alle Gewinne bis zu den Helden-Anzügen: daraus wird wie bisher gemischt, damit sich dort nichts verschiebt. */
+private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet }
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -170,10 +194,44 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
  * [seed] 0 = die feste Grund-Reihenfolge.
  */
-fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1): List<Reward> {
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    if (!remember) return swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed)
-    return rewardCache.getOrPut(Triple(seed, base, base2)) { swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed) }
+    fun make() = placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3)
+    if (!remember) return make()
+    return rewardCache.getOrPut(listOf(seed, base, base2, base3)) { make() }
+}
+
+/**
+ * Die gemusterten Umhänge (21.12.2026): welches Muster auf welchem Platz liegt, ist je Kind gemischt. Plätze, die beim
+ * Update schon unter den Sternen des Kindes lagen ([base3]), rücken darüber: ab der nächsten vollen 50 etwa alle 40 Sterne
+ * einer. So muss sich jedes Kind die neuen Umhänge erst verdienen. Die Plätze der bisherigen Gewinne ändern sich nicht.
+ */
+private fun placeCapes(list: List<Reward>, seed: Int, base3: Int): List<Reward> {
+    var x = seed.toLong() * 40503L + 977L
+    fun next(bound: Int): Int {
+        x = x * 6364136223846793005L + 1442695040888963407L
+        return ((x ushr 33) % bound).toInt()
+    }
+    val slots = PatternCapes.map { it.stars }
+    val order = PatternCapes.toMutableList()
+    for (i in order.size - 1 downTo 1) {
+        val j = next(i + 1)
+        val t = order[i]; order[i] = order[j]; order[j] = t
+    }
+    val late = { s: Int -> base3 >= 0 && s <= base3 }
+    val taken = (list.map { it.stars } + slots.filterNot(late)).toMutableSet()
+    val start = (maxOf(base3, 0) / 50 + 1) * 50
+    var moved = 0
+    val placed = order.mapIndexed { i, r ->
+        var s = slots[i]
+        if (late(s)) {
+            s = start + 40 * moved++
+            while (s in taken) s += 5
+            taken += s
+        }
+        r.at(s)
+    }
+    return (list + placed).sortedBy { it.stars }
 }
 
 /**
@@ -225,15 +283,15 @@ private fun mixRewards(seed: Int, base: Int): List<Reward> {
         return ((x ushr 33) % bound).toInt()
     }
     // Neue Anzüge, die unter den Sternen beim Update lägen, bekommen neue Plätze darüber (etwa alle 45 Sterne einer)
-    val late = Rewards.filter { it in LateCostumes && it.stars <= base }
-    val taken = Rewards.map { it.stars }.toMutableSet()
+    val late = OldRewards.filter { it in LateCostumes && it.stars <= base }
+    val taken = OldRewards.map { it.stars }.toMutableSet()
     val moved = late.mapIndexed { i, r ->
         var s = base + 30 + 45 * i
         while (s in taken) s += 5
         taken += s
         r.at(s)
     }
-    val src = (Rewards - late.toSet() + moved).sortedBy { it.stars }
+    val src = (OldRewards - late.toSet() + moved).sortedBy { it.stars }
     val mixes = { r: Reward -> (r in Mixable || r in moved) && Shuffled.any { it.isInstance(r) } && r.stars > base }
     val out = src.filterNot(mixes).toMutableList()
     for (kind in Shuffled) {
@@ -247,12 +305,12 @@ private fun mixRewards(seed: Int, base: Int): List<Reward> {
     }
     return out.sortedBy { it.stars }
 }
-private val rewardCache = java.util.concurrent.ConcurrentHashMap<Triple<Int, Int, Int>, List<Reward>>()
+private val rewardCache = java.util.concurrent.ConcurrentHashMap<List<Int>, List<Reward>>()
 
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
 val Child.rewards: List<Reward>
     get() {
-        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2)
+        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3)
         if (!isChristmasYet()) return list
         // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
         return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }
@@ -284,6 +342,9 @@ val Child.backdropNow: Backdrop
 val Child.effectNow: Effect
     get() = Effect.entries.getOrNull(effect)?.takeIf { stars >= effectStars(it) } ?: Effect.NONE
 
+/** Nummer des getragenen Umhangs, wenn schon frei (sonst der pinke vom Anfang). */
+val Child.capeNow: Int get() = cape.takeIf { it in CapeColors.indices && stars >= capeStars(it) } ?: 0
+
 /** Was beim Sprung von [before] auf [after] Sterne für dieses Kind neu dazukommt. */
 fun Child.newRewards(before: Int, after: Int) = rewards.filter { it.stars in (before + 1)..after }
 
@@ -293,8 +354,8 @@ fun Child.nextReward() = rewards.firstOrNull { it.stars > stars }
 val Child.outfit: Outfit
     get() {
         val suit = Costume.entries.firstOrNull { it.key == this.costume }?.takeIf { stars >= costumeStars(it) } ?: Costume.GOLD
-        val capeIdx = this.cape.takeIf { it in CapeColors.indices && stars >= capeStars(it) } ?: 0
+        val capeIdx = capeNow
         val gear = listOfNotNull(Gear.of(hat)?.takeIf { it.slot == GearSlot.HAT }, Gear.of(glasses)?.takeIf { it.slot == GearSlot.GLASSES })
             .filter { hasGear(it) }
-        return Outfit(suit, CapeColors[capeIdx], HeroPose.entries.filter { stars >= moveStars(it) }, gear)
+        return Outfit(suit, CapeColors[capeIdx], HeroPose.entries.filter { stars >= moveStars(it) }, gear, CapePatterns.getOrNull(capeIdx))
     }

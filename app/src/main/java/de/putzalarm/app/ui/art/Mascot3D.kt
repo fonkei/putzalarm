@@ -181,6 +181,7 @@ private const val TAG = "Buersti3D"
 private fun Outfit.toJson(pose: HeroPose?) = JSONObject().apply {
     put("costume", costume.key)
     put("cape", String.format("#%06X", cape.toArgb() and 0xFFFFFF))
+    put("capePat", capePattern ?: JSONObject.NULL)
     put("hat", gear.firstOrNull { it.slot == GearSlot.HAT }?.key ?: JSONObject.NULL)
     put("glasses", gear.firstOrNull { it.slot == GearSlot.GLASSES }?.key ?: JSONObject.NULL)
     put("moves", JSONArray(moves.ifEmpty { HeroPose.Basic }.map { it.key }))

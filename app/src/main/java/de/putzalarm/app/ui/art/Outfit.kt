@@ -10,6 +10,8 @@ data class Outfit(
     val moves: List<HeroPose> = HeroPose.Basic,
     /** Getragene Ausrüstung (Hut und Brille); Darth Bürsti trägt seinen Helm und nichts darüber. */
     val gear: List<Gear> = emptyList(),
+    /** Muster des Umhangs (z. B. "sterne", siehe CapePatterns), null = einfarbig in [cape]. */
+    val capePattern: String? = null,
 )
 
 /** Das Outfit des aktuellen Kindes; jede [Mascot] darunter nimmt es. */
