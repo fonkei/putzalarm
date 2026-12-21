@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -95,6 +96,8 @@ fun BrushScreen(
     sensitivity: de.putzalarm.app.data.Sensitivity,
     showMeter: Boolean,
     music: Boolean,
+    /** Signature-Moves an (Elternbereich); aus = keine Blitz-Leiste. Das Testprofil hat sie immer. */
+    superMoves: Boolean = true,
     voice: Voice,
     sfx: Sfx,
     giant: de.putzalarm.app.data.Giant? = null,
@@ -109,6 +112,13 @@ fun BrushScreen(
     val analyzer = remember { if (cameraAllowed) FaceMotionAnalyzer() else null }
     DisposableEffect(Unit) { onDispose { analyzer?.close() } }
 
+    // Signature-Move des Kostüms, das Bürsti gerade trägt (Konni, 21.12.2026).
+    // Testmodus nur im Profil „Konni“ (oder „Test“): alle Moves nacheinander, die Leiste ist nach 4 Sekunden voll,
+    // auch ohne Schrubben. Dabei wird nichts freigeschaltet oder gespeichert, Bürsti zieht das Kostüm nur für den Move an.
+    val superTest = child.name.trim().let { it.equals("Konni", ignoreCase = true) || it.equals("Test", ignoreCase = true) }
+    val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
+    val moveList = if (superTest) SuperMove.entries.let { all -> val i = all.indexOf(ownMove).coerceAtLeast(0); all.drop(i) + all.take(i) }
+    else if (superMoves) listOfNotNull(ownMove) else emptyList()
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
             override fun onCountdown(n: Int) = if (n == 0) sfx.go() else sfx.beep()
@@ -136,7 +146,17 @@ fun BrushScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 voice.say("Boss besiegt! ${giant.name} ist weg! Du bist der Größte!")
             }
-        }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant)
+            override fun onSuper(move: SuperMove) {
+                sfx.superPower()
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                voice.say(move.shout, move.pitch)
+            }
+            override fun onSuperHit(move: SuperMove) {
+                sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant,
+            superMoves = moveList, superSeconds = if (superTest) 4f else null, superWithoutBrushing = superTest)
     }
     // 20. bis 24. Dezember: Der Weihnachtsschlitten fliegt mehrmals vorbei, der Weihnachtsmann ruft „Ho, ho, ho!“
     val sleigh = remember {
@@ -218,7 +238,17 @@ fun BrushScreen(
                 Mascot(Modifier.align(Alignment.Center).fillMaxSize(0.62f), pose = HeroPose.FLEX)
             }
         }
-        GameLayer(game, track, cameraOk, if (showMeter) sensitivity else null, Modifier.fillMaxSize().onSizeChanged { viewSize = Size(it.width.toFloat(), it.height.toFloat()) })
+        GameLayer(
+            game, track, cameraOk, if (showMeter) sensitivity else null,
+            Modifier.fillMaxSize().onSizeChanged { viewSize = Size(it.width.toFloat(), it.height.toFloat()) }.graphicsLayer {
+                // Nach dem Hulk-Aufprall wackelt alles (nur Spiel-Ebene, das Kamerabild bleibt ruhig)
+                @Suppress("UNUSED_VARIABLE") val tick = game.frame
+                val o = superShake(game, unitPx)
+                translationX = o.x
+                translationY = o.y
+            },
+        )
+        SuperHero(game, unitPx)
         sleigh?.let { SleighLayer(it) }
         Hud(game, Modifier.fillMaxSize(), cameraOk, onPause = { paused = true })
         if (game.phase == Phase.COUNTDOWN) CountdownOverlay(game.countdown)
@@ -252,6 +282,9 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
     val bubbleStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 2.1f).toSp() }, color = Color(0xFF2A1033))
     val ploppStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 3.4f).toSp() }, color = M.Yellow)
     val ploppOutline = ploppStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 0.7f).toPx() }))
+    // Comic-Wort beim Signature-Move (z. B. „SMASH!“)
+    val superStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 16f).toSp() }, color = Color(0xFF7BDC5A))
+    val superOutline = superStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 2.4f).toPx() }, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     Canvas(modifier) {
         @Suppress("UNUSED_VARIABLE") val tick = game.frame
         val face = track.face
@@ -272,6 +305,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 drawText(measurer.measure("PLOPP!", ploppStyle), topLeft = tl, alpha = 1f - k)
             }
         }
+        drawSuperBack(game, u)
         // Weiter hinten zuerst, damit die nahen Monster vorne drüber fliegen
         for (g in game.germs.sortedBy { it.z }) {
             val pop = (g.age / 0.25f).coerceAtMost(1f)
@@ -297,6 +331,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
             }
         }
         drawGiantLayer(game, u, size.height)
+        drawSuperFront(game, u) { w, c -> measurer.measure(w, superOutline) to measurer.measure(w, superStyle.copy(color = c)) }
         // Hinweis, wenn das Kind aufhört zu schrubben: eine wackelnde Bürste neben dem Mund
         if (game.idle && game.phase == Phase.RUN) {
             val wob = sin(game.time * 14f) * 1.2f * u
@@ -321,6 +356,34 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
         val bw = 1.6f * u
         drawRoundRect(M.Yellow, Offset(bw / 2, bw / 2), Size(size.width - bw, size.height - bw), CornerRadius(2f * u), style = Stroke(bw))
         drawRoundRect(M.Ink, Offset(bw, bw), Size(size.width - 2 * bw, size.height - 2 * bw), CornerRadius(1.2f * u), style = Stroke(0.5f * u))
+    }
+}
+
+/** Der große Super Bürsti beim Signature-Move: springt ins Bild und macht seinen Kostüm-Move. */
+@Composable
+private fun SuperHero(game: BrushGame, unitPx: Float) {
+    val m = game.superMove ?: return
+    if (!game.superOn) return
+    // Bürsti trägt beim Move das Kostüm des Moves (im Testmodus auch eins, das das Kind noch nicht hat; nichts wird gespeichert)
+    val own = de.putzalarm.app.ui.art.LocalOutfit.current
+    val look = if (own.costume == m.costume) own else own.copy(costume = m.costume, gear = emptyList())
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        Mascot(
+            Modifier.align(Alignment.TopStart).fillMaxHeight(SuperMove.HeroHeight).graphicsLayer {
+                @Suppress("UNUSED_VARIABLE") val tick = game.frame
+                val p = m.hero(game.superT, w, h, unitPx)
+                val o = superShake(game, unitPx)
+                translationX = p.x - size.width / 2 + o.x
+                translationY = p.y - size.height + o.y
+                alpha = if (m.heroVisible(game.superT)) 1f else 0f
+            },
+            pose = game.superPose,
+            outfit = look,
+            // Wie beim Putzen sonst auch: fertige Bilder, damit Kamera und Erkennung flüssig bleiben
+            live3D = false,
+        )
     }
 }
 
@@ -411,6 +474,13 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
         // Timer
         Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
             TimerRing(game, Modifier.size(14.u))
+            if (game.superMove != null) {
+                Spacer(Modifier.height(1.2.u))
+                Canvas(Modifier.size(16.u, 3.u)) {
+                    @Suppress("UNUSED_VARIABLE") val tick = game.frame
+                    drawSuperMeter(game)
+                }
+            }
             Spacer(Modifier.height(2.u))
             ComboBadge(game.combo)
         }
@@ -425,7 +495,8 @@ private fun Hud(game: BrushGame, modifier: Modifier, cameraOk: Boolean, onPause:
         LaunchedEffect(game.combo) {
             if (game.combo >= 2) { cheer = true; delay(1600); cheer = false }
         }
-        if (game.phase != Phase.COUNTDOWN) {
+        // Während des Signature-Moves steht Bürsti groß im Bild (SuperHero), hier unten ist er dann weg
+        if (game.phase != Phase.COUNTDOWN && !game.superOn) {
             Mascot(
                 Modifier.align(Alignment.BottomEnd).fillMaxHeight(0.36f).offset(x = 3.u, y = 2.u),
                 pose = when {

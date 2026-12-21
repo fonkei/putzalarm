@@ -324,6 +324,15 @@ class ProfileStore(context: Context) {
     var rinse by mutableStateOf(prefs.getBoolean("mundspuelen", true))
         private set
 
+    /** Signature-Moves der Kostüme beim Putzen (Blitz-Leiste); aus = Putzen wie früher (Konni, 21.12.2026). */
+    var superMoves by mutableStateOf(prefs.getBoolean("signature_moves", true))
+        private set
+
+    fun updateSuperMoves(on: Boolean) {
+        superMoves = on
+        prefs.edit().putBoolean("signature_moves", on).apply()
+    }
+
     fun updateRinse(on: Boolean) {
         rinse = on
         prefs.edit().putBoolean("mundspuelen", on).apply()

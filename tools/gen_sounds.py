@@ -77,6 +77,10 @@ def norm(x, peak=0.85):
 
 
 def write(name, x):
+    # NUR=super_boom,super_power schreibt nur diese Sounds neu (die alten bleiben unverändert)
+    only = os.environ.get("NUR")
+    if only and name not in only.split(","):
+        return
     os.makedirs(OUT, exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
@@ -146,4 +150,30 @@ write("combo", norm(np.concatenate([bell(f, 0.07) for f in (1047, 1319, 1568, 20
 
 # --- Jubel am Ende: Fanfare ---
 write("fanfare", norm(np.concatenate([bell(523, 0.15), bell(659, 0.15), bell(784, 0.15), bell(1047, 0.25), bell(784, 0.12), bell(1047, 0.8)]), 0.75))
+
+
+# --- Signature-Move (21.12.2026): Aufladen (Ton steigt mit Glitzern) und Wumms beim Treffer ---
+def power():
+    n = int(0.7 * SR)
+    t = np.arange(n) / SR
+    f = 220 * 2 ** (t / 0.7 * 2.2)
+    x = 0.6 * np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR)
+    x *= 0.6 + 0.4 * np.sin(2 * np.pi * 18 * t)
+    x += 0.15 * rng.standard_normal(n) * (t / 0.7)
+    return norm(x * env(n, 0.05, 0.08), 0.7)
+
+
+def boom():
+    n = int(1.1 * SR)
+    t = np.arange(n) / SR
+    f = 120 * np.exp(-t * 4) + 38
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3.2)
+    b, a = butter(2, 900 / (SR / 2))
+    x += 0.8 * lfilter(b, a, rng.standard_normal(n)) * np.exp(-t * 5)
+    x[:200] += np.linspace(1, 0, 200) * rng.standard_normal(200) * 0.6
+    return norm(np.tanh(x * 2.2), 0.95)
+
+
+write("super_power", power())
+write("super_boom", boom())
 print("ok", sorted(os.listdir(OUT)))

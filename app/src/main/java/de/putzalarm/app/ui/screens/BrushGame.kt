@@ -20,7 +20,7 @@ import kotlin.random.Random
 
 class FlyingGerm(
     var x: Float, var y: Float, var vx: Float, var vy: Float, var rot: Float,
-    val spin: Float, val size: Float, val color: Color, val kind: GermKind, val seed: Float,
+    var spin: Float, val size: Float, val color: Color, val kind: GermKind, val seed: Float,
     val life: Float, val scream: String?,
     /** Tiefe: > 0 fliegt auf die Kamera zu (wird größer), < 0 fliegt nach hinten weg (wird kleiner). */
     val vz: Float = 0f,
@@ -31,6 +31,29 @@ class FlyingGerm(
 ) {
     val pattern: Pattern get() = album?.pattern ?: Pattern.PLAIN
     var age = 0f
+
+    /** Signature-Move: hängt erschrocken in der Luft (fliegt zu [tx], [ty]), [ph] = eigener Wackel-Takt. */
+    var held = false
+    var tx = 0f
+    var ty = 0f
+    var ph = 0f
+    /** Vom Move getroffen: fliegt ohne Bremsen aus dem Bild. */
+    var blasted = false
+    /** Von der Welle mitgenommen: [off] hinter der Vorderkante, [dy] über dem Wasser. */
+    var carried = false
+    var off = 0f
+    var dy = 0f
+    /** Wird erst so viele Sekunden nach dem Treffer getroffen (z. B. Wurfstern für Wurfstern). */
+    var delay = 0f
+    /** Schwebt davon (schwerelos, in einer Seifenblase). */
+    var floating = false
+    /** Zerplatzt im nächsten Bild. */
+    var pop = false
+    /** Wird in den Fangball gesaugt: Startpunkt und Zeit. */
+    var sucked = false
+    var sx = 0f
+    var sy = 0f
+    var sT = 0f
 
     /** Größenfaktor durch die Tiefe, 1 = auf Höhe des Mundes. */
     var z = 1f
@@ -61,6 +84,9 @@ interface GameEvents {
     fun onGiantArrive(giant: Giant) {}
     fun onGiantHit() {}
     fun onGiantBeaten(giant: Giant) {}
+    /** Signature-Move startet (Blitz-Leiste voll) und trifft die Monster. */
+    fun onSuper(move: SuperMove) {}
+    fun onSuperHit(move: SuperMove) {}
 }
 
 /** [zoneStars]: 0 bis 3 Sterne je Kieferzone, je nachdem, wie lange dort wirklich geschrubbt wurde. */
@@ -96,6 +122,12 @@ class BrushGame(
     private val album: List<Monster> = emptyList(),
     /** Riesen-Boss, der in dieser Runde auftaucht, oder null. */
     val giant: Giant? = null,
+    /** Signature-Move des aktuellen Kostüms (leer, wenn es keinen hat). Mehrere: einer nach dem anderen (Testmodus). */
+    private val superMoves: List<SuperMove> = emptyList(),
+    /** Sekunden Schrubben, bis die Blitz-Leiste voll ist; null = etwa zweimal pro Runde. */
+    superSeconds: Float? = null,
+    /** Testmodus: die Leiste lädt auch ohne Schrubben. */
+    private val superWithoutBrushing: Boolean = false,
 ) {
     var phase by mutableStateOf(Phase.COUNTDOWN); private set
     var countdown by mutableIntStateOf(3); private set
@@ -139,6 +171,19 @@ class BrushGame(
     private var shotAcc = 0f
     private var hitSoundT = 0f
 
+    // Signature-Move: Die Blitz-Leiste füllt sich beim Schrubben (voll nach [superLen] Sekunden), dann macht Bürsti den Move
+    /** 0 bis 1; wird jedes Bild gelesen, darum kein Compose-Zustand. */
+    var superCharge = 0f; private set
+    var superOn by mutableStateOf(false); private set
+    var superPose by mutableStateOf(de.putzalarm.app.ui.art.HeroPose.BRUSH); private set
+    /** Zeit seit dem Start des Moves. */
+    var superT = 0f; private set
+    /** Etwa zweimal pro Runde, wenn gut geschrubbt wird. */
+    private val superLen = superSeconds ?: maxOf(18f, duration * 0.36f)
+    private var superCount = 0
+    /** Der Move, der als Nächstes (oder gerade) dran ist. */
+    var superMove: SuperMove? = superMoves.firstOrNull(); private set
+
     val result get() = SessionResult(
         monsters, zoneDone.toList(), zoneStars.toList(), chased.toMap(),
         giant?.id?.takeIf { giantPhase != GiantPhase.WAITING }, giantPhase == GiantPhase.BEATEN,
@@ -181,15 +226,18 @@ class BrushGame(
                 } else idleHintT = 4f
                 // Jedes herausfliegende Monster zählt. Wie viele es pro Sekunde sind, hängt davon ab, wie kräftig
                 // geschrubbt wird (0,6 bis 3 pro Sekunde) und von der Combo; so ist die Zahl jedes Mal anders.
-                if (active) {
+                if (superOn) stepSuper(dt)
+                else if (active) {
                     spawnAcc += dt * (0.6f + 2.4f * intensity.coerceIn(0f, 1f)) * (0.8f + 0.12f * combo)
                     while (spawnAcc >= 1f) {
                         spawnAcc -= 1f
                         spawn(mouth, unitPx)
                     }
                 }
+                chargeSuper(dt, active, mouth, unitPx, w, h)
                 stepGiant(dt, active, mouth, unitPx, w, h)
                 if (elapsed >= duration) {
+                    if (superOn) endSuper()
                     if (giantPhase == GiantPhase.FIGHT || giantPhase == GiantPhase.ARRIVING) { giantPhase = GiantPhase.ESCAPED; giantT = 0f }
                     closeZone()
                     secondsLeft = 0
@@ -240,12 +288,126 @@ class BrushGame(
         }
     }
 
+    private fun chargeSuper(dt: Float, active: Boolean, mouth: Offset, u: Float, w: Float, h: Float) {
+        val m = superMove ?: return
+        if (superOn) return
+        // Wer schrubbt, lädt auf; wer lange Pause macht, verliert langsam etwas
+        if (active || superWithoutBrushing) superCharge = (superCharge + dt / superLen).coerceAtMost(1f)
+        else if (idle) superCharge = (superCharge - dt * 0.03f).coerceAtLeast(0f)
+        if (superCharge >= 1f && elapsed < duration - m.total - 1f && giantPhase != GiantPhase.ARRIVING) startSuper(m, mouth, u, w, h)
+    }
+
+    private fun startSuper(m: SuperMove, mouth: Offset, u: Float, w: Float, h: Float) {
+        superOn = true
+        superT = 0f
+        superPose = m.pose(0f)
+        // Alle Monster, die gerade fliegen, bleiben erschrocken stehen ...
+        for (g in germs) if (!g.blasted && !g.carried && g.vz == 0f) hold(g, g.x, g.y)
+        // ... und noch ein ganzer Schwung kommt aus dem Mund und verteilt sich übers Bild
+        repeat(12) {
+            val g = spawn(mouth, u)
+            hold(g, w * (0.1f + Random.nextFloat() * 0.8f), h * (0.14f + Random.nextFloat() * 0.56f))
+        }
+        events.onSuper(m)
+    }
+
+    private fun hold(g: FlyingGerm, x: Float, y: Float) {
+        g.held = true
+        g.tx = x
+        g.ty = y
+        g.ph = Random.nextFloat() * 6.28f
+        g.delay = Random.nextFloat() * (superMove?.spread ?: 0f)
+    }
+
+    private fun stepSuper(dt: Float) {
+        val m = superMove ?: return
+        val before = superT
+        superT += dt
+        val p = m.pose(superT)
+        if (p != superPose) superPose = p
+        if (before < m.hit && superT >= m.hit) {
+            // Riesen-Bosse nehmen nur Schaden (ein Viertel), der Move allein besiegt sie nicht
+            if (giantPhase == GiantPhase.FIGHT) {
+                giantHp = (giantHp - giantHpMax * 0.25f).coerceAtLeast(minOf(giantHp, 1f))
+                giantHit = 1f
+            }
+            events.onSuperHit(m)
+        }
+        if (superT >= m.hit && m.fate != SuperFate.CARRY) {
+            val front = if (m.sweep != 0) m.sweepFront(superT, lastW) else 0f
+            for (g in germs) if (g.held) {
+                val reached = when {
+                    m.sweep > 0 -> g.x < front
+                    m.sweep < 0 -> g.x > front
+                    else -> superT >= m.hit + g.delay
+                }
+                if (reached) trigger(g, m)
+            }
+        }
+        if (superT >= m.total) endSuper()
+    }
+
+    private fun endSuper() {
+        superOn = false
+        superCharge = 0f
+        superPose = de.putzalarm.app.ui.art.HeroPose.BRUSH
+        germs.removeAll { it.held || it.carried || it.sucked }
+        superCount++
+        if (superMoves.isNotEmpty()) superMove = superMoves[superCount % superMoves.size]
+    }
+
+    /** Das Monster wird vom Move getroffen und verschwindet auf die Art des Moves. */
+    private fun trigger(g: FlyingGerm, m: SuperMove) {
+        g.held = false
+        val u = lastU
+        val r = Random.nextFloat()
+        when (m.fate) {
+            SuperFate.UP -> {
+                g.blasted = true
+                g.vy = -(70f + r * 40f) * u
+                g.vx = (g.x - lastW * 0.5f) / lastW * 90f * u + (Random.nextFloat() - 0.5f) * 30f * u
+                g.spin = (if (Random.nextBoolean()) -1f else 1f) * (500f + r * 300f)
+            }
+            SuperFate.OUT -> {
+                g.blasted = true
+                val from = if (m == SuperMove.MACHT) superHand(this, lastW, lastH, u)
+                else m.hero(superT, lastW, lastH, u) - Offset(0f, lastH * 0.3f)
+                val dx = g.x - from.x
+                val dy = g.y - from.y
+                val l = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+                g.vx = dx / l * 130f * u
+                g.vy = dy / l * 130f * u
+                g.spin = 700f
+            }
+            SuperFate.FLOAT -> {
+                g.blasted = true
+                g.floating = true
+                g.vx = (Random.nextFloat() - 0.5f) * 20f * u
+                g.vy = -(18f + r * 12f) * u
+                g.spin = (Random.nextFloat() - 0.5f) * 120f
+            }
+            SuperFate.POP -> g.pop = true
+            SuperFate.SUCK -> { g.sucked = true; g.sx = g.x; g.sy = g.y; g.sT = 0f }
+            SuperFate.PUSH -> {
+                g.blasted = true
+                g.vx = m.sweep * (110f + r * 30f) * u
+                g.vy = (Random.nextFloat() * 40f - 30f) * u
+                g.spin = 600f * m.sweep
+            }
+            SuperFate.CARRY -> Unit
+        }
+    }
+
+    private var lastU = 1f
+    private var lastW = 1f
+    private var lastH = 1f
+
     private fun closeZone() {
         zoneStars[zone] = starsFor(zoneActive[zone] / zoneLen)
         zoneDone[zone] = zoneStars[zone] >= 2
     }
 
-    private fun spawn(mouth: Offset, u: Float) {
+    private fun spawn(mouth: Offset, u: Float): FlyingGerm {
         val side = Random.nextFloat() < 0.2f
         val deg = if (side) (if (Random.nextBoolean()) Random.nextFloat() * 35f - 5f else 185f - Random.nextFloat() * 35f)
         else -170f + Random.nextFloat() * 160f
@@ -263,7 +425,7 @@ class BrushGame(
         val sixSeven = scream == SixSeven
         // Etwa jedes dritte Monster ist ein alter Bekannter aus dem Album
         val pick = if (album.isNotEmpty() && Random.nextFloat() < 0.35f) album.random().takeIf { !sixSeven || it.pattern == Pattern.PLAIN } else null
-        germs += FlyingGerm(
+        val germ = FlyingGerm(
             x = mouth.x + (Random.nextFloat() - 0.5f) * 3f * u,
             y = mouth.y + (Random.nextFloat() - 0.5f) * 1.5f * u,
             vx = cos(a) * speed, vy = sin(a) * speed,
@@ -272,16 +434,73 @@ class BrushGame(
             color = pick?.color ?: GermColors.random(), kind = pick?.kind ?: GermKind.entries.random(), seed = Random.nextFloat() * 6f,
             life = if (vz > 0f) 9f else 1.3f + Random.nextFloat() * 1.1f, scream = scream, vz = vz, album = pick, sixSeven = sixSeven,
         )
+        germs += germ
         if (pick != null) chased[pick.id] = (chased[pick.id] ?: 0) + 1
         monsters++
+        return germ
     }
 
     private fun animate(dt: Float, u: Float, w: Float, h: Float) {
+        lastU = u; lastW = w; lastH = h
         val drag = 1f - 0.7f * dt
+        val m = superMove
         val iter = germs.iterator()
         while (iter.hasNext()) {
             val g = iter.next()
             g.age += dt
+            if (g.held && m != null) {
+                // Hängt erschrocken in der Luft; bei Darth hebt die Macht alle langsam an
+                val k = (dt * 5f).coerceAtMost(1f)
+                var ty = g.ty
+                if (m == SuperMove.MACHT && superT > 0.45f) ty -= ((superT - 0.45f) / 1.2f).coerceAtMost(1f) * h * 0.12f
+                g.x += (g.tx - g.x) * k
+                g.y += (ty - g.y) * k
+                g.rot += sin(g.age * 3f + g.ph) * 20f * dt
+                if ((m == SuperMove.MACHT && superT > 0.45f) || (m == SuperMove.FROST && superT > 1.1f)) g.x += sin(g.age * 47f + g.ph) * 0.25f * u
+                // Die Welle nimmt jeden mit, den ihre Vorderkante erreicht
+                if (m.fate == SuperFate.CARRY && superT > m.hit && g.x < waveFront(superT, w) + w * 0.02f) {
+                    g.held = false
+                    g.carried = true
+                    g.off = w * (0.02f + Random.nextFloat() * 0.16f)
+                    g.dy = Random.nextFloat() * h * 0.06f
+                }
+                continue
+            }
+            if (g.pop) {
+                // Zerplatzt in bunte Tropfen, ab und zu mit PLOPP
+                val s = Splat(g.x, g.y, g.color, g.size * g.z * 1.2f, plopp = Random.nextFloat() < 0.25f)
+                splats += s
+                if (s.plopp) events.onPlopp()
+                iter.remove()
+                continue
+            }
+            if (g.sucked) {
+                // Wird kleiner und dreht sich in den Fangball hinein
+                g.sT += dt
+                val k = (g.sT / 0.5f).coerceAtMost(1f)
+                val spot = ballSpot(w, h)
+                g.x = g.sx + (spot.x - g.sx) * k * k
+                g.y = g.sy + (spot.y - g.sy) * k * k
+                g.z = 1f - 0.9f * k
+                g.rot += 900f * dt
+                if (k >= 1f) iter.remove()
+                continue
+            }
+            if (g.carried) {
+                g.x = waveFront(superT, w) - g.off
+                g.y = waveSurface(g.x, superT, w, h, u) - g.size * 0.3f - g.dy + sin(g.age * 8f) * u
+                g.rot += 200f * dt
+                if (g.x > w + g.size || !superOn) iter.remove()
+                continue
+            }
+            if (g.blasted) {
+                g.x += g.vx * dt
+                g.y += g.vy * dt
+                g.rot += g.spin * dt
+                val sz = g.size * g.z
+                if (g.x < -sz || g.x > w + sz || g.y < -sz || g.y > h + sz) iter.remove()
+                continue
+            }
             g.x += g.vx * dt
             g.y += g.vy * dt
             g.vx *= drag
