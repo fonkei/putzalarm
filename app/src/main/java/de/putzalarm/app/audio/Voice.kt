@@ -218,7 +218,8 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         }
         for (sen in sentences(text)) {
             // Englisches wie „Six seven!“ mit englischer Stimme (ohne sie deutsch in Lautschrift)
-            English[norm(sen)]?.let { de -> special = true; segs += Seg(false, if (englishVoice != null) sen else de, sen, english = englishVoice != null); continue }
+            val de = English[norm(sen)]
+            if (de != null) { special = true; segs += Seg(false, if (englishVoice != null) sen else de, sen, english = englishVoice != null); continue }
             val whole = rec[norm(sen)]
             if (whole != null) { segs += Seg(true, whole, sen); continue }
             for (p in parts(sen)) rec[norm(p)]?.let { segs += Seg(true, it, p) } ?: fit(p.split(' ').filter { it.isNotBlank() }, rec, segs, ::speak)
