@@ -9,12 +9,15 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
-const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4 };
+const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4 };
 const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer',
   'astronaut', 'ninja', 'dino', 'roboter', 'ritter', 'hai', 'magier', 'feuerwehr', 'pharao', 'eiscreme', 'blitz', 'pilot'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
 const ONLY = process.env.NUR ? process.env.NUR.split(',') : null;
 const COSTUMES = ONLY || ALL_COSTUMES;
+// Nur neue Bewegungen rendern (alle Kostüme, Umhang, Ausrüstung; der Rest bleibt): POSEN=sixseven node tools/render_pro_sprites.js ...
+const POSEN = process.env.POSEN ? process.env.POSEN.split(',') : null;
+if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete POSES[k];
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
@@ -133,7 +136,15 @@ const COSTUMES = ONLY || ALL_COSTUMES;
   const layoutFile = path.join(root, 'app/src/main/res/raw/hero_layout.json');
   let layout = JSON.parse(shots.__layout);
   delete shots.__layout;
-  if (ONLY) {
+  if (POSEN) {
+    // in die bestehende Lage-Datei einfügen, nur die Bilder dieser Bewegungen ersetzen
+    const old = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
+    Object.assign(old.at, layout.at);
+    Object.assign(old.mouth, layout.mouth);
+    layout = old;
+    const mine = new RegExp('_(' + POSEN.join('|') + ')_\\d+(_grin|_laugh)?\\.(png|webp)$');
+    for (const f of fs.readdirSync(out)) if (/^(hero|cape|acc)_/.test(f) && mine.test(f)) fs.unlinkSync(path.join(out, f));
+  } else if (ONLY) {
     // in die bestehende Lage-Datei einfügen und nur die Bilder dieser Kostüme ersetzen
     const old = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
     Object.assign(old.at, layout.at);

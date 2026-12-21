@@ -125,6 +125,23 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
     val gear = look?.gear.orEmpty()
     LaunchedEffect(costume, gear) { withContext(Dispatchers.Default) { Sprites.preload(costume, gear) } }
 
+    // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme),
+    // der Fledermaus-Held tief und rau, der grüne Riese brummig, der Monster-Trainer jung und hell
+    fun sayAs(suit: Costume, text: String) = when (suit) {
+        Costume.DARTH -> voice.say(text, 0.62f, "darth")
+        Costume.FLEDERMAUS -> voice.say(text, 0.55f, "fledermaus")
+        Costume.RIESE -> voice.say(text, 0.7f, "riese")
+        Costume.TRAINER -> voice.say(text, 1.2f, "trainer")
+        else -> voice.say(text)
+    }
+
+    // „Six seven“ (Konni, 21.12.2026): fängt Bürsti den Move an, ruft er es dazu, aber nie mitten in eine Ansage hinein
+    val suitNow by androidx.compose.runtime.rememberUpdatedState(costume)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        de.putzalarm.app.ui.art.BuerstiBus.onSixSeven = { if (!voice.speaking) sayAs(suitNow, "Six seven!") }
+        onDispose { de.putzalarm.app.ui.art.BuerstiBus.onSixSeven = null }
+    }
+
     // Schon ausgepackte Geschenke (nach Objekt, nicht nach Inhalt): kommt man z. B. aus dem Album zum Start zurück,
     // dürfen sie nicht noch einmal ausgepackt werden (Konni, 11.12.2026). Nur im Speicher, wie das Auspacken selbst.
     val unpacked = remember { java.util.Collections.newSetFromMap(java.util.IdentityHashMap<de.putzalarm.app.ui.screens.Reveal, Boolean>()) }
@@ -194,17 +211,7 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                     onWardrobe = { screen = Screen.Wardrobe(c.id) },
                     onMap = { screen = Screen.TreasureMap(c.id) },
                     onSwitch = { screen = Screen.Picker() },
-                    // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme),
-                    // der Fledermaus-Held tief und rau, der grüne Riese brummig, der Monster-Trainer jung und hell
-                    greet = { text ->
-                        when (c.outfit.costume) {
-                            Costume.DARTH -> voice.say(text, 0.62f, "darth")
-                            Costume.FLEDERMAUS -> voice.say(text, 0.55f, "fledermaus")
-                            Costume.RIESE -> voice.say(text, 0.7f, "riese")
-                            Costume.TRAINER -> voice.say(text, 1.2f, "trainer")
-                            else -> voice.say(text)
-                        }
-                    },
+                    greet = { text -> sayAs(c.outfit.costume, text) },
                     reveal = s.reveal?.takeIf { it !in unpacked },
                     say = voice::say,
                     sfx = sfx,

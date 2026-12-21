@@ -42,7 +42,7 @@ fun shade(c: Color, amount: Float): Color =
 
 /**
  * Zeichnet ein Monster-Bakterium als fertig gerendertes 3D-Bild (Raster 120 × 120 wie früher, Mitte = center).
- * [wiggle] wählt das Bild mit den hoch- oder runtergerissenen Ärmchen, [tint] färbt alles einfarbig
+ * [wiggle] wählt das Bild mit den hoch- oder runtergerissenen Ärmchen (mit [sixSeven] abwechselnd eins oben, eins unten), [tint] färbt alles einfarbig
  * (für gesperrte Sticker). [seed] und [look] gibt es nur noch aus Kompatibilität.
  */
 @Suppress("UNUSED_PARAMETER")
@@ -58,9 +58,11 @@ fun DrawScope.drawGerm(
     tint: Color? = null,
     alpha: Float = 1f,
     pattern: Pattern = Pattern.PLAIN,
+    sixSeven: Boolean = false,
 ) {
     if (sizePx < 1f) return
-    val img = Sprites.germ(kind, color, if (wiggle >= 0f) 0 else 1, pattern)
+    // „Six seven“: statt beide Ärmchen zusammen geht abwechselnd eins hoch und eins runter (Bilder 2 und 3)
+    val img = Sprites.germ(kind, color, (if (wiggle >= 0f) 0 else 1) + if (sixSeven) 2 else 0, pattern)
     val px = sizePx.roundToInt()
     withTransform({
         translate(center.x, center.y)

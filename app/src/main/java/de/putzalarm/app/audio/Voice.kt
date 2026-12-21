@@ -99,6 +99,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         monsterVoice = (de.filter { "-dea-" in it.name || "-deb-" in it.name }.maxByOrNull { if (it.isNetworkConnectionRequired) 0 else 1 }
             ?: best.takeIf { it != speakVoice }
             ?: de.firstOrNull { it != speakVoice }) ?: speakVoice
+        englishVoice = pickEnglish(tts)
         ready = true
         speakVoice?.let { tts.voice = it }
         restoreVoice()
@@ -121,6 +122,8 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
     private var pendingClips: (() -> Unit)? = null
     private var speakVoice: android.speech.tts.Voice? = null
     private var monsterVoice: android.speech.tts.Voice? = null
+    /** Für englische Rufe wie „Six seven“ (siehe [English]); null, wenn das Gerät keine englische Stimme hat. */
+    private var englishVoice: android.speech.tts.Voice? = null
 
     @Volatile
     private var rendering = false
@@ -144,6 +147,10 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
             // Der Dateiname hängt an Text, Stimme und Stimmlage, damit Änderungen neu gesprochen werden.
             val tag = "${monsterVoice?.name}|1.45|0.92"
             val todo = mutableMapOf<String, Pair<String, File>>()
+            // Englische Rufe spricht die englische Stimme (oder, ohne sie, die deutsche mit Lautschrift)
+            fun english(spoken: String) = English[norm(spoken)]
+            fun said(spoken: String) = english(spoken)?.let { if (englishVoice != null) spoken else it } ?: spoken
+            fun tagOf(spoken: String) = if (english(spoken) != null) "${englishVoice?.name}|1.45|0.92" else tag
             phrases.forEach { (shown, spoken) ->
                 // Fertige Aufnahmen (mehrere ängstliche Stimmen) haben Vorrang vor der Gerätestimme
                 val recs = recorded.filterKeys { it.startsWith("monster") }.values.mapNotNull { it[norm(spoken)] }
@@ -156,7 +163,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
                 }
                 // Die alte Gerätestimme entsteht trotzdem, damit man im Elternbereich zurückschalten kann
                 files.forEach { onClip(shown, it) }
-                val file = File(dir, "ruf_${"$spoken|$tag".hashCode().toUInt()}.wav")
+                val file = File(dir, "ruf_${"${said(spoken)}|${tagOf(spoken)}".hashCode().toUInt()}.wav")
                 if (file.length() > 1000) onClip(shown, file) else todo["clip${todo.size}"] = shown to file
             }
             if (todo.isNotEmpty()) {
@@ -167,10 +174,13 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
                 }
                 // Kleine, hohe Stimme, aber natürliche Betonung; die Stimmlage variiert beim Abspielen.
                 rendering = true
-                monsterVoice?.let { tts.voice = it }
                 tts.setPitch(1.45f)
                 tts.setSpeechRate(0.92f)
-                todo.forEach { (id, v) -> tts.synthesizeToFile(phrases.getValue(v.first), Bundle(), v.second, id) }
+                todo.forEach { (id, v) ->
+                    val spoken = phrases.getValue(v.first)
+                    ((if (english(spoken) != null) englishVoice else null) ?: monsterVoice)?.let { tts.voice = it }
+                    tts.synthesizeToFile(said(spoken), Bundle(), v.second, id)
+                }
                 restoreVoice()
             }
         }
@@ -184,7 +194,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
     }
 
     /** Ein Stück einer Ansage: Aufnahme (Datei) oder Gerätestimme, dazu der gesprochene Text für Bürstis Mund. */
-    private class Seg(val clip: Boolean, val what: String, val text: String)
+    private class Seg(val clip: Boolean, val what: String, val text: String, val english: Boolean = false)
 
     private val queue = ArrayDeque<Seg>()
     private val segText = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -201,16 +211,20 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         sayPitch = pitch
         val rec = recorded[role].orEmpty()
         val segs = mutableListOf<Seg>()
+        var special = false
         fun speak(t: String) {
             val last = segs.lastOrNull()
-            if (last != null && !last.clip) segs[segs.size - 1] = Seg(false, last.what + " " + t, last.text + " " + t) else segs += Seg(false, t, t)
+            if (last != null && !last.clip && !last.english) segs[segs.size - 1] = Seg(false, last.what + " " + t, last.text + " " + t) else segs += Seg(false, t, t)
         }
         for (sen in sentences(text)) {
+            // Englisches wie „Six seven!“ mit englischer Stimme (ohne sie deutsch in Lautschrift)
+            val de = English[norm(sen)]
+            if (de != null) { special = true; segs += Seg(false, if (englishVoice != null) sen else de, sen, english = englishVoice != null); continue }
             val whole = rec[norm(sen)]
             if (whole != null) { segs += Seg(true, whole, sen); continue }
             for (p in parts(sen)) rec[norm(p)]?.let { segs += Seg(true, it, p) } ?: fit(p.split(' ').filter { it.isNotBlank() }, rec, segs, ::speak)
         }
-        if (segs.none { it.clip }) {
+        if (segs.none { it.clip } && !special) {
             // Keine Aufnahme dabei: wie früher alles in einem Rutsch mit der Gerätestimme
             if (!ready) return
             queue += Seg(false, text, text)
@@ -257,7 +271,9 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
             // Während die Monster-Rufe noch entstehen, nicht dazwischenfunken, sondern hinten anstellen.
             if (sayPitch != 1f) tts.setPitch(sayPitch * basePitch)
             segText["seg$id"] = seg.text
+            if (seg.english) englishVoice?.let { tts.voice = it }
             tts.speak(what, if (rendering) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH, null, "seg$id")
+            if (seg.english) speakVoice?.let { tts.voice = it }
             if (sayPitch != 1f) tts.setPitch(basePitch)
         }
     }
@@ -296,6 +312,22 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         private val ranking = compareBy<android.speech.tts.Voice> { it.quality }
             .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
             .thenBy { if (it.locale.country == "DE") 1 else 0 }
+
+        /**
+         * Englische Sätze (normalisiert) -> so spricht sie die deutsche Stimme, falls es keine englische gibt.
+         * „Six seven“ (Konni, 21.12.2026) klingt nur mit englischer Stimme richtig.
+         */
+        val English = mapOf("six seven" to "Sicks sewen!")
+
+        /** Englische Stimme: installierte vor Netzwerk-Stimmen, Männer (Google en-US iom/iol/tpd, en-GB rjs) vor anderen, USA vor anderen. */
+        private fun pickEnglish(t: TextToSpeech) = runCatching {
+            t.voices?.filter { it.locale.language == "en" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+        }.getOrNull().orEmpty().maxWithOrNull(
+            compareBy<android.speech.tts.Voice> { if (it.isNetworkConnectionRequired) 0 else 1 }
+                .thenBy { if (Regex("-x-(iom|iol|tpd|rjs)(-|$)").containsMatchIn(it.name.lowercase(Locale.ROOT)) || gender(it) == MALE) 1 else 0 }
+                .thenBy { if (it.locale.country == "US") 1 else 0 }
+                .thenBy { it.quality }
+        )
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
         private fun germanVoices(t: TextToSpeech) = runCatching {
