@@ -405,8 +405,8 @@ class BrushGame(
             "Ich flieg in die Badewanne!" to "Ich flieg in die Badewanne!",
             "Bis morgen, du Bürste!" to "Bis morgen, du Bürste!",
             "Ich zieh in den Mülleimer!" to "Ich zieh in den Mülleimer!",
-            // Neu am 21.12.2026: „Six seven“ spricht eine englische Stimme (siehe Voice.English), „Champa“ wie „Tschampa“
-            "Six seven!" to "Six seven!",
+            // Neu am 21.12.2026: mit der normalen Monster-Stimme in Lautschrift, „Champa“ wie „Tschampa“
+            "Six seven!" to "Sicks sewwen!",
             "Champa Krampa!" to "Tschampa Krampa!",
         ).apply { putAll(XmasScreams) }
         /** Konni, 2026-12-21: „Six seven“ (mit den Ärmchen) und „Champa Krampa“ kommen zufällig wie alle anderen Rufe. */
