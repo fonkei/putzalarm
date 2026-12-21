@@ -73,10 +73,27 @@ val Gear.spoken: String
         Gear.SONNENBRILLE -> "eine coole Sonnenbrille"
         Gear.HERZBRILLE -> "eine Herzchenbrille"
         Gear.TAUCHER -> "eine Taucherbrille mit Schnorchel"
+        Gear.SOMBRERO -> "ein bunter Sombrero"
+        Gear.KOCHMUETZE -> "eine Kochmütze"
+        Gear.PROPELLER -> "eine Propellermütze"
+        Gear.HASENOHREN -> "lustige Hasenohren"
+        Gear.DIADEM -> "ein Glitzer-Diadem"
+        Gear.STERNBRILLE -> "eine Sternenbrille"
+        Gear.NASENBRILLE -> "eine lustige Nasenbrille mit Schnurrbart"
+        Gear.AUGENKLAPPE -> "eine Piraten-Augenklappe"
     }
 
 /** Ausrüstung, die es nur in den Schatzkisten der Schatzkarte gibt, in dieser Reihenfolge (eine pro Kiste). */
 val ChestGear = listOf(Gear.PIRAT, Gear.KRONE, Gear.TAUCHER, Gear.ZAUBERER)
+
+/**
+ * Zweite Runde Kisten-Schätze (21.12.2026). Sie liegen in den Kisten ab [Child.chestStart2]: also erst in der nächsten
+ * Kiste nach dem Update, auch wer schon viele Kisten geöffnet hat, bekommt sie nicht geschenkt.
+ */
+val ChestGear2 = listOf(
+    Gear.SOMBRERO, Gear.KOCHMUETZE, Gear.PROPELLER, Gear.HASENOHREN, Gear.DIADEM,
+    Gear.STERNBRILLE, Gear.NASENBRILLE, Gear.AUGENKLAPPE,
+)
 
 /** Super Bürsti erzählt Witze, wenn man ihn antippt. */
 data class JokesReward(override val stars: Int) : Reward {
@@ -331,7 +348,27 @@ fun Child.gearStars(g: Gear) = rewards.filterIsInstance<GearReward>().firstOrNul
 /** Die Kisten-Schätze in der Reihenfolge dieses Kindes. */
 val Child.chestGear: List<Gear>
     get() = chestOrder.mapNotNull { Gear.of(it) }.takeIf { it.toSet() == ChestGear.toSet() && it.size == ChestGear.size } ?: ChestGear
-fun Child.hasGear(g: Gear): Boolean = chestGear.indexOf(g).let { i -> if (i >= 0) chests > i else stars >= gearStars(g) }
+/** Die zweite Runde Kisten-Schätze in der Reihenfolge dieses Kindes. */
+val Child.chestGear2: List<Gear>
+    get() = chestOrder2.mapNotNull { Gear.of(it) }.takeIf { it.toSet() == ChestGear2.toSet() && it.size == ChestGear2.size } ?: ChestGear2
+/** Ab welcher Kiste (Nummer ab 0) die zweite Runde Schätze liegt; Int.MAX_VALUE = noch nicht festgehalten. */
+val Child.chestStart2: Int get() = if (chestBase2 < 0) Int.MAX_VALUE else maxOf(ChestGear.size, chestBase2)
+/** Der Schatz in Kiste Nummer [i] (ab 0), oder null, wenn darin Sterne liegen. */
+fun Child.chestTreasure(i: Int): Gear? = when {
+    i < 0 -> null
+    i < ChestGear.size -> chestGear[i]
+    i >= chestStart2 && i - chestStart2 < ChestGear2.size -> chestGear2[i - chestStart2]
+    else -> null
+}
+/** In welcher Kiste (Nummer ab 0) [g] liegt, oder -1, wenn es kein Kisten-Schatz ist. */
+fun Child.chestSlot(g: Gear): Int = chestGear.indexOf(g).takeIf { it >= 0 }
+    ?: chestGear2.indexOf(g).takeIf { it >= 0 && chestBase2 >= 0 }?.let { chestStart2 + it }
+    ?: if (g in ChestGear2) Int.MAX_VALUE else -1
+/** Die Schätze der Runde, in der das Kind gerade sucht (die alten vier, danach die neuen acht). */
+val Child.chestRound: List<Pair<Int, Gear>>
+    get() = if (chests < ChestGear.size || chestBase2 < 0) chestGear.mapIndexed { i, g -> i to g }
+        else chestGear2.mapIndexed { i, g -> chestStart2 + i to g }
+fun Child.hasGear(g: Gear): Boolean = chestSlot(g).let { i -> if (i >= 0) chests > i else stars >= gearStars(g) }
 /** Zieht [g] an (ersetzt den Hut bzw. die Brille). */
 fun Child.wearing(g: Gear): Child = if (g.slot == GearSlot.HAT) copy(hat = g.key) else copy(glasses = g.key)
 val Child.hasJokes get() = stars >= (Rewards.filterIsInstance<JokesReward>().firstOrNull()?.stars ?: 0)

@@ -44,7 +44,11 @@ enum class Gear(val key: String, val slot: GearSlot) {
     PARTY("party", GearSlot.HAT), COWBOY("cowboy", GearSlot.HAT), WIKINGER("wikinger", GearSlot.HAT),
     FEUERWEHR("feuerwehr", GearSlot.HAT), BAUHELM("bauhelm", GearSlot.HAT), PIRAT("pirat", GearSlot.HAT),
     KRONE("krone", GearSlot.HAT), ZAUBERER("zauberer", GearSlot.HAT),
-    SONNENBRILLE("sonnenbrille", GearSlot.GLASSES), HERZBRILLE("herzbrille", GearSlot.GLASSES), TAUCHER("taucher", GearSlot.GLASSES);
+    SONNENBRILLE("sonnenbrille", GearSlot.GLASSES), HERZBRILLE("herzbrille", GearSlot.GLASSES), TAUCHER("taucher", GearSlot.GLASSES),
+    // Neu am 21.12.2026: die zweite Runde Schätze aus den Schatzkisten (ChestGear2)
+    SOMBRERO("sombrero", GearSlot.HAT), KOCHMUETZE("kochmuetze", GearSlot.HAT), PROPELLER("propeller", GearSlot.HAT),
+    HASENOHREN("hasenohren", GearSlot.HAT), DIADEM("diadem", GearSlot.HAT),
+    STERNBRILLE("sternbrille", GearSlot.GLASSES), NASENBRILLE("nasenbrille", GearSlot.GLASSES), AUGENKLAPPE("augenklappe", GearSlot.GLASSES);
 
     companion object {
         fun of(key: String): Gear? = entries.firstOrNull { it.key == key }

@@ -38,7 +38,7 @@ import de.putzalarm.app.data.BackdropReward
 import de.putzalarm.app.data.EffectReward
 import de.putzalarm.app.data.GearReward
 import de.putzalarm.app.data.ChestGear
-import de.putzalarm.app.data.chestGear
+import de.putzalarm.app.data.chestTreasure
 import de.putzalarm.app.data.Giants
 import de.putzalarm.app.data.SessionOutcome
 import de.putzalarm.app.data.wearing
@@ -238,7 +238,7 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
                         val now = store.get(c.id)
                         val reveal = de.putzalarm.app.ui.screens.Reveal(
                             egg = outcome.egg, eggStars = outcome.eggStars,
-                            chest = outcome.chest != null, chestGear = outcome.chest?.let { now?.chestGear?.getOrNull(it) }, chestStars = outcome.chestStars,
+                            chest = outcome.chest != null, chestGear = outcome.chest?.let { now?.chestTreasure(it) }, chestStars = outcome.chestStars,
                             sticker = outcome.sticker,
                             rewards = now?.newRewards(c.stars, now.stars).orEmpty(),
                         ).takeUnless { it.isEmpty }

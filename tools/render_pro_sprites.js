@@ -17,6 +17,8 @@ const COSTUMES = ONLY || ALL_COSTUMES;
 // Nur neue Bewegungen rendern (alle Kostüme, Umhang, Ausrüstung; der Rest bleibt): POSEN=sixseven node tools/render_pro_sprites.js ...
 const POSEN = process.env.POSEN ? process.env.POSEN.split(',') : null;
 if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete POSES[k];
+// Nur neue Ausrüstung rendern (alle Bewegungen, nur die Ebene acc_<teil>_*; der Rest bleibt): TEILE=sombrero,diadem node ...
+const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
@@ -28,7 +30,7 @@ if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete PO
   await page.goto('file://' + path.join(root, 'design/super-buersti-pro.html') + '?test');
   await page.waitForFunction(() => window.PUTZ && window.PUTZ.R);
 
-  const shots = await page.evaluate(({ POSES, COSTUMES, ONLY }) => {
+  const shots = await page.evaluate(({ POSES, COSTUMES, ONLY, TEILE }) => {
     const P = window.PUTZ, R = P.R, T = THREE, res = {};
     const { renderer, scene } = P;
     const W = 450, H = 600, MW = 84, MH = 64;
@@ -105,7 +107,7 @@ if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete PO
         const mp = R.mouthG.getWorldPosition(new T.Vector3()).project(cam);
         const cx = Math.round((mp.x + 1) / 2 * W), cy = Math.round((1 - mp.y) / 2 * H);
         mouths[name] = [cx - MW / 2, cy - MH / 2];
-        for (const c of COSTUMES) {
+        for (const c of (TEILE ? [] : COSTUMES)) {
           P.costume(c);
           R.mini.visible = !!clip.brush && c !== 'darth';
           R.setMouth(...MOUTH.rest); layer('body');
@@ -117,9 +119,10 @@ if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete PO
         if (ONLY) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
         P.costume('gold');
         R.mini.visible = !!clip.brush;
-        layer('cape');
-        let t = trimmed(); if (t) { res[`cape_${name}`] = t.url; at[`cape_${name}`] = t.at; }
+        let t;
+        if (!TEILE) { layer('cape'); t = trimmed(); if (t) { res[`cape_${name}`] = t.url; at[`cape_${name}`] = t.at; } }
         for (const [k, grp] of Object.entries(R.ACC)) {
+          if (TEILE && !TEILE.includes(k)) continue;
           const ms = new Set(); grp.traverse(m => { if (m.isMesh) ms.add(m); });
           const was = grp.visible; grp.visible = true;
           layer('acc', ms);
@@ -130,12 +133,17 @@ if (POSEN) for (const k of Object.keys(POSES)) if (!POSEN.includes(k)) delete PO
     }
     res.__layout = JSON.stringify({ w: W, h: H, mw: MW, mh: MH, mouth: mouths, at });
     return res;
-  }, { POSES, COSTUMES, ONLY });
+  }, { POSES, COSTUMES, ONLY, TEILE });
 
   const layoutFile = path.join(root, 'app/src/main/res/raw/hero_layout.json');
   let layout = JSON.parse(shots.__layout);
   delete shots.__layout;
-  if (POSEN) {
+  if (TEILE) {
+    // nur die Lage der neuen Teile in die bestehende Lage-Datei einfügen
+    const old = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
+    Object.assign(old.at, layout.at);
+    layout = old;
+  } else if (POSEN) {
     // in die bestehende Lage-Datei einfügen, nur die Bilder dieser Bewegungen ersetzen
     const old = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
     Object.assign(old.at, layout.at);
