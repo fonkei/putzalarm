@@ -110,8 +110,13 @@ fun BrushScreen(
     val analyzer = remember { if (cameraAllowed) FaceMotionAnalyzer() else null }
     DisposableEffect(Unit) { onDispose { analyzer?.close() } }
 
-    // Signature-Move des Kostüms, das Bürsti gerade trägt (Konni, 21.12.2026)
-    val superMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
+    // Signature-Move des Kostüms, das Bürsti gerade trägt (Konni, 21.12.2026).
+    // Testmodus nur im Profil „Konni“ (oder „Test“): alle Moves nacheinander, die Leiste ist nach 4 Sekunden voll,
+    // auch ohne Schrubben. Dabei wird nichts freigeschaltet oder gespeichert, Bürsti zieht das Kostüm nur für den Move an.
+    val superTest = child.name.trim().let { it.equals("Konni", ignoreCase = true) || it.equals("Test", ignoreCase = true) }
+    val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
+    val superMoves = if (superTest) SuperMove.entries.let { all -> val i = all.indexOf(ownMove).coerceAtLeast(0); all.drop(i) + all.take(i) }
+    else listOfNotNull(ownMove)
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
             override fun onCountdown(n: Int) = if (n == 0) sfx.go() else sfx.beep()
@@ -148,7 +153,8 @@ fun BrushScreen(
                 sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
-        }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant, superMove = superMove)
+        }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant,
+            superMoves = superMoves, superSeconds = if (superTest) 4f else null, superWithoutBrushing = superTest)
     }
     // 20. bis 24. Dezember: Der Weihnachtsschlitten fliegt mehrmals vorbei, der Weihnachtsmann ruft „Ho, ho, ho!“
     val sleigh = remember {
@@ -323,7 +329,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
             }
         }
         drawGiantLayer(game, u, size.height)
-        drawSuperFront(game, u) { w -> measurer.measure(w, superOutline) to measurer.measure(w, superStyle) }
+        drawSuperFront(game, u) { w, c -> measurer.measure(w, superOutline) to measurer.measure(w, superStyle.copy(color = c)) }
         // Hinweis, wenn das Kind aufhört zu schrubben: eine wackelnde Bürste neben dem Mund
         if (game.idle && game.phase == Phase.RUN) {
             val wob = sin(game.time * 14f) * 1.2f * u
@@ -356,6 +362,9 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
 private fun SuperHero(game: BrushGame, unitPx: Float) {
     val m = game.superMove ?: return
     if (!game.superOn) return
+    // Bürsti trägt beim Move das Kostüm des Moves (im Testmodus auch eins, das das Kind noch nicht hat; nichts wird gespeichert)
+    val own = de.putzalarm.app.ui.art.LocalOutfit.current
+    val look = if (own.costume == m.costume) own else own.copy(costume = m.costume, gear = emptyList())
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -369,6 +378,7 @@ private fun SuperHero(game: BrushGame, unitPx: Float) {
                 alpha = if (m.heroVisible(game.superT)) 1f else 0f
             },
             pose = game.superPose,
+            outfit = look,
             // Wie beim Putzen sonst auch: fertige Bilder, damit Kamera und Erkennung flüssig bleiben
             live3D = false,
         )
