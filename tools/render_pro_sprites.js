@@ -9,7 +9,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
-const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4 };
+const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4, fallrueck: 4 };
 const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer',
   'astronaut', 'ninja', 'dino', 'roboter', 'ritter', 'hai', 'magier', 'feuerwehr', 'pharao', 'eiscreme', 'blitz', 'pilot'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
@@ -31,7 +31,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
   await page.goto('file://' + path.join(root, 'design/super-buersti-pro.html') + '?test');
   await page.waitForFunction(() => window.PUTZ && window.PUTZ.R);
 
-  const shots = await page.evaluate(({ POSES, COSTUMES, ONLY, TEILE }) => {
+  const shots = await page.evaluate(({ POSES, COSTUMES, ONLY, TEILE, WITH_CAPE }) => {
     const P = window.PUTZ, R = P.R, T = THREE, res = {};
     const { renderer, scene } = P;
     const W = 450, H = 600, MW = 84, MH = 64;
@@ -117,7 +117,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
           R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy - MH / 2, MW, MH);
           R.setMouth(...MOUTH.rest);
         }
-        if (ONLY) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
+        if (ONLY && !WITH_CAPE) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
         P.costume('gold');
         R.mini.visible = !!clip.brush;
         let t;
@@ -134,7 +134,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
     }
     res.__layout = JSON.stringify({ w: W, h: H, mw: MW, mh: MH, mouth: mouths, at });
     return res;
-  }, { POSES, COSTUMES, ONLY, TEILE });
+  }, { POSES, COSTUMES, ONLY, TEILE, WITH_CAPE: !!POSEN });
 
   const layoutFile = path.join(root, 'app/src/main/res/raw/hero_layout.json');
   let layout = JSON.parse(shots.__layout);

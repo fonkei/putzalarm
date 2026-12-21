@@ -80,7 +80,7 @@ enum class SuperMove(
     DISCO(Costume.NEON, 3.6f, 1.5f, SuperFate.POP, "Laser-Disco!", HeroPose.DANCE, HeroPose.FLOSS, spread = 1.1f),
     FEUERWIRBEL(Costume.FEUER, 3.2f, 1.3f, SuperFate.OUT, "Feuerwirbel!", HeroPose.SPIN, heroX = 0.5f),
     FROST(Costume.EIS, 3.4f, 1.8f, SuperFate.POP, "Alles einfrieren!", HeroPose.WAVE, HeroPose.JUBEL, spread = 0.3f),
-    FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.9f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.KARATE, sweep = -1, sweepDur = 1.0f),
+    FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.95f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.FALLRUECK, HeroPose.JUBEL, sweep = -1, sweepDur = 1.0f),
     PIROUETTE(Costume.BALLERINA, 3.4f, 1.8f, SuperFate.OUT, "Pirouette!", HeroPose.SPIN, heroX = 0.5f),
     NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, "Spinnennetz!", HeroPose.KARATE, HeroPose.JUBEL),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
@@ -100,7 +100,21 @@ enum class SuperMove(
     RAKETE(Costume.PILOT, 3.4f, 1.2f, SuperFate.UP, "Raketenstart!", HeroPose.FLY, heroX = 0.6f);
 
     /** Welche Bewegung Bürsti zum Zeitpunkt [t] macht. */
-    fun pose(t: Float): HeroPose = if (this == SMASH) (if (t < 1f) before else after) else if (t < hit) before else after
+    fun pose(t: Float): HeroPose = when (this) {
+        SMASH -> if (t < 1f) before else after
+        // Anlauf, dann Sprung mit Fallrückzieher, nach der Landung Jubel
+        FALLRUECKZIEHER -> if (t < 0.35f) HeroPose.RUN else if (t < 1.85f) before else after
+        else -> if (t < hit) before else after
+    }
+
+    /** Drehung des großen Bürsti in Grad (im Uhrzeigersinn): beim Fallrückzieher kippt er nach hinten, das Schussbein zeigt nach oben. */
+    fun heroRotation(t: Float): Float = if (this != FALLRUECKZIEHER) 0f else when {
+        t < 0.45f -> 0f
+        t < hit -> -100f * easeOut((t - 0.45f) / (hit - 0.45f))
+        t < 1.3f -> -100f
+        t < 1.8f -> -100f * (1f - (t - 1.3f) / 0.5f)
+        else -> 0f
+    }
 
     /** Wo der große Bürsti steht: Mitte seiner Füße in Bildpunkten. */
     fun hero(t: Float, w: Float, h: Float, u: Float): Offset = when (this) {
@@ -129,6 +143,12 @@ enum class SuperMove(
             val p = enterExit(t, total + 5f, w * heroX, w, h)
             val k = max(0f, t - (hit - 0.3f))
             Offset(p.x, p.y - k * k * h * 1.3f)
+        }
+        FALLRUECKZIEHER -> {
+            // Springt hoch, liegt beim Schuss waagerecht in der Luft und landet wieder
+            val p = enterExit(t, total, w * heroX, w, h)
+            val k = ((t - 0.45f) / 1.35f).coerceIn(0f, 1f)
+            Offset(p.x, p.y - sin(k * PI.toFloat()) * h * 0.22f)
         }
         else -> enterExit(t, total, w * heroX, w, h)
     }
@@ -370,8 +390,11 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
         }
         SuperMove.FALLRUECKZIEHER -> if (since > 0f && since < m.sweepDur) {
             // Der Ball fliegt vom Fuß nach links durchs Bild, mit Speed-Streifen
+            // Startet oben am Schussfuß (er liegt waagerecht, das Bein zeigt nach oben) und fliegt über seinen Kopf nach links
             val x = m.sweepFront(t, w)
-            val y = h * 0.62f - sin(since / m.sweepDur * PI.toFloat()) * h * 0.25f
+            val k = since / m.sweepDur
+            val foot = m.hero(m.hit, w, h, u).y - h * SuperMove.HeroHeight * 0.75f
+            val y = foot + (h * 0.45f - foot) * k - sin(k * PI.toFloat()) * h * 0.12f
             for (j in 1..4) drawLine(Color.White, Offset(x + 3f * u + j * 2.5f * u, y - 2f * u + j * u), Offset(x + 10f * u + j * 4f * u, y - 2f * u + j * u), 0.6f * u, alpha = 0.7f)
             drawBall(Offset(x, y), 5f * u, since * -900f, u)
         }

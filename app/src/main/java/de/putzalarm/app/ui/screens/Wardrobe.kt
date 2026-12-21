@@ -208,7 +208,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 Modifier.fillMaxWidth().height(18.u).softCard(2.4.u, 0.7.u).padding(1.2.u),
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
-                items(HeroPose.entries.toList()) { p ->
+                items(HeroPose.Selectable) { p ->
                     val need = child.moveStars(p)
                     Tile(
                         Modifier.fillMaxHeight().aspectRatio(0.75f), need, child.stars, selected = preview == p,

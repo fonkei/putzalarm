@@ -1572,6 +1572,13 @@ CLIPS.sixseven={T:.75,stiff:2.2,keepTalk:true,keys:(()=>{
 CLIPS.kickup={T:.9,stiff:2.4,ball:true,keys:[
   {L:{r:.75,e:.6,c:.4,f:.15},R:{r:.7,e:.6,c:.4,f:-.05},FR:[-.02,0,.04],FL:[-.02,0,0],hp:[.06,-.1,0],hr:[0,.05,-.03],ch:[.12,0,0],hd:[.35,0,0],nk:[.12,0,0]},
   {L:{r:.95,e:.75,c:.4,f:.3},R:{r:.6,e:.5,c:.4,f:-.25},FR:[-.06,.36,.22,0,.15],FL:[-.02,0,0],hp:[.09,-.06,0],hr:[0,.08,-.06],ch:[.16,0,0],hd:[.4,0,0],nk:[.15,0,0],up:.03}]};
+// Fallrückzieher (Signature-Move im Fußball-Anzug, 21.12.2026): Absprung, Schussbein schwingt seitlich ganz hoch über Kopfhöhe,
+// das andere Bein angezogen, Arme zum Abfangen ausgebreitet. Das Kippen nach hinten macht die App, indem sie das Bild dreht.
+CLIPS.fallrueck={T:1.2,stiff:2.4,noBall:true,keys:[
+  {FL:[-.12,0,0],FR:[.12,0,0],hp:[0,-.32,0],ch:[.2,0,0],hd:[.1,0,0],L:{f:-.5,r:.45,e:.5,c:.3},R:{f:-.5,r:.45,e:.5,c:.3}},
+  {FL:[-.15,.45,.1,0,.4],FR:[.9,1.6,.05,1.2,-.2],hp:[-.08,-.1,0],hr:[0,0,.25],sp:[0,0,.15],hd:[0,.1,-.15],rt:.2,L:{r:1.4,e:.3,c:.2},R:{r:1.2,e:.4,c:.2}},
+  {FL:[-.2,.6,.1,0,.6],FR:[1.35,2.85,.05,1.2,-.3],hp:[-.12,-.14,0],hr:[0,0,.38],sp:[0,0,.2],ch:[0,0,.08],hd:[0,.15,-.22],rt:.3,L:{r:1.7,e:.2,c:.2},R:{r:1.0,e:.3,c:.2}},
+  {FL:[-.12,.35,.1,0,.4],FR:[1.15,2.3,.05,1.2,-.3],hp:[-.1,-.12,0],hr:[0,0,.32],sp:[0,0,.18],hd:[0,.1,-.2],rt:.3,L:{r:1.5,e:.3,c:.2},R:{r:1.1,e:.3,c:.2}}]};
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;
@@ -1817,7 +1824,7 @@ function chickIK(dt){chickW+=((clip.chick?1:0)-chickW)*Math.min(1,dt*6);if(chick
 const lookTmp=new THREE.Vector3();let lookY=0,lookX=0;
 // Fußball: liegt neben dem Fuß und rollt mit; beim Jonglieren fliegt er vom rechten Fuß hoch und landet wieder darauf
 const _bf=new THREE.Vector3(),_bi=new THREE.Matrix4();let ballW=0;
-function ballStep(dt){const u=fbBall.userData,x=u.home.x+rig.position.x,z=u.home.z+rig.position.z;
+function ballStep(dt){if(clip.noBall){fbBall.position.set(0,-50,0);fbBall.userData.last=null;return;}const u=fbBall.userData,x=u.home.x+rig.position.x,z=u.home.z+rig.position.z;
   ballW+=((clip.ball?1:0)-ballW)*Math.min(1,dt*(clip.ball?6:4));
   let px=x,py=u.R,pz=z;
   if(ballW>.001){B.ftR.getWorldPosition(_bf);_bi.copy(hero.matrixWorld).invert();_bf.applyMatrix4(_bi);
@@ -1902,7 +1909,7 @@ function step(dt){
   // Skelett
   rig.rotation.y=cur[IX.rt0];hero.rotation.y=rotY;
   applyRig();hero.updateMatrixWorld(true);solveLegs();hero.updateMatrixWorld(true);if(clip.brush)brushIK(clipT);chickIK(dt);
-  if(fbBall.visible)ballStep(dt);
+  if(fbBall.visible||clip.noBall)ballStep(dt);
   if(buddy.visible)buddyStep(dt,t);
   {const ks=KSTEP[currentCostume];if(ks)ks(dt,t);}
   // Gesicht
