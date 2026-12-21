@@ -117,7 +117,9 @@ fun BrushScreen(
     // auch ohne Schrubben. Dabei wird nichts freigeschaltet oder gespeichert, Bürsti zieht das Kostüm nur für den Move an.
     val superTest = child.name.trim().let { it.equals("Konni", ignoreCase = true) || it.equals("Test", ignoreCase = true) }
     val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
-    val moveList = if (superTest) SuperMove.entries.let { all -> val i = all.indexOf(ownMove).coerceAtLeast(0); all.drop(i) + all.take(i) }
+    // Im Testmodus geht es in der nächsten Runde dort weiter, wo die letzte aufgehört hat (auch nach einem Neustart)
+    val testPrefs = LocalContext.current.getSharedPreferences("supermove_test", android.content.Context.MODE_PRIVATE)
+    val moveList = if (superTest) SuperMove.entries.let { all -> val i = testPrefs.getInt("next", 0).mod(all.size); all.drop(i) + all.take(i) }
     else if (superMoves) listOfNotNull(ownMove) else emptyList()
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
@@ -147,6 +149,7 @@ fun BrushScreen(
                 voice.say("Boss besiegt! ${giant.name} ist weg! Du bist der Größte!")
             }
             override fun onSuper(move: SuperMove) {
+                if (superTest) testPrefs.edit().putInt("next", (move.ordinal + 1) % SuperMove.entries.size).apply()
                 sfx.superPower()
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 voice.say(move.shout, move.pitch)
