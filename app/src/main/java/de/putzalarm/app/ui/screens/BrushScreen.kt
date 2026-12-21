@@ -380,6 +380,7 @@ private fun SuperHero(game: BrushGame, unitPx: Float) {
                 val o = superShake(game, unitPx)
                 translationX = p.x - size.width / 2 + o.x
                 translationY = p.y - size.height + o.y
+                rotationZ = m.heroRotation(game.superT)
                 alpha = if (m.heroVisible(game.superT)) 1f else 0f
             },
             pose = game.superPose,

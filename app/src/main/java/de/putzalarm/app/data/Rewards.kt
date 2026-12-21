@@ -442,5 +442,5 @@ val Child.outfit: Outfit
         val capeIdx = capeNow
         val gear = listOfNotNull(Gear.of(hat)?.takeIf { it.slot == GearSlot.HAT }, Gear.of(glasses)?.takeIf { it.slot == GearSlot.GLASSES })
             .filter { hasGear(it) }
-        return Outfit(suit, CapeColors[capeIdx], HeroPose.entries.filter { stars >= moveStars(it) }, gear, CapePatterns.getOrNull(capeIdx))
+        return Outfit(suit, CapeColors[capeIdx], HeroPose.Selectable.filter { stars >= moveStars(it) }, gear, CapePatterns.getOrNull(capeIdx))
     }
