@@ -32,6 +32,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +48,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import de.putzalarm.app.data.CapeColors
+import de.putzalarm.app.data.CapePatterns
+import de.putzalarm.app.data.capeNow
 import de.putzalarm.app.data.Backdrop
 import de.putzalarm.app.data.BackdropReward
 import de.putzalarm.app.data.Effect
@@ -136,13 +144,13 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(1.2.u),
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
-                items(CapeColors.indices.toList()) { i ->
-                    val col = CapeColors[i]
+                // nach Sternen geordnet (freie zuerst), wie die Anzüge
+                items(CapeColors.indices.sortedBy { child.capeStars(it) }) { i ->
                     val need = child.capeStars(i)
                     Tile(
-                        Modifier.fillParentMaxWidth(0.155f).aspectRatio(0.8f), need, child.stars, selected = outfit.cape == col,
+                        Modifier.fillParentMaxWidth(0.155f).aspectRatio(0.8f), need, child.stars, selected = child.capeNow == i,
                         onClick = { if (child.stars >= need) onPick(child.copy(cape = i)) else locked(need) },
-                    ) { CapeSwatch(col, Modifier.fillMaxSize().padding(0.8.u)) }
+                    ) { CapeSwatch(i, Modifier.fillMaxSize().padding(0.8.u)) }
                 }
             }
             // Hüte und Helme, dann Brillen; das erste Feld zieht alles aus. Kisten-Teile gibt es nur auf der Schatzkarte.
@@ -298,9 +306,17 @@ private fun Tile(
 /** Gesperrte Kacheln: ein ruhiges Lila-Geschenk, damit der Schrank nicht zu bunt wird. */
 private val GiftTint = Color(0xFF8A63D2)
 
-/** Ein Umhang als kleines Bild in seiner Farbe. */
+/** Ein Umhang als kleines Bild in seiner Farbe oder mit seinem Muster (Nummer wie Child.cape). */
 @Composable
-fun CapeSwatch(color: Color, modifier: Modifier = Modifier) {
+fun CapeSwatch(cape: Int, modifier: Modifier = Modifier) {
+    val color = CapeColors.getOrElse(cape) { CapeColors[0] }
+    val ctx = LocalContext.current
+    val pattern = remember(cape) {
+        CapePatterns.getOrNull(cape)?.let { k ->
+            val id = ctx.resources.getIdentifier("capemuster_$k", "drawable", ctx.packageName)
+            if (id == 0) null else ImageBitmap.imageResource(ctx.resources, id)
+        }
+    }
     Canvas(modifier.aspectRatio(0.8f)) {
         val w = size.width
         val h = size.height
@@ -311,7 +327,14 @@ fun CapeSwatch(color: Color, modifier: Modifier = Modifier) {
             cubicTo(w * 0.08f, h * 0.75f, w * 0.2f, h * 0.45f, w * 0.32f, h * 0.1f)
             close()
         }
-        drawPath(p, color)
+        if (pattern != null) clipPath(p) {
+            // mittlerer Ausschnitt des Musters, etwa im Seitenverhältnis der Kachel (nicht verzerrt)
+            val sh = (pattern.width * 1.25f).toInt().coerceAtMost(pattern.height)
+            drawImage(
+                pattern, srcOffset = IntOffset(0, (pattern.height - sh) / 2), srcSize = IntSize(pattern.width, sh),
+                dstOffset = IntOffset(0, (h * 0.08f).toInt()), dstSize = IntSize(w.toInt(), (h * 0.9f).toInt()),
+            )
+        } else drawPath(p, color)
         drawPath(p, M.Ink, style = Stroke(w * 0.05f, join = StrokeJoin.Round))
         drawCircle(M.Yellow, w * 0.08f, Offset(w * 0.32f, h * 0.12f))
         drawCircle(M.Yellow, w * 0.08f, Offset(w * 0.68f, h * 0.12f))
@@ -357,7 +380,7 @@ fun RewardImage(r: Reward, modifier: Modifier = Modifier) {
     when (r) {
         is MoveReward -> Mascot(modifier, pose = r.pose, still = true)
         is CostumeReward -> Mascot(modifier, pose = HeroPose.FLEX, outfit = look.copy(costume = r.costume), still = true)
-        is CapeReward -> CapeSwatch(CapeColors[r.cape], modifier)
+        is CapeReward -> CapeSwatch(r.cape, modifier)
         is BackdropReward -> BackdropPreview(r.backdrop, modifier.aspectRatio(1.2f).clip(RoundedCornerShape(1.u)))
         is EffectReward -> EffectPreview(r.effect, modifier.aspectRatio(1.2f).clip(RoundedCornerShape(1.u)))
         is JokesReward -> JokeBubble(modifier)
