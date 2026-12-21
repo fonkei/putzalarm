@@ -84,6 +84,8 @@ fun ProfilePickerScreen(
     onShowMeter: (Boolean) -> Unit = {},
     music: Boolean = true,
     onMusic: (Boolean) -> Unit = {},
+    superMoves: Boolean = true,
+    onSuperMoves: (Boolean) -> Unit = {},
     rinse: Boolean = true,
     onRinse: (Boolean) -> Unit = {},
     /** Kind, dessen Start gerade lädt: sein Profilbild bekommt einen drehenden Ring. */
@@ -162,7 +164,7 @@ fun ProfilePickerScreen(
             }
         }
         if (editMode) ParentSettings(
-            sensitivity, onSensitivity, showMeter, onShowMeter, music, onMusic, rinse, onRinse,
+            sensitivity, onSensitivity, showMeter, onShowMeter, music, onMusic, rinse, onRinse, superMoves, onSuperMoves,
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 6.u, end = 6.u, bottom = 3.4.u),
         )
     }
@@ -184,6 +186,8 @@ private fun ParentSettings(
     onMusic: (Boolean) -> Unit,
     rinse: Boolean,
     onRinse: (Boolean) -> Unit,
+    superMoves: Boolean,
+    onSuperMoves: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -214,6 +218,10 @@ private fun ParentSettings(
             SettingToggle(SettingKind.MUSIC, "Musik", music, { onMusic(!music) }, Modifier.weight(1f))
             // Mundspülen vor und Ausspucken nach dem Putzen; aus = Ablauf wie früher
             SettingToggle(SettingKind.RINSE, "Mundspülen", rinse, { onRinse(!rinse) }, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
+            // Signature-Moves der Kostüme beim Putzen (Blitz-Leiste)
+            SettingToggle(SettingKind.SUPER, "Super-Moves", superMoves, { onSuperMoves(!superMoves) }, Modifier.weight(1f))
             SettingToggle(SettingKind.METER, "Messanzeige", showMeter, { onShowMeter(!showMeter) }, Modifier.weight(1f))
         }
     }
@@ -225,7 +233,7 @@ private fun segmentShape(i: Int, n: Int): androidx.compose.ui.graphics.Shape = w
     else -> RoundedCornerShape(0.dp)
 }
 
-private enum class SettingKind { BRUSH, MUSIC, RINSE, METER }
+private enum class SettingKind { BRUSH, MUSIC, RINSE, METER, SUPER }
 
 /** Kleine Bildchen im Stil der App für die Einstellungen. */
 @Composable
@@ -260,6 +268,14 @@ private fun SettingIcon(kind: SettingKind, modifier: Modifier = Modifier) {
                 }
                 drawPath(p, Color(0xFF5AC8FA))
                 drawPath(p, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.07f))
+            }
+            SettingKind.SUPER -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.62f, w * 0.02f); lineTo(w * 0.18f, w * 0.56f); lineTo(w * 0.48f, w * 0.56f)
+                    lineTo(w * 0.36f, w * 0.98f); lineTo(w * 0.84f, w * 0.4f); lineTo(w * 0.54f, w * 0.4f); close()
+                }
+                drawPath(p, M.Yellow)
+                drawPath(p, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
             }
             SettingKind.METER -> {
                 val bw = w * 0.2f

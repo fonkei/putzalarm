@@ -96,6 +96,8 @@ fun BrushScreen(
     sensitivity: de.putzalarm.app.data.Sensitivity,
     showMeter: Boolean,
     music: Boolean,
+    /** Signature-Moves an (Elternbereich); aus = keine Blitz-Leiste. Das Testprofil hat sie immer. */
+    superMoves: Boolean = true,
     voice: Voice,
     sfx: Sfx,
     giant: de.putzalarm.app.data.Giant? = null,
@@ -115,8 +117,8 @@ fun BrushScreen(
     // auch ohne Schrubben. Dabei wird nichts freigeschaltet oder gespeichert, Bürsti zieht das Kostüm nur für den Move an.
     val superTest = child.name.trim().let { it.equals("Konni", ignoreCase = true) || it.equals("Test", ignoreCase = true) }
     val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
-    val superMoves = if (superTest) SuperMove.entries.let { all -> val i = all.indexOf(ownMove).coerceAtLeast(0); all.drop(i) + all.take(i) }
-    else listOfNotNull(ownMove)
+    val moveList = if (superTest) SuperMove.entries.let { all -> val i = all.indexOf(ownMove).coerceAtLeast(0); all.drop(i) + all.take(i) }
+    else if (superMoves) listOfNotNull(ownMove) else emptyList()
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
             override fun onCountdown(n: Int) = if (n == 0) sfx.go() else sfx.beep()
@@ -154,7 +156,7 @@ fun BrushScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant,
-            superMoves = superMoves, superSeconds = if (superTest) 4f else null, superWithoutBrushing = superTest)
+            superMoves = moveList, superSeconds = if (superTest) 4f else null, superWithoutBrushing = superTest)
     }
     // 20. bis 24. Dezember: Der Weihnachtsschlitten fliegt mehrmals vorbei, der Weihnachtsmann ruft „Ho, ho, ho!“
     val sleigh = remember {
