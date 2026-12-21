@@ -373,7 +373,8 @@ private fun SuperHero(game: BrushGame, unitPx: Float) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        Mascot(
+        // Neu aufbauen bei jedem Bewegungswechsel, damit ein ruhiges Bild immer dasselbe ist
+        androidx.compose.runtime.key(game.superPose) { Mascot(
             Modifier.align(Alignment.TopStart).fillMaxHeight(SuperMove.HeroHeight).graphicsLayer {
                 @Suppress("UNUSED_VARIABLE") val tick = game.frame
                 val p = m.hero(game.superT, w, h, unitPx)
@@ -385,9 +386,11 @@ private fun SuperHero(game: BrushGame, unitPx: Float) {
             },
             pose = game.superPose,
             outfit = look,
+            // Karate hat nur vier weit auseinanderliegende Bilder, das ruckelt groß im Bild: dann ein ruhiges Wurf-Bild
+            still = game.superPose == HeroPose.KARATE,
             // Wie beim Putzen sonst auch: fertige Bilder, damit Kamera und Erkennung flüssig bleiben
             live3D = false,
-        )
+        ) }
     }
 }
 

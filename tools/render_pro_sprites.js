@@ -9,7 +9,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
-const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4, fallrueck: 4 };
+const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4, fallrueck: 4, netz: 4 };
 const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer',
   'astronaut', 'ninja', 'dino', 'roboter', 'ritter', 'hai', 'magier', 'feuerwehr', 'pharao', 'eiscreme', 'blitz', 'pilot'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
@@ -23,7 +23,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 450, height: 600 } });
+  const page = await browser.newPage({ viewport: { width: 450, height: 780 } });
   page.on('pageerror', e => console.error(e.message));
   await page.route('**/three.min.js', r => r.fulfill({ body: fs.readFileSync(process.argv[2]), contentType: 'application/javascript' }));
   await page.route('**fonts.googleapis.com**', r => r.abort());
@@ -35,8 +35,11 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
     const P = window.PUTZ, R = P.R, T = THREE, res = {};
     const { renderer, scene } = P;
     const W = 450, H = 600, MW = 84, MH = 64;
+    // Über dem Bild 180 Punkte Luft, damit hohe Hüte, Helme und Hörner beim Fliegen und Springen nicht oben abgeschnitten werden.
+    // Lage (at) bleibt im Raster 450 × 600 und darf dann oben negativ sein.
+    const TOP = 180, CH = H + TOP;
     renderer.setPixelRatio(1);
-    renderer.setSize(W, H, false);
+    renderer.setSize(W, CH, false);
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = false;
     scene.background = null;
@@ -44,6 +47,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
     // gleiche Kamera wie die 3D-Szene in der App
     const cam = new T.PerspectiveCamera(32, W / H, 0.1, 100);
     cam.position.set(0, 1.95, 8.9); cam.lookAt(0, 1.95, 0);
+    cam.setViewOffset(W, H, 0, -TOP, W, CH);
     R.noBlink();
     R.setFace('freundlich');
     // Moonwalk auf der Stelle, sonst läuft er aus dem Bild
@@ -72,7 +76,7 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
       renderer.render(scene, cam);
       swap.forEach(([m, mat, ro]) => { m.material = mat; m.renderOrder = ro; });
     };
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = CH;
     const g2 = cv.getContext('2d', { willReadFrequently: true });
     const crop = (x, y, w, h) => {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -80,15 +84,15 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
       return c.toDataURL('image/png');
     };
     const trimmed = () => {
-      g2.clearRect(0, 0, W, H); g2.drawImage(renderer.domElement, 0, 0);
-      const d = g2.getImageData(0, 0, W, H).data;
-      let x0 = W, y0 = H, x1 = -1, y1 = -1;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 2) {
+      g2.clearRect(0, 0, W, CH); g2.drawImage(renderer.domElement, 0, 0);
+      const d = g2.getImageData(0, 0, W, CH).data;
+      let x0 = W, y0 = CH, x1 = -1, y1 = -1;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 2) {
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       }
       if (x1 < 0) return null;
-      x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(H - 1, y1 + 1);
-      return { url: crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1), at: [x0, y0] };
+      x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(CH - 1, y1 + 1);
+      return { url: crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1), at: [x0, y0 - TOP] };
     };
     const at = {}, mouths = {};
     const MOUTH = { rest: [0.08, 1, 1, 0], grin: [0.32, 1.12, 1, 1], laugh: [0.78, 1.18, 1, 1] };
@@ -106,15 +110,15 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
         const name = `${pose}_${i}`;
         // Mund-Ausschnitt: Stelle des Mundes im Bild
         const mp = R.mouthG.getWorldPosition(new T.Vector3()).project(cam);
-        const cx = Math.round((mp.x + 1) / 2 * W), cy = Math.round((1 - mp.y) / 2 * H);
+        const cx = Math.round((mp.x + 1) / 2 * W), cy = Math.round((1 - mp.y) / 2 * CH) - TOP;
         mouths[name] = [cx - MW / 2, cy - MH / 2];
         for (const c of (TEILE ? [] : COSTUMES)) {
           P.costume(c);
           R.mini.visible = !!clip.brush && c !== 'darth';
           R.setMouth(...MOUTH.rest); layer('body');
           const t = trimmed(); res[`hero_${c}_${name}`] = t.url; at[`hero_${c}_${name}`] = t.at;
-          R.setMouth(...MOUTH.grin); layer('body'); res[`hero_${c}_${name}_grin`] = crop(cx - MW / 2, cy - MH / 2, MW, MH);
-          R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy - MH / 2, MW, MH);
+          R.setMouth(...MOUTH.grin); layer('body'); res[`hero_${c}_${name}_grin`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
+          R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
           R.setMouth(...MOUTH.rest);
         }
         if (ONLY && !WITH_CAPE) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
