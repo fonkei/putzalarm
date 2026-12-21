@@ -451,11 +451,119 @@ private object Greetings {
         }
     }
 
+    /** Sprüche der zwölf Kostüme vom 21.12.2026; dazu kommen die normalen Sprüche, damit er nicht nur davon redet. */
+    private val KostuemeNeu = setOf(Costume.ASTRONAUT, Costume.NINJA, Costume.DINO, Costume.ROBOTER, Costume.RITTER, Costume.HAI,
+        Costume.MAGIER, Costume.FEUERWEHR, Costume.PHARAO, Costume.EISCREME, Costume.BLITZ, Costume.PILOT)
+
+    private fun kostuem(c: Child, suit: Costume): List<String> {
+        val n = c.name
+        return when (suit) {
+            Costume.ASTRONAUT -> listOf(
+                "Houston, wir haben ein Problem: Zuckermonster an Bord!",
+                "Drei, zwei, eins, Start! Ab zur Monsterjagd, $n!",
+                "Im Weltall gibt es keine Zahnbürsten. Darum habe ich meine mitgebracht!",
+                "Ein kleiner Schritt für dich, ein großer Schritt für saubere Zähne!",
+                "Ich schwebe schon ganz leicht vor Freude, $n!",
+                "Funkspruch an $n: Monster hinter den Backenzähnen gesichtet!",
+            )
+            Costume.NINJA -> listOf(
+                "Psst, $n. Ninjas putzen ganz leise. Die Monster merken nichts.",
+                "Schnell wie der Wind, leise wie ein Schatten: der Zahnputz-Ninja!",
+                "Hai-ja! Ein Wurfstern für jedes Zuckermonster!",
+                "Ein wahrer Ninja putzt jeden Zahn. Auch die ganz hinten.",
+                "Ich verstecke mich hinter dem Zahn. Siehst du mich, $n?",
+                "Ninja-Regel Nummer eins: niemals das Zähneputzen vergessen!",
+            )
+            Costume.DINO -> listOf(
+                "Roooaar! Ich bin der Zahnputz-Saurier!",
+                "Dinos hatten riesige Zähne, $n. Stell dir vor, wie lange die putzen mussten!",
+                "Mein Schwanz wackelt, weil ich mich so freue!",
+                "Ich fresse keine Monster. Ich putze sie weg! Roar!",
+                "Selbst ein T-Rex putzt sich abends die Zähne, $n!",
+                "Stampf, stampf! Der Dino kommt zur Monsterjagd!",
+            )
+            Costume.ROBOTER -> listOf(
+                "Piep. Bop. Zahnputz-Programm wird gestartet.",
+                "Meine Lichter blinken. Das heißt: Ich freue mich, $n!",
+                "Scanne Zähne. Monster gefunden. Putz-Modus an!",
+                "Ich bin ein Roboter. Ich vergesse nie das Zähneputzen. Piep!",
+                "Akku voll, Bürste bereit, $n!",
+                "Bieep. Fehler: Zu viele Zuckermonster. Lösung: Putzen!",
+            )
+            Costume.RITTER -> listOf(
+                "Zu Befehl, $n! Ich verteidige deine Zähne!",
+                "Mit Schild und Zahnbürsten-Schwert gegen die Zuckerbande!",
+                "Für die Burg der sauberen Zähne! Attacke!",
+                "Ein edler Ritter putzt zweimal am Tag, $n.",
+                "Hebt die Zugbrücke! Die Monster kommen nicht durch!",
+                "Ich schlage dich zum Ritter der blitzblanken Zähne, $n!",
+            )
+            Costume.HAI -> listOf(
+                "Haie haben ganz viele Zähne, $n. Und alle sind blitzsauber!",
+                "Dadum, dadum, dadum... da kommt der Zahnputz-Hai!",
+                "Ich schwimme durch deinen Mund und jage Monster!",
+                "Haie bekommen immer wieder neue Zähne. Du nicht. Also gut putzen!",
+                "Meine Rückenflosse zeigt: Hier wird geputzt!",
+                "Schnapp! Wieder ein Zuckermonster weniger, $n!",
+            )
+            Costume.MAGIER -> listOf(
+                "Abrakadabra, Zuckermonster weg, da!",
+                "Ich kenne einen Zauberspruch für weiße Zähne: Putzen!",
+                "Mein Zauberstab leuchtet. Er spürt Monster in deinem Mund, $n!",
+                "Hokuspokus, Fidibus, sauber ist der Zahn zum Schluss!",
+                "Der große Zauberer braucht deine Hilfe, $n!",
+                "Simsalabim! Heute verzaubern wir die Zuckerbande.",
+            )
+            Costume.FEUERWEHR -> listOf(
+                "Tatü tata, die Zahnputz-Feuerwehr ist da!",
+                "Alarm, $n! Zuckermonster im Mund gemeldet!",
+                "Wasser marsch! Gleich spülen wir die Monster weg!",
+                "Helm auf, Schlauch bereit, los geht die Monsterjagd!",
+                "Die Feuerwehr hilft immer. Auch beim Zähneputzen, $n!",
+                "Einsatz erfolgreich, wenn alle Zähne glänzen!",
+            )
+            Costume.PHARAO -> listOf(
+                "Ich bin der große Pharao Bürstamun!",
+                "In meiner Pyramide gibt es keine Zuckermonster, $n.",
+                "Der Pharao befiehlt: Zähne putzen!",
+                "Meine Krone ist aus Gold. Deine Zähne sollen so glänzen!",
+                "Selbst die Mumien putzen sich die Zähne. Glaube ich.",
+                "Willkommen im alten Ägypten, $n! Hier jagen wir Monster.",
+            )
+            Costume.EISCREME -> listOf(
+                "Ich sehe lecker aus, aber ich mag die Zuckermonster gar nicht!",
+                "Brrr, ganz schön kalt hier oben auf meinem Kopf!",
+                "Nach dem Eis kommt immer das Zähneputzen, $n!",
+                "Erdbeere, Minze und eine Kirsche. Und danach ganz viel putzen!",
+                "Die Zuckermonster denken, ich bin echtes Eis. Reingefallen!",
+                "Pass auf, ich tropfe gleich vor Freude, $n!",
+            )
+            Costume.BLITZ -> listOf(
+                "Zack! Schneller als der Blitz ist der Zahn sauber!",
+                "Ich bin so schnell, die Monster sehen nur noch Streifen!",
+                "Blitz-Alarm, $n! Ab ins Bad!",
+                "Mit Blitzgeschwindigkeit gegen die Zuckerbande!",
+                "Aber beim Putzen nicht zu schnell, $n. Schön gründlich!",
+                "Wusch! Schon bin ich bei dir.",
+            )
+            Costume.PILOT -> listOf(
+                "Hier spricht dein Pilot. Wir fliegen zur Monsterjagd!",
+                "Bitte anschnallen, $n. Gleich heben wir ab!",
+                "Raketen-Stiefel an, Brille auf, los!",
+                "Kurs auf die Backenzähne, volle Kraft voraus!",
+                "Pilot an $n: Zuckermonster auf drei Uhr!",
+                "Landung geglückt. Jetzt wird geputzt!",
+            )
+            else -> emptyList()
+        }
+    }
+
     fun poke(c: Child, suit: Costume = Costume.GOLD): String = pickFresh(
         when (suit) {
             Costume.FLEDERMAUS -> fledermaus(c)
             Costume.RIESE -> riese(c)
             Costume.TRAINER -> trainer(c)
+            in KostuemeNeu -> kostuem(c, suit) + kostuem(c, suit) + pokes(c)
             else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) + (if (suit == Costume.DARTH) darth(c).drop(1) else emptyList())
         },
     )
@@ -466,6 +574,7 @@ private object Greetings {
         Costume.FLEDERMAUS -> pickFresh(fledermaus(c))
         Costume.RIESE -> pickFresh(riese(c))
         Costume.TRAINER -> pickFresh(trainer(c))
+        in KostuemeNeu -> pickFresh(kostuem(c, suit) + all(c))
         else -> pickFresh(all(c))
     }
 

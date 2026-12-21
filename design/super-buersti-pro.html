@@ -133,9 +133,21 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="c-spinne" aria-pressed="false">Spinnen-Held</button>
         <button type="button" id="c-weihnacht" aria-pressed="false">Weihnachtsmann</button>
         <button type="button" id="c-einhorn" aria-pressed="false">Einhorn</button>
-        <button type="button" id="c-fledermaus" aria-pressed="false">Fledermaus-Held <b class="neu">NEU</b></button>
-        <button type="button" id="c-riese" aria-pressed="false">Grüner Riese <b class="neu">NEU</b></button>
-        <button type="button" id="c-trainer" aria-pressed="false">Monster-Trainer <b class="neu">NEU</b></button>
+        <button type="button" id="c-fledermaus" aria-pressed="false">Fledermaus-Held</button>
+        <button type="button" id="c-riese" aria-pressed="false">Grüner Riese</button>
+        <button type="button" id="c-trainer" aria-pressed="false">Monster-Trainer</button>
+        <button type="button" id="c-astronaut" aria-pressed="false">Astronaut <b class="neu">NEU</b></button>
+        <button type="button" id="c-ninja" aria-pressed="false">Ninja <b class="neu">NEU</b></button>
+        <button type="button" id="c-dino" aria-pressed="false">Dino <b class="neu">NEU</b></button>
+        <button type="button" id="c-roboter" aria-pressed="false">Roboter <b class="neu">NEU</b></button>
+        <button type="button" id="c-ritter" aria-pressed="false">Ritter <b class="neu">NEU</b></button>
+        <button type="button" id="c-hai" aria-pressed="false">Hai <b class="neu">NEU</b></button>
+        <button type="button" id="c-magier" aria-pressed="false">Zauberer-Meister <b class="neu">NEU</b></button>
+        <button type="button" id="c-feuerwehr" aria-pressed="false">Feuerwehr <b class="neu">NEU</b></button>
+        <button type="button" id="c-pharao" aria-pressed="false">Pharao <b class="neu">NEU</b></button>
+        <button type="button" id="c-eiscreme" aria-pressed="false">Eiscreme <b class="neu">NEU</b></button>
+        <button type="button" id="c-blitz" aria-pressed="false">Blitz-Held <b class="neu">NEU</b></button>
+        <button type="button" id="c-pilot" aria-pressed="false">Weltraum-Pilot <b class="neu">NEU</b></button>
       </div>
       <div class="bar" role="group" aria-label="Hut">
         <span>Hut</span>
@@ -570,6 +582,7 @@ function clothStep(dt,t){
   if(cloth.p[0].distanceTo(pins[0])>3){clothInit();}
   _mi.copy(B.hips.matrixWorld).invert();
   const legs=SIDES.map(([k])=>[wpos('th'+k),wpos('sn'+k),wpos('ft'+k)]);
+  const xc=typeof KCOLL!=='undefined'&&KCOLL[currentCostume]?KCOLL[currentCostume]():[];
   const steps=2,h=dt/steps;const hq=hero.getWorldQuaternion(new THREE.Quaternion());
   const wv=V3(Math.sin(t*.7)*.5,0,-1.0-Math.sin(t*1.3)*.7-wind*9).applyQuaternion(hq);wv.y-=wind*3;
   for(let s=0;s<steps;s++){
@@ -592,6 +605,7 @@ function clothStep(dt,t){
         const yy=clamp(_c.y,-.15,1.25),dx=_c.x,dz=_c.z,dd=Math.hypot(dx,dz),R=.34;
         if(_c.y>-.35&&_c.y<1.45&&dd<R){const f=R/(dd||1e-4);_c.x=dx*f*1.42;_c.z=dz*f;_c.applyMatrix4(B.hips.matrixWorld);p.copy(_c);}
         for(let g=0;g<legs.length;g++){const G=legs[g];pushCapsule(p,G[0],G[1],.2);pushCapsule(p,G[1],G[2],.17);}
+        for(let g=0;g<xc.length;g++){const G=xc[g];pushCapsule(p,G[0],G[1],G[2]);}
         if(p.y<.02)p.y=.02;}
     }
   }
@@ -1105,6 +1119,417 @@ function buddyStep(dt,t){const u=buddy.userData;
   u.blink-=dt;const bl=u.blink<0&&u.blink>-.12;if(u.blink<-.12)u.blink=2+Math.random()*3;u.eyes.forEach(e=>{e.scale.y=bl?.15:1.1;});
   // Knistern: kurze Funken-Schauer
   const on=(t%4)<.6||y>.05;u.sparks.forEach((s,i)=>{s.visible=on&&Math.sin(t*37+i*11)>0;});}
+// =====================================================================
+// ZWÖLF NEUE KOSTÜME (21.12.2026): Astronaut, Ninja, Dino, Roboter, Ritter, Hai, Zauberer-Meister, Feuerwehr,
+// Pharao, Eiscreme, Blitz-Held, Weltraum-Pilot. Jedes hat Stoff-Muster (KSKIN), eigene Teile (kpart) und bei
+// Bedarf etwas Bewegung je Bild (KSTEP) oder Hindernisse für den Umhang (KCOLL).
+// =====================================================================
+const KSTEP={},KCOLL={};
+// Schlauch, der zum Ende dünner wird (Schwanz, Hörner)
+function taperTube(curve,r0,r1,segs,radial,material){const g=new THREE.TubeGeometry(curve,segs,1,radial,false),p=g.attributes.position,v=new THREE.Vector3(),c=new THREE.Vector3();
+  for(let i=0;i<=segs;i++){const t=i/segs;curve.getPointAt(t,c);const r=lerp(r0,r1,t);
+    for(let j=0;j<=radial;j++){const n=i*(radial+1)+j;v.fromBufferAttribute(p,n).sub(c).multiplyScalar(r).add(c);p.setXYZ(n,v.x,v.y,v.z);}}
+  g.computeVertexNormals();return new THREE.Mesh(g,material);}
+const glowM=(color,emissive,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,emissive,emissiveIntensity:1,roughness:.4},o));
+const starPath=(x,cx,cy,r,n=5,inner=.45)=>{x.beginPath();for(let k=0;k<n*2;k++){const a=k*Math.PI/n-Math.PI/2,rr=k%2?r*inner:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}x.closePath();};
+const shapeOf=(pts)=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s;};
+const boltShape=shapeOf([[.02,.5],[.3,.5],[.1,.08],[.32,.08],[-.18,-.55],[-.02,-.05],[-.26,-.05]]);
+// Kapuze/Helm-Grundform: deckt Oberkopf und Seiten, Gesicht bleibt frei
+function hood(m,{top=.5,y=.26,side=true,sideH=.55,w=.72,d=.37}={}){const g=new THREE.Group();
+  const t=roundBox(w,top,d,.16,m);t.position.set(0,y,0);g.add(t);
+  if(side)for(const s of [-1,1]){const sd=roundBox(.13,sideH,d-.01,.06,m);sd.position.set(s*(w/2-.07),y-top/2-sideH/2+.12,0);g.add(sd);}
+  return g;}
+
+// ---------- Astronaut: weißer Raumanzug, Glas-Helm, Steuerkasten auf der Brust, dicke Mondstiefel
+const AST={white:0xeef1f6,grey:0x9aa3b2,orange:0xff8a00,blue:0x2f6bff};
+const astTorso=tex(x=>{x.fillStyle=hex(AST.white);x.fillRect(0,0,512,512);
+  band(x,torsoPts,1.08,1.42,'#dfe4ec');band(x,torsoPts,1.42,1.52,hex(AST.grey));band(x,torsoPts,2.5,2.62,hex(AST.grey));
+  // Nähte
+  x.strokeStyle='rgba(110,120,140,.45)';x.lineWidth=3;for(const u of [.18,.32,.68,.82]){x.beginPath();x.moveTo(u*512,rowOf(vOf(torsoPts,1.52)));x.lineTo(u*512,rowOf(vOf(torsoPts,2.5)));x.stroke();}});
+const astArm=tex(x=>{x.fillStyle=hex(AST.white);x.fillRect(0,0,512,512);band(x,armPts,.0,.08,hex(AST.orange));band(x,armPts,-.8,-.96,hex(AST.grey));
+  x.strokeStyle='rgba(110,120,140,.4)';x.lineWidth=3;for(const y of [-.25,-.55]){const r=rowOf(vOf(armPts,y));x.beginPath();x.moveTo(0,r);x.lineTo(512,r);x.stroke();}});
+const astLeg=tex(x=>{x.fillStyle=hex(AST.white);x.fillRect(0,0,512,512);band(x,legPts,-.48,-.56,hex(AST.grey));
+  x.fillStyle=hex(AST.orange);x.fillRect(128-6,0,12,rowOf(vOf(legPts,-.3)));});
+{ // Steuerkasten mit bunten Knöpfen
+  const g=new THREE.Group();g.position.set(0,.06,.31);g.rotation.x=-.12;
+  const box=roundBox(.34,.22,.09,.03,PM(0xc9d0db,{metalness:.5,roughness:.3}));g.add(box);
+  [[-.1,.04,0xff3b30],[0,.04,0xffd23f],[.1,.04,0x4cd964]].forEach(([x,y,c])=>{const b=ball(.028,glowM(c,c,{emissiveIntensity:.5}));b.scale.z=.6;b.position.set(x,y,.05);g.add(b);});
+  const scr=roundBox(.22,.06,.02,.01,glowM(0x2a5d9a,0x1f6bff,{emissiveIntensity:.6}));scr.position.set(0,-.05,.045);g.add(scr);
+  kpart('astronaut',B.chest,g);
+  // Abzeichen am Arm: blauer Kreis mit Rakete
+  for(const [k,s] of SIDES){const p=new THREE.Group();p.position.set(s*.16,-.12,0);p.rotation.y=s*Math.PI/2;
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.015,24),PM(AST.blue));c.rotation.x=Math.PI/2;p.add(c);
+    const r=new THREE.Mesh(new THREE.ConeGeometry(.022,.08,10),PM(0xffffff));r.position.z=.012;p.add(r);kpart('astronaut',B['ua'+k],p);}}
+{ // Helm: Glaskugel mit goldenem Halsring
+  const glass=new THREE.MeshPhysicalMaterial({color:0xcfe8ff,roughness:.02,metalness:0,clearcoat:1,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide});
+  const g=new THREE.Group();
+  const bub=new THREE.Mesh(new THREE.SphereGeometry(.64,LO?28:44,LO?20:32),glass);bub.position.set(0,.04,-.08);bub.scale.set(1,1.05,.98);bub.renderOrder=2;g.add(bub);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.06,12,40),PM(0xd8dee8,{metalness:.8,roughness:.2}));ring.rotation.x=Math.PI/2;ring.scale.set(1,.8,1);ring.position.set(0,-.6,-.06);g.add(ring);
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.22,8),PM(0x9aa3b2,{metalness:.8}));ant.position.set(.3,.62,-.15);g.add(ant);
+  const tip=ball(.035,glowM(0xff3b30,0xff3b30,{emissiveIntensity:.8}));tip.position.set(.3,.74,-.15);g.add(tip);g.userData.tip=tip;
+  kpart('astronaut',headG,g,true);
+  KSTEP.astronaut=(dt,t)=>{tip.visible=(t%1.2)<.6;};}
+for(const [k,s] of SIDES){ // dicke Mondstiefel
+  const g=new THREE.Group();const r=new THREE.Mesh(new THREE.TorusGeometry(.15,.045,10,32),PM(AST.grey,{roughness:.5}));r.rotation.x=Math.PI/2;r.position.y=-.3;g.add(r);
+  const sole=roundBox(.3,.06,.46,.025,PM(0x7b8494,{roughness:.6}));sole.position.set(0,-.17,.06);g.add(sole);
+  kpart('astronaut',B['sn'+k],r);kpart('astronaut',B['ft'+k],sole);}
+
+// ---------- Ninja: dunkler Anzug mit Wickeln, Kapuze mit rotem Stirnband, roter Schal, Wurfsterne am Gürtel
+const NJ={suit:0x1d2030,dark:0x11131c,red:0xe0262f,steel:0xcfd6e0};
+const njTorso=tex(x=>{x.fillStyle=hex(NJ.suit);x.fillRect(0,0,512,512);
+  // überkreuzte Jacke vorn
+  x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=6;const a=rowOf(vOf(torsoPts,2.6)),b=rowOf(vOf(torsoPts,1.6));
+  x.beginPath();x.moveTo(-60,a);x.lineTo(60,b);x.moveTo(572,a);x.lineTo(452,b);x.moveTo(60,a);x.lineTo(-60,b);x.moveTo(452,a);x.lineTo(572,b);x.stroke();
+  band(x,torsoPts,1.42,1.56,hex(NJ.red));band(x,torsoPts,1.08,1.42,hex(NJ.dark));});
+const njWrap=(pts,y0,y1)=>x=>{x.strokeStyle='rgba(90,95,120,.7)';x.lineWidth=5;const r0=rowOf(vOf(pts,y0)),r1=rowOf(vOf(pts,y1));for(let r=r0;r<r1;r+=16){x.beginPath();x.moveTo(0,r);x.lineTo(512,r+10);x.stroke();}};
+const njArm=tex(x=>{x.fillStyle=hex(NJ.suit);x.fillRect(0,0,512,512);njWrap(armPts,-.5,-.9)(x);});
+const njLeg=tex(x=>{x.fillStyle=hex(NJ.suit);x.fillRect(0,0,512,512);njWrap(legPts,-.5,-.95)(x);});
+const throwStar=(m)=>{const s=new THREE.Shape();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?.3:1;const px=Math.cos(a)*r,py=Math.sin(a)*r;k?s.lineTo(px,py):s.moveTo(px,py);}s.closePath();
+  const h=new THREE.Path();h.absarc(0,0,.18,0,Math.PI*2,true);s.holes.push(h);const o=slab(s,.08,.03,m);return o;};
+{ const m=PM(NJ.dark,{roughness:.55,clearcoat:.3});
+  const g=hood(m,{top:.5,y:.27});
+  const band0=roundBox(.75,.09,.4,.04,PM(NJ.red,{roughness:.5}));band0.position.set(0,.36,0);g.add(band0);
+  for(const s of [-1,1]){const tail=roundBox(.07,.34,.02,.01,PM(NJ.red,{roughness:.5}));tail.position.set(s*.06,.2,-.24);tail.rotation.set(.35,0,s*.35);g.add(tail);}
+  const knot=ball(.05,PM(NJ.red,{roughness:.5}));knot.position.set(0,.36,-.21);g.add(knot);
+  kpart('ninja',headG,g);
+  // roter Schal um den Hals mit einem Ende vorn
+  const sc=new THREE.Group();const red=PM(NJ.red,{roughness:.6,sheen:1});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.07,10,36),red);ring.rotation.x=Math.PI/2;ring.scale.set(1.3,.9,1);ring.position.y=.6;sc.add(ring);
+  const end=roundBox(.13,.36,.04,.02,red);end.position.set(.14,.42,.27);end.rotation.set(-.25,0,-.12);sc.add(end);
+  kpart('ninja',B.chest,sc);
+  // Wurfsterne an der Schärpe
+  const stars=new THREE.Group();const st=PM(NJ.steel,{metalness:.95,roughness:.15});
+  for(const [x,z,r] of [[-.2,.19,-.5],[-.3,.14,-.95]]){const o=throwStar(st);o.scale.setScalar(.075);o.position.set(x,.07,z+.02);o.rotation.y=r;stars.add(o);}
+  const sk=ball(.05,PM(NJ.red,{roughness:.5}));sk.position.set(.25,.06,.17);stars.add(sk);
+  for(const s of [-1,1]){const tl=roundBox(.06,.22,.02,.01,PM(NJ.red,{roughness:.5}));tl.position.set(.27+s*.03,-.08,.17);tl.rotation.z=s*.15;stars.add(tl);}
+  kpart('ninja',B.spine,stars);}
+
+// ---------- Dino: grüner Anzug mit gelbem Bauch und Flecken, Kapuze mit Zacken und Zähnchen, langer Schwanz, Krallen
+const DN={green:0x4cc46a,belly:0xf3e58a,dark:0x2f8a46,spike:0xff8a3d};
+const dnSpots=x=>{x.fillStyle='rgba(30,110,50,.55)';for(let i=0;i<40;i++){x.beginPath();x.ellipse(Math.random()*512,Math.random()*512,8+Math.random()*14,6+Math.random()*9,Math.random()*3,0,7);x.fill();}};
+const dnTorso=tex(x=>{x.fillStyle=hex(DN.green);x.fillRect(0,0,512,512);dnSpots(x);
+  const r0=rowOf(vOf(torsoPts,2.45)),r1=rowOf(vOf(torsoPts,1.15));x.fillStyle=hex(DN.belly);x.fillRect(0,r0,80,r1-r0);x.fillRect(432,r0,80,r1-r0);
+  x.strokeStyle='rgba(200,170,60,.8)';x.lineWidth=4;for(let r=r0+24;r<r1;r+=30){x.beginPath();x.moveTo(0,r);x.lineTo(80,r);x.moveTo(432,r);x.lineTo(512,r);x.stroke();}});
+const dnArm=tex(x=>{x.fillStyle=hex(DN.green);x.fillRect(0,0,512,512);dnSpots(x);});
+const dnLeg=tex(x=>{x.fillStyle=hex(DN.green);x.fillRect(0,0,512,512);dnSpots(x);});
+const dnSkin=PM(DN.green,{roughness:.5,clearcoat:.3}),dnHood=PM(0x2f9a4a,{roughness:.5,clearcoat:.3}),dnSpike=PM(DN.spike,{roughness:.4,clearcoat:.6});
+{ const g=hood(dnHood,{top:.5,y:.3,sideH:.42,w:.74,d:.39});
+  // große Zacken von vorn nach hinten über den Kopf
+  for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.12-i*.01,.34-i*.03,LO?10:16),dnSpike);c.scale.set(.5,1,1);c.position.set(0,.6-i*.02,.14-i*.1);c.rotation.x=-.25-i*.15;g.add(c);}
+  // Zähnchen an der Kapuzenkante
+  const wt=PM(0xffffff,{roughness:.3});for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.03,.08,8),wt);c.rotation.x=Math.PI;c.position.set(-.27+i*.09,.07,.2);g.add(c);}
+  // Nasenlöcher vorn oben
+  for(const s of [-1,1]){const n=ball(.022,PM(0x1d4a2a));n.scale.z=.4;n.position.set(s*.07,.42,.2);g.add(n);}
+  kpart('dino',headG,g,true);}
+const dnTail=(()=>{const g=new THREE.Group();g.position.set(0,-.02,-.2);
+  const curve=new THREE.CatmullRomCurve3([V3(0,0,0),V3(0,-.18,-.35),V3(0,-.55,-.75),V3(.08,-.95,-1.1),V3(.2,-1.1,-1.42)]);
+  const t=taperTube(curve,.2,.03,LO?24:40,LO?12:18,dnSkin);g.add(t);
+  for(let i=1;i<9;i++){const u=i/9.5,p=curve.getPointAt(u),tg=curve.getTangentAt(u);const c=new THREE.Mesh(new THREE.ConeGeometry(.06*(1-u*.6),.14*(1-u*.55),10),dnSpike);
+    c.scale.z=.45;c.position.copy(p).add(V3(0,lerp(.2,.03,u)*.95,0).applyAxisAngle(V3(1,0,0),Math.atan2(-tg.z,-tg.y)+Math.PI));
+    c.position.copy(p);c.position.y+=lerp(.18,.03,u);c.rotation.x=Math.atan2(tg.y,-tg.z)*0+(-.6-u*.5);g.add(c);}
+  g.userData.curve=curve;return kpart('dino',B.hips,g);})();
+KSTEP.dino=(dt,t)=>{dnTail.rotation.y=Math.sin(t*2.1)*.22;dnTail.rotation.x=Math.sin(t*1.3)*.05;};
+KCOLL.dino=()=>{const c=dnTail.userData.curve,out=[];const pts=[.15,.4,.65,.9].map(u=>dnTail.localToWorld(c.getPointAt(u).clone()));
+  for(let i=0;i<pts.length-1;i++)out.push([pts[i],pts[i+1],.24-i*.04]);return out;};
+for(const [k,s] of SIDES){ // Krallen an den Füßen
+  const g=new THREE.Group();const wt=PM(0xfff6e0,{roughness:.3});
+  for(const x of [-.08,0,.08]){const c=new THREE.Mesh(new THREE.ConeGeometry(.028,.09,8),wt);c.rotation.x=Math.PI/2;c.position.set(x,-.12,.3);g.add(c);}
+  kpart('dino',B['ft'+k],g);}
+
+// ---------- Roboter: Metall mit Nieten, kantiger Brustkasten mit Blinklichtern, Antenne, Ohr-Schrauben, Gelenkringe
+const RB={metal:0xaebdcc,dark:0x4a5568,orange:0xff8a00};
+const rbRivets=(x,step=40)=>{for(let yy=10;yy<512;yy+=step)for(let xx=10;xx<512;xx+=step){x.fillStyle='rgba(60,70,85,.6)';x.beginPath();x.arc(xx,yy,3.5,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(xx-1,yy-1,1.5,0,7);x.fill();}};
+const rbTorso=tex(x=>{x.fillStyle=hex(RB.metal);x.fillRect(0,0,512,512);x.strokeStyle='rgba(40,50,65,.5)';x.lineWidth=4;
+  for(const y of [1.45,1.8,2.45]){const r=rowOf(vOf(torsoPts,y));x.beginPath();x.moveTo(0,r);x.lineTo(512,r);x.stroke();}rbRivets(x,64);band(x,torsoPts,1.08,1.45,'#7d8ca0');});
+const rbArm=tex(x=>{x.fillStyle=hex(RB.metal);x.fillRect(0,0,512,512);x.strokeStyle='rgba(40,50,65,.5)';x.lineWidth=4;for(let r=20;r<512;r+=60){x.beginPath();x.moveTo(0,r);x.lineTo(512,r);x.stroke();}});
+const rbLeg=rbArm;
+const rbLights=[];
+{ const metal=PM(RB.metal,{metalness:.85,roughness:.25}),dark=PM(RB.dark,{metalness:.6,roughness:.35});
+  // kantiger Brustkasten
+  const g=new THREE.Group();const box=roundBox(.86,.62,.6,.08,metal);box.position.set(0,.18,.0);g.add(box);
+  const panel=roundBox(.5,.34,.04,.03,dark);panel.position.set(0,.2,.3);g.add(panel);
+  const cols=[0xff3b30,0xffd23f,0x4cd964,0x2fb3ff,0xff3d7f,0xff8a00];
+  for(let i=0;i<6;i++){const c=cols[i];const L=ball(.04,glowM(c,c));L.scale.z=.5;L.position.set(-.15+(i%3)*.15,.27-Math.floor(i/3)*.13,.33);g.add(L);rbLights.push(L);}
+  for(const s of [-1,1])for(const y of [-.06,.42]){const r=ball(.025,metal);r.position.set(s*.38,y,.3);g.add(r);}
+  kpart('roboter',B.chest,g);
+  // Antenne mit blinkender Kugel, Schrauben an den Ohren
+  const h=new THREE.Group();
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,.3,8),dark);ant.position.set(0,.6,0);h.add(ant);
+  const tipM=glowM(0xff3b30,0xff3b30);const tip=ball(.055,tipM);tip.position.set(0,.77,0);h.add(tip);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.06,16),metal);base.position.y=.47;h.add(base);
+  for(const s of [-1,1]){const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.08,6),metal);bolt.rotation.z=Math.PI/2;bolt.position.set(s*.36,.05,0);h.add(bolt);
+    const nut=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.04,6),dark);nut.rotation.z=Math.PI/2;nut.position.set(s*.41,.05,0);h.add(nut);}
+  kpart('roboter',headG,h,true);
+  for(const [k,s] of SIDES){for(const [bn,y,r] of [['fa'+k,0,.13],['fa'+k,-.42,.1],['sn'+k,0,.14],['ua'+k,-.02,.2]]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,.03,8,24),dark);t.rotation.x=Math.PI/2;t.position.y=y;kpart('roboter',B[bn],t);}}
+  KSTEP.roboter=(dt,t)=>{rbLights.forEach((L,i)=>{L.material.emissiveIntensity=Math.sin(t*4+i*1.7)>0?1:.08;});tipM.emissiveIntensity=(t%1)<.5?1:.1;};}
+
+// ---------- Ritter: Stahl-Rüstung mit rotem Wappenrock, Helm mit Federbusch, Schild am Arm, Zahnbürsten-Schwert
+const RT={steel:0xc9d1dc,dark:0x6b7686,red:0xc8102e,gold:0xffc928};
+const rtTorso=tex(x=>{x.fillStyle=hex(RT.steel);x.fillRect(0,0,512,512);
+  x.strokeStyle='rgba(70,80,95,.55)';x.lineWidth=4;for(const y of [1.6,1.75,1.9,2.4]){const r=rowOf(vOf(torsoPts,y));x.beginPath();x.moveTo(0,r);x.lineTo(512,r);x.stroke();}
+  // roter Wappenrock vorn und hinten
+  const r0=rowOf(vOf(torsoPts,2.45)),r1=rowOf(vOf(torsoPts,1.08));x.fillStyle=hex(RT.red);x.fillRect(0,r0,95,r1-r0);x.fillRect(417,r0,95,r1-r0);x.fillRect(161,r0,190,r1-r0);
+  x.fillStyle=hex(RT.gold);for(const xx of [95,417,161,351])x.fillRect(xx-4,r0,8,r1-r0);band(x,torsoPts,1.44,1.52,'#5a3a22');});
+const rtArm=tex(x=>{x.fillStyle=hex(RT.steel);x.fillRect(0,0,512,512);x.strokeStyle='rgba(70,80,95,.55)';x.lineWidth=4;for(let r=30;r<512;r+=48){x.beginPath();x.moveTo(0,r);x.lineTo(512,r);x.stroke();}});
+const rtLeg=rtArm;
+const toothShape=(()=>{const s=new THREE.Shape();s.moveTo(-.5,.5);s.bezierCurveTo(-.5,.75,-.1,.7,0,.55);s.bezierCurveTo(.1,.7,.5,.75,.5,.5);s.bezierCurveTo(.5,.1,.35,-.1,.3,-.7);
+  s.bezierCurveTo(.25,-.8,.1,-.6,0,-.25);s.bezierCurveTo(-.1,-.6,-.25,-.8,-.3,-.7);s.bezierCurveTo(-.35,-.1,-.5,.1,-.5,.5);return s;})();
+{ const steel=PM(RT.steel,{metalness:.9,roughness:.2}),gold=PM(RT.gold,{metalness:.85,roughness:.2}),red=PM(RT.red,{roughness:.5});
+  // Helm offen: Kuppel, Wangenschutz, roter Federbusch
+  const h=new THREE.Group();
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.4,LO?28:40,LO?12:18,0,Math.PI*2,0,Math.PI/2),steel);dome.scale.set(.98,.75,.6);dome.position.y=.2;h.add(dome);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.39,.035,8,40),gold);rim.rotation.x=Math.PI/2;rim.scale.set(.98,.6,1);rim.position.y=.21;h.add(rim);
+  for(const s of [-1,1]){const ch=roundBox(.1,.42,.34,.05,steel);ch.position.set(s*.34,.02,0);h.add(ch);}
+  const ridge=roundBox(.06,.05,.52,.025,gold);ridge.position.set(0,.5,0);ridge.scale.y=1;h.add(ridge);
+  for(let i=0;i<7;i++){const f=ball(.085-i*.004,red);f.scale.set(.7,1.2,1);f.position.set(0,.6+Math.sin(i/6*Math.PI)*.08,.14-i*.07);h.add(f);}
+  kpart('ritter',headG,h,true);
+  // Schulterplatten
+  for(const [k,s] of SIDES){const p=new THREE.Group();for(let i=0;i<2;i++){const sp=new THREE.Mesh(new THREE.SphereGeometry(.21-i*.02,24,12,0,Math.PI*2,0,Math.PI/2),steel);sp.scale.set(1.1,.7,1.05);sp.position.set(s*.02,.02-i*.09,0);p.add(sp);}
+    kpart('ritter',B['ua'+k],p);
+    const kn=ball(.1,steel);kn.scale.set(1,.8,.8);kn.position.set(0,0,.08);kpart('ritter',B['sn'+k],kn);}
+  // Wappen: goldener Zahn auf der Brust
+  const em=slab(toothShape,.02,.012,gold);em.scale.set(.25,.25,1);em.position.set(0,.18,.335);em.rotation.x=-.08;kpart('ritter',B.chest,em);
+  // Schild am linken Unterarm
+  const shS=(()=>{const s=new THREE.Shape();s.moveTo(-.5,.6);s.lineTo(.5,.6);s.lineTo(.5,.1);s.quadraticCurveTo(.45,-.45,0,-.7);s.quadraticCurveTo(-.45,-.45,-.5,.1);s.closePath();return s;})();
+  const sh=new THREE.Group();sh.position.set(-.16,-.22,0);sh.rotation.y=-Math.PI/2;
+  const face=slab(shS,.05,.02,red);face.scale.set(.36,.36,1);sh.add(face);
+  const brd=slab(shS,.03,.02,gold);brd.scale.set(.4,.4,1);brd.position.z=-.015;sh.add(brd);
+  const st=slab(toothShape,.02,.01,PM(0xffffff,{roughness:.3}));st.scale.set(.16,.16,1);st.position.z=.035;sh.add(st);
+  kpart('ritter',B.faL,sh);
+  // Zahnbürsten-Schwert an der rechten Hüfte: Griff, Parierstange, silberne Klinge, vorn ein Borstenkopf
+  const sw=new THREE.Group();sw.position.set(.42,.02,.08);sw.rotation.set(.25,0,.2);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.2,10),PM(0x2f6bff,{roughness:.4}));grip.position.y=.1;sw.add(grip);
+  const pom=ball(.045,gold);pom.position.y=.22;sw.add(pom);
+  const guard=roundBox(.28,.045,.06,.02,gold);sw.add(guard);
+  const blade=roundBox(.07,.62,.025,.012,PM(0xe6ecf5,{metalness:.95,roughness:.1}));blade.position.y=-.33;sw.add(blade);
+  const bh=roundBox(.1,.16,.05,.02,PM(0xffffff,{roughness:.3}));bh.position.set(0,-.62,0);sw.add(bh);
+  for(let i=0;i<3;i++)for(const x of [-.025,.025]){const b=cap(.014,.05,i%2?mat.bristleB:mat.bristleA);b.rotation.x=Math.PI/2;b.position.set(x,-.57-i*.05,.05);sw.add(b);}
+  kpart('ritter',B.hips,sw);}
+
+// ---------- Hai: blaugrauer Anzug mit weißem Bauch und Kiemen, Hai-Kapuze mit Rückenflosse und Zähnen, Flossen
+const SH={grey:0x5f86b0,belly:0xf4f7fb,dark:0x3d5f85};
+const shTorso=tex(x=>{x.fillStyle=hex(SH.grey);x.fillRect(0,0,512,512);
+  const r0=rowOf(vOf(torsoPts,2.5)),r1=rowOf(vOf(torsoPts,1.08));x.fillStyle=hex(SH.belly);
+  x.beginPath();x.moveTo(0,r0);x.quadraticCurveTo(110,(r0+r1)/2,0,r1);x.fill();x.beginPath();x.moveTo(512,r0);x.quadraticCurveTo(402,(r0+r1)/2,512,r1);x.fill();
+  x.strokeStyle=hex(SH.dark);x.lineWidth=7;x.lineCap='round';for(const u of [.2,.8])for(let i=0;i<3;i++){const xx=u*512+(i-1)*16,r=rowOf(vOf(torsoPts,2.2));x.beginPath();x.moveTo(xx,r-30);x.quadraticCurveTo(xx+8,r,xx,r+30);x.stroke();}});
+const shArm=tex(x=>{x.fillStyle=hex(SH.grey);x.fillRect(0,0,512,512);});
+const shLeg=tex(x=>{x.fillStyle=hex(SH.grey);x.fillRect(0,0,512,512);x.fillStyle=hex(SH.belly);x.fillRect(0,0,60,512);x.fillRect(452,0,60,512);});
+const finShape=shapeOf([[0,0],[.15,.3],[.45,.95],[.6,.9],[.75,.35],[1,0]]);
+{ const skin=PM(SH.grey,{roughness:.35,clearcoat:.7}),wt=PM(0xffffff,{roughness:.25});
+  const g=hood(skin,{top:.46,y:.3,sideH:.4});
+  const fin=slab(finShape,.07,.03,skin);fin.scale.set(.5,.5,1);fin.rotation.y=Math.PI/2;fin.position.set(0,.66,-.06);g.add(fin);
+  for(let i=0;i<8;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.026,.075,6),wt);c.rotation.x=Math.PI;c.position.set(-.3+i*.0857,.075,.19);g.add(c);}
+  for(const s of [-1,1]){const e=ball(.04,PM(0x14161d,{clearcoat:1}));e.position.set(s*.36,.33,.08);e.scale.x=.5;g.add(e);}
+  kpart('hai',headG,g);
+  for(const [k,s] of SIDES){const f=slab(finShape,.04,.02,skin);f.scale.set(.32,.32,1);f.rotation.set(0,s*Math.PI/2,0);f.position.set(s*.12,-.2,-.02);kpart('hai',B['fa'+k],f);
+    // Flossen-Schuhe
+    const fl=slab(shapeOf([[-.12,0],[.12,0],[.2,.35],[0,.3],[-.2,.35]]),.03,.015,PM(SH.dark,{roughness:.4}));fl.rotation.x=-Math.PI/2;fl.position.set(0,-.18,.36);kpart('hai',B['ft'+k],fl);}
+  // kleine Schwanzflosse unten am Rücken
+  const tf=new THREE.Group();tf.position.set(0,-.08,-.3);const tfin=slab(shapeOf([[0,0],[-.2,.5],[0,.25],[.2,.5]]),.05,.02,skin);tfin.rotation.x=-.9;tfin.scale.setScalar(.75);tf.add(tfin);
+  kpart('hai',B.hips,tf);}
+
+// ---------- Zauberer-Meister: Sternen-Robe bis über die Knie, hoher Hut mit Mond, weißer Bart, Zauberstab im Gürtel
+const MG={robe:0x283090,gold:'#ffd23f',trim:0xc49bff};
+const mgStars=(x,n=55)=>{for(let i=0;i<n;i++){const cx=Math.random()*512,cy=Math.random()*512;x.fillStyle=i%5?'#ffd23f':'#fff6c8';starPath(x,cx,cy,5+Math.random()*8);x.fill();}
+  for(let i=0;i<6;i++){const cx=Math.random()*512,cy=Math.random()*512,r=12;x.fillStyle='#ffe98a';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle=hex(MG.robe);x.beginPath();x.arc(cx+6,cy-4,r,0,7);x.fill();}};
+const mgTorso=tex(x=>{x.fillStyle=hex(MG.robe);x.fillRect(0,0,512,512);mgStars(x);band(x,torsoPts,1.4,1.5,'#ffd23f');band(x,torsoPts,2.5,2.62,'#c49bff');});
+const mgArm=tex(x=>{x.fillStyle=hex(MG.robe);x.fillRect(0,0,512,512);mgStars(x,25);band(x,armPts,-.78,-.86,'#ffd23f');});
+const mgLeg=tex(x=>{x.fillStyle=hex(MG.robe);x.fillRect(0,0,512,512);});
+const mgRobeTex=tex(x=>{x.fillStyle=hex(MG.robe);x.fillRect(0,0,512,512);mgStars(x,70);x.fillStyle='#ffd23f';x.fillRect(0,0,512,22);});
+let mgWandTip;
+{ // Robe: weiter Rock von der Hüfte bis übers Knie
+  const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(new THREE.Vector2(.25+t*.2+t*t*.06,-t*.62));}
+  const robe=new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(),LO?36:56),new THREE.MeshPhysicalMaterial({map:mgRobeTex,roughness:.55,sheen:1,sheenColor:new THREE.Color(0x9fb0ff),side:THREE.DoubleSide}));
+  robe.scale.set(1.42,1,.85);robe.position.y=.06;kpart('magier',B.hips,robe);
+  // Hut: hoch, mit geknickter Spitze, Mond und Sternen
+  const g=new THREE.Group();g.position.set(0,headTop-.06,0);
+  const hm=new THREE.MeshPhysicalMaterial({map:tex(x=>{x.fillStyle=hex(MG.robe);x.fillRect(0,0,512,512);mgStars(x,30);}),roughness:.6,sheen:1,sheenColor:new THREE.Color(0x9fb0ff)});
+  const hp=[];for(let i=0;i<=14;i++){const t=i/14;hp.push(new THREE.Vector2(.36*(1-t)+.015,t*.75));}
+  const cone=new THREE.Mesh(new THREE.LatheGeometry(hp,LO?24:40),hm);cone.scale.set(1,1,.75);
+  {const p=cone.geometry.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>.4){const k=(y-.4)/.35;p.setZ(i,p.getZ(i)-k*k*.25);p.setY(i,y-k*k*.08);}}cone.geometry.computeVertexNormals();}
+  g.add(cone);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.56,.58,.04,LO?32:48),hm);brim.scale.z=.7;brim.position.y=.02;g.add(brim);
+  const bnd=new THREE.Mesh(new THREE.CylinderGeometry(.33,.35,.08,LO?24:40,1,true),PM(0xc49bff,{roughness:.4}));bnd.scale.z=.75;bnd.position.y=.08;g.add(bnd);
+  const moon=new THREE.Shape();moon.absarc(0,0,.5,Math.PI*.3,Math.PI*1.7,false);moon.absarc(.25,0,.38,Math.PI*1.55,Math.PI*.45,true);
+  const mo=slab(moon,.04,.015,PM(0xffd23f,{metalness:.6,roughness:.25}));mo.scale.setScalar(.16);mo.position.set(0,.3,.21);mo.rotation.x=-.42;g.add(mo);
+  kpart('magier',headG,g,true);
+  // weißer Bart unter dem Kinn
+  const bd=new THREE.Group();const wm=PM(0xf4f6fa,{roughness:.8,sheen:1});
+  [[0,-.5,.12,.13],[-.12,-.47,.1,.1],[.12,-.47,.1,.1],[0,-.64,.08,.09],[-.07,-.58,.09,.09],[.07,-.58,.09,.09],[0,-.76,.05,.06]].forEach(([x,y,z,r])=>{const b=ball(r,wm);b.scale.z=.7;b.position.set(x,y,z);bd.add(b);});
+  kpart('magier',headG,bd);
+  // Zauberstab im Gürtel mit leuchtendem Stern
+  const w=new THREE.Group();w.position.set(-.3,.06,.16);w.rotation.set(.2,0,-.5);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.55,8),PM(0x3a2618,{roughness:.5}));w.add(st);
+  const sg=new THREE.Shape();for(let k=0;k<10;k++){const a=k*Math.PI/5+Math.PI/2,r=k%2?.4:1;k?sg.lineTo(Math.cos(a)*r,Math.sin(a)*r):sg.moveTo(Math.cos(a)*r,Math.sin(a)*r);}sg.closePath();
+  mgWandTip=slab(sg,.2,.05,glowM(0xffe14d,0xffc928));mgWandTip.scale.setScalar(.075);mgWandTip.position.y=.33;w.add(mgWandTip);
+  kpart('magier',B.spine,w);
+  const sash=new THREE.Mesh(new THREE.TorusGeometry(.262,.035,8,56),PM(0xc49bff,{roughness:.5}));sash.rotation.x=Math.PI/2;sash.scale.set(1.45*.252/.262,.78,1);sash.position.y=.06;kpart('magier',B.spine,sash);
+  KSTEP.magier=(dt,t)=>{mgWandTip.material.emissiveIntensity=.6+.4*Math.sin(t*5);mgWandTip.rotation.z=Math.sin(t*1.5)*.3;};}
+
+// ---------- Feuerwehr: dunkelblaue Jacke mit gelb-silbernen Leuchtstreifen, roter Helm mit Abzeichen,
+//            Schlauch an der Hüfte, aus dem ab und zu ein Wasserstrahl spritzt
+const FW={coat:0x22304f,yellow:'#ffd23f',silver:'#dfe6ee',red:0xd7262b};
+const fwStripe=(x,pts,y)=>{band(x,pts,y-.05,y+.05,FW.yellow);band(x,pts,y-.018,y+.018,FW.silver);};
+const fwTorso=tex(x=>{x.fillStyle=hex(FW.coat);x.fillRect(0,0,512,512);fwStripe(x,torsoPts,1.6);fwStripe(x,torsoPts,2.12);
+  x.fillStyle='#141c30';x.fillRect(0,0,6,512);x.fillRect(506,0,6,512);band(x,torsoPts,1.08,1.45,'#2a3a5f');});
+const fwArm=tex(x=>{x.fillStyle=hex(FW.coat);x.fillRect(0,0,512,512);fwStripe(x,armPts,-.7);fwStripe(x,armPts,-.15);});
+const fwLeg=tex(x=>{x.fillStyle='#2a3a5f';x.fillRect(0,0,512,512);fwStripe(x,legPts,-.62);});
+const fwDrops=[];
+{ const red=PM(FW.red,{roughness:.3,clearcoat:1}),gold=PM(0xffc928,{metalness:.85,roughness:.2});
+  const h=new THREE.Group();h.position.set(0,headTop-.14,0);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.4,LO?28:40,LO?12:18,0,Math.PI*2,0,Math.PI/2),red);dome.scale.set(1,.85,.68);h.add(dome);
+  const crest=roundBox(.07,.12,.5,.03,red);crest.position.set(0,.32,-.02);h.add(crest);
+  // Krempe: vorn schmal, hinten lang
+  const br=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.035,LO?32:48),red);br.scale.set(1,1,.75);br.position.set(0,.0,-.08);h.add(br);
+  const badge=slab(shapeOf([[-.5,.4],[.5,.4],[.5,-.1],[0,-.6],[-.5,-.1]]),.02,.01,gold);badge.scale.setScalar(.16);badge.position.set(0,.16,.27);badge.rotation.x=-.5;h.add(badge);
+  kpart('feuerwehr',headG,h,true);
+  // Schlauch: aufgerollt an der Hüfte, Messing-Spritze vorn
+  const hs=new THREE.Group();hs.position.set(.38,-.02,.02);hs.rotation.y=Math.PI/2;
+  const hm=PM(0xf0e6c8,{roughness:.6});for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.13,.03,8,28),hm);r.position.z=i*.05-.05;hs.add(r);}
+  kpart('feuerwehr',B.spine,hs);
+  const nz=new THREE.Group();nz.position.set(.34,.05,.22);nz.rotation.x=-1.25;
+  const n1=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.18,12),gold);nz.add(n1);
+  kpart('feuerwehr',B.spine,nz);
+  // Wassertropfen (fliegen in einem Bogen aus der Spritze)
+  const wm=new THREE.MeshPhysicalMaterial({color:0x6cc6ff,roughness:.05,clearcoat:1,transparent:true,opacity:.8});
+  for(let i=0;i<14;i++){const d=ball(.035,wm);d.visible=false;nz.add(d);fwDrops.push(d);}
+  KSTEP.feuerwehr=(dt,t)=>{const ph=t%5,on=ph<1.4;fwDrops.forEach((d,i)=>{const u=((t*1.4+i/fwDrops.length)%1);d.visible=on;
+    d.position.set(0,.1+u*.9,-u*u*.9*0+u*.05);d.position.y=.1+u*1.0;d.position.z=-(u*u)*.6;d.scale.setScalar(1-u*.5);});};
+  for(const [k,s] of SIDES){const b=new THREE.Mesh(new THREE.TorusGeometry(.143,.03,8,32),PM(0xffd23f,{roughness:.4}));b.rotation.x=Math.PI/2;b.position.y=-.36;kpart('feuerwehr',B['sn'+k],b);}}
+
+// ---------- Pharao: goldblau gestreiftes Kopftuch mit Kobra, breiter Juwelen-Kragen, weißer Leinenrock, Goldreifen, Bart
+const PH={gold:'#ffc928',blue:'#1f4fb8',linen:0xf6efdc,turq:'#3ec9c0',red:'#d7262b'};
+const phStripes=(x,horiz=true,n=18)=>{const w=512/n;for(let i=0;i<n;i++){x.fillStyle=i%2?PH.blue:PH.gold;horiz?x.fillRect(0,i*w,512,w+1):x.fillRect(i*w,0,w+1,512);}};
+const phTorso=tex(x=>{x.fillStyle=hex(PH.linen);x.fillRect(0,0,512,512);
+  band(x,torsoPts,1.44,1.54,PH.gold);band(x,torsoPts,1.47,1.51,PH.blue);
+  x.strokeStyle='rgba(180,160,120,.5)';x.lineWidth=3;const r0=rowOf(vOf(torsoPts,1.44)),r1=rowOf(vOf(torsoPts,1.08));for(let u=0;u<512;u+=24){x.beginPath();x.moveTo(u,r0);x.lineTo(u+6,r1);x.stroke();}});
+const phArm=tex(x=>{x.fillStyle='#3ee0b0';x.fillRect(0,0,512,512);band(x,armPts,-.1,.2,hex(PH.linen));});
+const phLeg=tex(x=>{x.fillStyle='#3ee0b0';x.fillRect(0,0,512,512);band(x,legPts,-.25,.12,hex(PH.linen));});
+{ const stripeV=tex(x=>phStripes(x,false,14)),stripeH=tex(x=>phStripes(x,true,16));
+  const nm=new THREE.MeshPhysicalMaterial({map:stripeH,roughness:.35,clearcoat:.6,metalness:.25});
+  const nmV=new THREE.MeshPhysicalMaterial({map:stripeV,roughness:.35,clearcoat:.6,metalness:.25});
+  const g=new THREE.Group();
+  const top=roundBox(.74,.36,.38,.16,nmV);top.position.set(0,.33,-.01);g.add(top);
+  const brow=roundBox(.74,.06,.39,.03,PM(0xffc928,{metalness:.8,roughness:.2}));brow.position.set(0,.18,0);g.add(brow);
+  // Seitenteile fallen hinter den Ohren bis auf die Schultern und werden breiter
+  for(const s of [-1,1]){const geo=new THREE.BoxGeometry(.12,1,.3,1,8,1),p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){const y=p.getY(i),k=.5-y;p.setZ(i,p.getZ(i)*(1+k*.9));p.setX(i,p.getX(i)+s*k*.12);}geo.computeVertexNormals();
+    const l=new THREE.Mesh(geo,nm);l.position.set(s*.36,-.2,-.02);g.add(l);}
+  // Kobra vorn
+  const cb=new THREE.Group();cb.position.set(0,.3,.2);const gm=PM(0xffc928,{metalness:.9,roughness:.15});
+  const cbody=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.12,4,10),gm);cbody.rotation.x=.3;cb.add(cbody);
+  const chood=ball(.05,gm);chood.scale.set(1.1,1.3,.4);chood.position.set(0,.08,.03);cb.add(chood);
+  const cg=ball(.012,PM(0xd7262b));cg.position.set(0,.09,.055);cb.add(cg);g.add(cb);
+  kpart('pharao',headG,g,true);
+  // Bart
+  const bd=new THREE.Mesh(new THREE.CylinderGeometry(.04,.03,.22,10),nmV);bd.position.set(0,-.58,.06);kpart('pharao',headG,bd);
+  // Juwelen-Kragen
+  const cl=tex(x=>{const cols=[PH.gold,PH.turq,PH.gold,PH.blue,PH.gold,PH.red,PH.gold,PH.turq];cols.forEach((c,i)=>{x.fillStyle=c;x.fillRect(0,i*64,512,64);});
+    x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<8;i++)for(let u=0;u<512;u+=16){x.beginPath();x.arc(u+8,i*64+32,5,0,7);x.fill();}});
+  const cp=[];for(let i=0;i<=6;i++){const t=i/6;cp.push(new THREE.Vector2(.17+t*.36,.66-t*.22-t*t*.06));}
+  const collar=new THREE.Mesh(new THREE.LatheGeometry(cp,LO?36:56),new THREE.MeshPhysicalMaterial({map:cl,roughness:.3,clearcoat:.8,metalness:.3,side:THREE.DoubleSide}));
+  collar.scale.set(1.28,1,.95);kpart('pharao',B.chest,collar);
+  for(const [k,s] of SIDES){for(const [bn,y,r] of [['fa'+k,-.34,.115],['ua'+k,-.12,.16]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.07,24,1,true),PM(0xffc928,{metalness:.9,roughness:.15,side:THREE.DoubleSide}));t.position.y=y;kpart('pharao',B[bn],t);}}}
+
+// ---------- Eiscreme: Waffel-Anzug, Erdbeer-Glasur am Hals, Kugeln mit Streuseln und Kirsche auf dem Kopf
+const IC={cone:'#d99a4e',coneDark:'#a96a2a',pink:0xff9ccc,mint:0x9be8c8,choc:0x7a4a2a,cream:0xfff3df};
+const waffle=(x,y0,y1,pts)=>{const r0=rowOf(vOf(pts,y1)),r1=rowOf(vOf(pts,y0));x.fillStyle=IC.cone;x.fillRect(0,r0,512,r1-r0);
+  x.save();x.beginPath();x.rect(0,r0,512,r1-r0);x.clip();x.strokeStyle=IC.coneDark;x.lineWidth=6;for(let k=-512;k<1024;k+=42){x.beginPath();x.moveTo(k,r0);x.lineTo(k+(r1-r0),r1);x.stroke();x.beginPath();x.moveTo(k,r1);x.lineTo(k+(r1-r0),r0);x.stroke();}x.restore();};
+const sprinkles=(x,n=90)=>{const cs=['#ff3d7f','#ffd23f','#2f6bff','#4cd964','#fff','#9b5bff'];for(let i=0;i<n;i++){x.save();x.translate(Math.random()*512,Math.random()*512);x.rotate(Math.random()*3);x.fillStyle=cs[i%6];x.fillRect(-7,-2.5,14,5);x.restore();}};
+const icTorso=tex(x=>{x.fillStyle=hex(IC.pink);x.fillRect(0,0,512,512);sprinkles(x,60);waffle(x,1.08,2.2,torsoPts);
+  // Glasur tropft über die Waffel
+  const r=rowOf(vOf(torsoPts,2.2));x.fillStyle=hex(IC.pink);x.beginPath();x.moveTo(0,0);x.lineTo(0,r);for(let u=0;u<=512;u+=32){const d=(u/32)%3===0?60:(u/32)%2?14:34;x.quadraticCurveTo(u+8,r+d,u+16,r+4);x.lineTo(u+32,r);}x.lineTo(512,0);x.fill();});
+const icArm=tex(x=>{x.fillStyle=hex(IC.cream);x.fillRect(0,0,512,512);sprinkles(x,70);});
+const icLeg=tex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);waffle(x,-1,.12,legPts);});
+{ const pink=PM(IC.pink,{roughness:.55,clearcoat:.3}),mint=PM(IC.mint,{roughness:.55,clearcoat:.3}),choc=PM(IC.choc,{roughness:.5,clearcoat:.4});
+  const g=new THREE.Group();g.position.set(0,headTop-.02,-.02);
+  const scoop=(m,r,y,z=0)=>{const s=ball(r,m);s.position.set(0,y,z);s.scale.set(1.05,.85,.8);g.add(s);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const d=ball(r*.32,m);d.position.set(Math.cos(a)*r*.98,y-r*.45-(i%3)*.02,z+Math.sin(a)*r*.75);d.scale.set(1,1.4,1);g.add(d);}};
+  scoop(mint,.33,.12);scoop(pink,.27,.42);
+  const cs=[0xff3d7f,0xffd23f,0x2f6bff,0x4cd964,0xffffff,0x9b5bff].map(c=>PM(c,{roughness:.4}));
+  for(let i=0;i<22;i++){const a=i*2.4,yy=i<12?.12:.42,r=i<12?.33:.27,el=.3+((i*37)%10)/14;
+    const sp=new THREE.Mesh(new THREE.CapsuleGeometry(.011,.04,3,6),cs[i%6]);sp.position.set(Math.cos(a)*r*1.05*Math.cos(el),yy+Math.sin(el)*r*.85,Math.sin(a)*r*.8*Math.cos(el));sp.rotation.set(a,i,a*.5);g.add(sp);}
+  const ch=ball(.08,PM(0xd7102e,{roughness:.15,clearcoat:1}));ch.position.set(0,.71,0);g.add(ch);
+  const stem=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0,.76,0),V3(.03,.86,-.02),V3(.08,.92,-.05)]),8,.008,6,false),PM(0x3a7a2a));g.add(stem);
+  kpart('eiscreme',headG,g,true);
+  // Schoko-Glasur um den Hals
+  const col=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.07,10,36),choc);ring.rotation.x=Math.PI/2;ring.scale.set(1.3,.9,1);ring.position.y=.58;col.add(ring);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const d=ball(.05,choc);d.scale.set(.8,1.6,.8);d.position.set(Math.cos(a)*.26*1.3,.5-(i%3)*.04,Math.sin(a)*.26*.9);col.add(d);}
+  kpart('eiscreme',B.chest,col);
+  // kleine Waffel-Eistüte als Abzeichen auf der Brust
+  const em=new THREE.Group();em.position.set(0,.18,.33);
+  const cn=new THREE.Mesh(new THREE.ConeGeometry(.06,.16,12),PM(0xd99a4e,{roughness:.5}));cn.rotation.x=Math.PI;cn.position.y=-.04;cn.scale.z=.5;em.add(cn);
+  const sc=ball(.065,mint);sc.scale.z=.5;sc.position.y=.06;em.add(sc);kpart('eiscreme',B.chest,em);}
+
+// ---------- Blitz-Held: blauer Anzug mit gelben Blitzen und Tempo-Streifen, Flügel am Kopf und an den Knöcheln
+const BL={suit:0x1f5bff,yellow:'#ffd23f',white:'#ffffff',dark:0x14204a};
+const speedLines=(x,col,n=7)=>{x.strokeStyle=col;x.lineCap='round';for(let i=0;i<n;i++){const y=40+i*(440/n);x.lineWidth=6+(i%3)*3;x.beginPath();x.moveTo(140+(i%2)*20,y);x.lineTo(230+(i%3)*25,y+20);x.stroke();x.beginPath();x.moveTo(282-(i%3)*25,y+20);x.lineTo(372-(i%2)*20,y);x.stroke();}};
+const blTorso=tex(x=>{x.fillStyle=hex(BL.suit);x.fillRect(0,0,512,512);speedLines(x,'rgba(255,210,63,.9)');band(x,torsoPts,1.44,1.54,BL.yellow);band(x,torsoPts,1.08,1.44,hex(BL.dark));});
+const blArm=tex(x=>{x.fillStyle=hex(BL.suit);x.fillRect(0,0,512,512);
+  x.fillStyle=BL.yellow;x.beginPath();x.moveTo(0,rowOf(vOf(armPts,-.55)));x.lineTo(512,rowOf(vOf(armPts,-.3)));x.lineTo(512,rowOf(vOf(armPts,-.42)));x.lineTo(0,rowOf(vOf(armPts,-.67)));x.fill();});
+const blLeg=tex(x=>{x.fillStyle=hex(BL.suit);x.fillRect(0,0,512,512);
+  x.fillStyle=BL.yellow;x.beginPath();x.moveTo(0,rowOf(vOf(legPts,-.1)));x.lineTo(512,rowOf(vOf(legPts,.08)));x.lineTo(512,rowOf(vOf(legPts,-.06)));x.lineTo(0,rowOf(vOf(legPts,-.24)));x.fill();});
+const wingShape=shapeOf([[0,0],[.2,.35],[.55,.55],[1,.6],[.8,.42],[.95,.32],[.68,.22],[.8,.1],[.45,.05]]);
+const blStreaks=[];
+{ const y=PM(0xffd23f,{metalness:.4,roughness:.25,clearcoat:1});
+  // Brustzeichen: weißer Kreis mit gelbem Blitz
+  const em=new THREE.Group();em.position.set(0,.16,.335);em.rotation.x=-.08;
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.02,32),PM(0xffffff,{roughness:.3}));c.rotation.x=Math.PI/2;em.add(c);
+  const bo=slab(boltShape,.025,.01,y);bo.scale.setScalar(.2);bo.position.z=.02;em.add(bo);kpart('blitz',B.chest,em);
+  const h=new THREE.Group();
+  for(const s of [-1,1]){const w=slab(wingShape,.02,.01,PM(0xffffff,{roughness:.3,clearcoat:1}));w.scale.set(s*.36,.36,1);w.position.set(s*.4,.16,-.04);w.rotation.y=s*-.5;h.add(w);}
+  const vb=roundBox(.72,.08,.38,.04,y);vb.position.set(0,.36,0);h.add(vb);
+  const cr=slab(boltShape,.04,.015,y);cr.scale.setScalar(.22);cr.position.set(0,.5,.12);cr.rotation.x=-.3;h.add(cr);
+  kpart('blitz',headG,h);
+  for(const [k,s] of SIDES){const w=slab(wingShape,.02,.01,PM(0xffffff,{roughness:.3,clearcoat:1}));w.scale.set(s*.24,.24,1);w.position.set(s*.16,-.33,-.05);w.rotation.y=s*-.4;kpart('blitz',B['sn'+k],w);
+    const b=slab(boltShape,.02,.01,y);b.scale.setScalar(.09);b.position.set(0,-.25,.14);kpart('blitz',B['sn'+k],b);}
+  // Tempo-Streifen hinter ihm, wenn er rennt, fliegt oder sich dreht
+  const sm=new THREE.MeshBasicMaterial({color:0xffe680,transparent:true,opacity:.55,depthWrite:false});
+  for(let i=0;i<5;i++){const st=new THREE.Mesh(new THREE.PlaneGeometry(1,.035),sm);st.position.set(-.9-i*.12,1.0+i*.38,-.3);blStreaks.push(st);kpart('blitz',hero,st);}
+  KSTEP.blitz=(dt,t)=>{const fast=['run','fly','spin','moonwalk','dance','jubel','floss','hula'].includes(clipName);
+    blStreaks.forEach((s,i)=>{s.visible=fast;const ph=(t*2.5+i*.37)%1;s.position.x=-.7-ph*.8;s.scale.x=.6+ph*.8;s.material.opacity=.55*(1-ph);});};}
+
+// ---------- Weltraum-Pilot: Fliegeranzug mit Gurten und Abzeichen, weißer Pilotenhelm mit Brille und Mikro,
+//            Raketen-Stiefel, die beim Abheben Feuer spucken
+const PL={suit:0x2d3e8c,orange:'#ff8a00',white:0xf2f4f8,dark:0x1a2250};
+const plTorso=tex(x=>{x.fillStyle=hex(PL.suit);x.fillRect(0,0,512,512);
+  // Gurte (V) und Reißverschluss vorn
+  x.strokeStyle=PL.orange;x.lineWidth=22;const a=rowOf(vOf(torsoPts,2.45)),b=rowOf(vOf(torsoPts,1.6));
+  x.beginPath();x.moveTo(110,a);x.lineTo(30,b);x.moveTo(402,a);x.lineTo(482,b);x.stroke();
+  x.fillStyle='#c0c8d8';x.fillRect(0,a,5,b-a);x.fillRect(507,a,5,b-a);
+  band(x,torsoPts,1.48,1.58,PL.orange);band(x,torsoPts,1.08,1.48,hex(PL.dark));});
+const plArm=tex(x=>{x.fillStyle=hex(PL.suit);x.fillRect(0,0,512,512);band(x,armPts,-.12,-.04,PL.orange);band(x,armPts,-.82,-.96,'#f2f4f8');});
+const plLeg=tex(x=>{x.fillStyle=hex(PL.suit);x.fillRect(0,0,512,512);
+  // Beintasche
+  x.fillStyle=hex(PL.dark);x.fillRect(100,rowOf(vOf(legPts,-.05)),60,rowOf(vOf(legPts,-.3))-rowOf(vOf(legPts,-.05)));x.fillRect(352,rowOf(vOf(legPts,-.05)),60,rowOf(vOf(legPts,-.3))-rowOf(vOf(legPts,-.05)));});
+const plFlames=[];
+{ const wh=PM(PL.white,{roughness:.25,clearcoat:1}),or=PM(0xff8a00,{roughness:.35});
+  const h=new THREE.Group();
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.41,LO?28:40,LO?12:18,0,Math.PI*2,0,Math.PI/2),wh);dome.scale.set(.98,.72,.62);dome.position.y=.2;h.add(dome);
+  const stripe=new THREE.Mesh(new THREE.SphereGeometry(.415,LO?6:8,LO?12:18,-.12,.24,0,Math.PI/2),or);stripe.scale.set(.98,.72,.62);stripe.position.y=.2;h.add(stripe);
+  for(const s of [-1,1]){const ear=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.1,24),wh);ear.rotation.z=Math.PI/2;ear.position.set(s*.36,.02,0);h.add(ear);
+    const ec=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.02,20),or);ec.rotation.z=Math.PI/2;ec.position.set(s*.415,.02,0);h.add(ec);}
+  // Mikrofon-Bügel vor den Mund (seitlich, damit der Mund sichtbar bleibt)
+  const mic=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(.4,.0,.02),V3(.36,-.12,.14),V3(.22,-.2,.21)]),12,.012,6,false),PM(0x22232b));h.add(mic);
+  const mb=ball(.03,PM(0x22232b));mb.position.set(.22,-.2,.21);h.add(mb);
+  // Fliegerbrille hochgeschoben auf dem Helm
+  const gg=new THREE.Group();gg.position.set(0,.36,.16);gg.rotation.x=-.6;
+  for(const s of [-1,1]){const fr=new THREE.Mesh(new THREE.TorusGeometry(.075,.022,10,28),PM(0x8a5a2a,{roughness:.5}));fr.position.x=s*.1;gg.add(fr);
+    const ln=new THREE.Mesh(new THREE.CircleGeometry(.07,24),PM(0x5ec8ff,{roughness:.05,clearcoat:1,metalness:.3}));ln.position.set(s*.1,0,.005);gg.add(ln);}
+  h.add(gg);kpart('pilot',headG,h,true);
+  // Abzeichen: goldene Flügel mit Raketenstern
+  const em=new THREE.Group();em.position.set(-.2,.24,.31);em.rotation.y=-.3;const gm=PM(0xffc928,{metalness:.85,roughness:.2});
+  for(const s of [-1,1]){const w=slab(wingShape,.015,.008,gm);w.scale.set(s*.13,.09,1);w.position.x=s*.015;em.add(w);}
+  const ctr=ball(.028,PM(0xd7262b));ctr.scale.z=.5;em.add(ctr);kpart('pilot',B.chest,em);
+  for(const [k,s] of SIDES){ // Raketen-Stiefel: Düse an der Ferse, Feuer beim Abheben und Jubeln
+    const g=new THREE.Group();g.position.set(0,-.08,-.18);
+    const nz=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.12,16),PM(0x9aa3b2,{metalness:.8,roughness:.25}));nz.rotation.x=.3;g.add(nz);
+    const fl=new THREE.Mesh(new THREE.ConeGeometry(.07,.3,14),new THREE.MeshBasicMaterial({color:0xffb020,transparent:true,opacity:.85,depthWrite:false}));fl.rotation.x=Math.PI+.3;fl.position.set(0,-.2,-.05);g.add(fl);
+    const fi=new THREE.Mesh(new THREE.ConeGeometry(.035,.18,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fi.rotation.x=Math.PI+.3;fi.position.set(0,-.14,-.03);g.add(fi);
+    plFlames.push(fl,fi);kpart('pilot',B['ft'+k],g);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.143,.025,8,32),or);ring.rotation.x=Math.PI/2;ring.position.y=-.36;kpart('pilot',B['sn'+k],ring);}
+  KSTEP.pilot=(dt,t)=>{const on=['fly','jubel','jack','stomp'].includes(clipName);plFlames.forEach((f,i)=>{f.visible=on;f.scale.y=.8+.35*Math.sin(t*40+i*2);});};}
+
 // Was die Kostüme an den Körper-Stoffen ändern: Bild je Teil oder eigene Farbe
 const KSKIN={
   fussball:{torso:fbTorso,arm:fbArm,leg:fbLeg,chest:FB.red,elbow:FB.white,knee:FB.white,belt:false,emblem:false,cuffs:false,rough:.55},
@@ -1115,6 +1540,19 @@ const KSKIN={
   fledermaus:{torso:fmTorso,arm:fmArm,leg:fmLeg,chest:FM.suit,elbow:FM.dark,knee:FM.suit,belt:false,emblem:false,cuffs:false,rough:.45},
   riese:{torso:grTorso,arm:grArm,leg:grLeg,chest:GR.skin,elbow:GR.skin,knee:GR.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
   trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.shirt,elbow:TR2.skin,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
+  // 21.12.2026
+  astronaut:{torso:astTorso,arm:astArm,leg:astLeg,chest:AST.white,elbow:AST.white,knee:AST.white,belt:false,emblem:false,cuffs:false,shaft:false,rough:.5},
+  ninja:{torso:njTorso,arm:njArm,leg:njLeg,chest:NJ.suit,elbow:NJ.suit,knee:NJ.suit,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
+  dino:{torso:dnTorso,arm:dnArm,leg:dnLeg,chest:DN.green,elbow:DN.green,knee:DN.green,belt:false,emblem:false,cuffs:false,shaft:false,rough:.45},
+  roboter:{torso:rbTorso,arm:rbArm,leg:rbLeg,chest:RB.metal,elbow:RB.dark,knee:RB.dark,belt:false,emblem:false,cuffs:false,shaft:false,rough:.25},
+  ritter:{torso:rtTorso,arm:rtArm,leg:rtLeg,chest:RT.steel,elbow:RT.dark,knee:RT.steel,belt:false,emblem:false,cuffs:false,shaft:false,rough:.22},
+  hai:{torso:shTorso,arm:shArm,leg:shLeg,chest:SH.grey,elbow:SH.grey,knee:SH.grey,belt:false,emblem:false,cuffs:false,shaft:false,rough:.3},
+  magier:{torso:mgTorso,arm:mgArm,leg:mgLeg,chest:MG.robe,elbow:MG.robe,knee:MG.robe,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
+  feuerwehr:{torso:fwTorso,arm:fwArm,leg:fwLeg,chest:FW.coat,elbow:FW.coat,knee:0x2a3a5f,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
+  pharao:{torso:phTorso,arm:phArm,leg:phLeg,chest:PH.linen,elbow:0x3ee0b0,knee:0x3ee0b0,belt:false,emblem:false,cuffs:false,shaft:false,rough:.45},
+  eiscreme:{torso:icTorso,arm:icArm,leg:icLeg,chest:IC.pink,elbow:IC.cream,knee:0xd99a4e,belt:false,emblem:false,cuffs:false,shaft:false,rough:.5},
+  blitz:{torso:blTorso,arm:blArm,leg:blLeg,chest:BL.suit,elbow:BL.suit,knee:BL.suit,belt:false,emblem:false,cuffs:false,shaft:false,rough:.25},
+  pilot:{torso:plTorso,arm:plArm,leg:plLeg,chest:PL.suit,elbow:PL.suit,knee:PL.suit,belt:false,emblem:false,cuffs:false,shaft:false,rough:.5},
 };
 
 tlog('Ausrüstung gebaut');
@@ -1136,6 +1574,19 @@ const COSTUMES={
   fledermaus:{suit:0x30333d,suitM:.15,trim:0xffd23f,cape:0x15161c,head:0x3ee0b0,boot:0x15161c,glove:0x15161c,b:'#30333d',neon:false,mask:0x0c0d11,nomask:true,browZ:.205,noTop:true,sheen:0x6a7080},
   riese:{suit:0x5fae3c,suitM:.02,trim:0x4f9a30,cape:0x6c34a8,head:0x5fae3c,boot:0x5fae3c,glove:0x5fae3c,b:'#5fae3c',neon:false,mask:0x4a9230,nomask:true,big:1.95,noTop:true,sheen:0xd2b0ff},
   trainer:{suit:0x2f6fd8,suitM:.05,trim:0xffd23f,cape:0xe0262f,head:0x3ee0b0,boot:0x22232b,glove:0x2fae4f,b:'#2f6fd8',neon:false,mask:0x2fb08c,nomask:true,noTop:true,sheen:0xffb0b0},
+  // 21.12.2026: zwölf neue Kostüme
+  astronaut:{suit:0xeef1f6,suitM:.05,trim:0xff8a00,cape:0x2f6bff,head:0x3ee0b0,boot:0xe2e6ee,glove:0xeef1f6,b:'#2f6bff',neon:false,nomask:true},
+  ninja:{suit:0x1d2030,suitM:.05,trim:0xe0262f,cape:0xe0262f,head:0x3ee0b0,boot:0x11131c,glove:0x11131c,b:'#e0262f',neon:false,noTop:true,browZ:.205},
+  dino:{suit:0x4cc46a,suitM:.02,trim:0xff8a3d,cape:0xff8a3d,head:0x3ee0b0,boot:0x2f8a46,glove:0x4cc46a,b:'#4cc46a',neon:false,nomask:true,noTop:true,browZ:.205},
+  roboter:{suit:0xaebdcc,suitM:.85,trim:0xff8a00,cape:0xff8a00,head:0x3ee0b0,boot:0x4a5568,glove:0x4a5568,b:'#ff8a00',neon:false,nomask:true},
+  ritter:{suit:0xc9d1dc,suitM:.9,trim:0xffc928,cape:0xc8102e,head:0x3ee0b0,boot:0x8a94a4,glove:0x8a94a4,b:'#c8102e',neon:false,nomask:true,noTop:true},
+  hai:{suit:0x5f86b0,suitM:.1,trim:0xf4f7fb,cape:0x2f6bff,head:0x3ee0b0,boot:0x3d5f85,glove:0x5f86b0,b:'#5f86b0',neon:false,nomask:true,noTop:true,browZ:.205},
+  magier:{suit:0x283090,suitM:.05,trim:0xffd23f,cape:0x9b5bff,head:0x3ee0b0,boot:0x3a2618,glove:0xc49bff,b:'#283090',neon:false,nomask:true,noTop:true},
+  feuerwehr:{suit:0x22304f,suitM:.02,trim:0xffd23f,cape:0xd7262b,head:0x3ee0b0,boot:0x16161c,glove:0x3a3a3a,b:'#d7262b',neon:false,nomask:true,noTop:true},
+  pharao:{suit:0xf6efdc,suitM:.05,trim:0xffc928,cape:0x1f4fb8,head:0x3ee0b0,boot:0xffc928,glove:0x3ee0b0,b:'#1f4fb8',neon:false,nomask:true,noTop:true,browZ:.205},
+  eiscreme:{suit:0xff9ccc,suitM:.05,trim:0x7a4a2a,cape:0x9be8c8,head:0x3ee0b0,boot:0xa96a2a,glove:0xfff3df,b:'#ff9ccc',neon:false,nomask:true,noTop:true},
+  blitz:{suit:0x1f5bff,suitM:.25,trim:0xffd23f,cape:0xffd23f,head:0x3ee0b0,boot:0xffd23f,glove:0xffd23f,b:'#1f5bff',neon:false,mask:0x14204a},
+  pilot:{suit:0x2d3e8c,suitM:.05,trim:0xff8a00,cape:0xff8a00,head:0x3ee0b0,boot:0x22232b,glove:0xf2f4f8,b:'#2d3e8c',neon:false,nomask:true,noTop:true},
 };
 const faceParts=[mask,mouthG,bristles,...cheeks,...brows.map(b=>b.g),...eyes.map(e=>e.eg)];
 let currentCostume='gold';
@@ -1628,6 +2079,7 @@ function step(dt){
   applyRig();hero.updateMatrixWorld(true);solveLegs();hero.updateMatrixWorld(true);if(clip.brush)brushIK(clipT);chickIK(dt);
   if(fbBall.visible)ballStep(dt);
   if(buddy.visible)buddyStep(dt,t);
+  {const ks=KSTEP[currentCostume];if(ks)ks(dt,t);}
   // Gesicht
   updateFace(dt,t,ly,lx);
   // Borsten wackeln nach
@@ -1753,7 +2205,7 @@ const clock=new THREE.Clock();
 // --- Knöpfe ---
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
-group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
+group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer','astronaut','ninja','dino','roboter','ritter','hai','magier','feuerwehr','pharao','eiscreme','blitz','pilot'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
 group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer'],k=>{hatSel=k==='none'?null:k;applyGear();});
 group('g-',['none','sonnenbrille','herzbrille','taucher'],k=>{glassSel=k==='none'?null:k;applyGear();});
 (()=>{const last=document.getElementById('u-10');CAPE_MUSTER.keys.slice().reverse().forEach(k=>{const b=document.createElement('button');b.type='button';b.className='swb';b.id='u-'+k;

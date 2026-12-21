@@ -34,9 +34,9 @@ private const val Basis = "https://firestore.googleapis.com/v1/projects/putzalar
  * Startstand eines geteilten Kindes: vom Tablet, das das Teilen begonnen hat, inklusive gemeinsamer Reihenfolgen.
  * [base2]: ab welchem Stand die Helden-Anzüge eingereiht werden (siehe placeHeroes), damit sie auf allen Tablets
  * bei denselben Sternen frei werden; -1 = noch unbekannt (Startstand von vor dem 10.12.2026).
- * [base3]: dasselbe für die gemusterten Umhänge (21.12.2026).
+ * [base3]: dasselbe für die gemusterten Umhänge (21.12.2026), [base4] für die zwölf neuen Kostüme (21.12.2026).
  */
-data class Start(val stand: Stand, val seed: Int, val base: Int, val kisten: List<String>, val base2: Int = -1, val base3: Int = -1)
+data class Start(val stand: Stand, val seed: Int, val base: Int, val kisten: List<String>, val base2: Int = -1, val base3: Int = -1, val base4: Int = -1)
 
 /** Was dieses Tablet zu einem geteilten Kind weiß. */
 data class Geteilt(
@@ -142,11 +142,18 @@ fun Child.mitStart(start: Start): Child {
         val frei = CapeColors.indices.filter { vorher.stars >= vorher.capeStars(it) }
         if (frei.all { nachher.stars >= nachher.capeStars(it) }) c = nachher
     }
+    // Die zwölf neuen Kostüme genauso
+    if (start.base4 >= 0 && start.base4 != c.rewardBase4) {
+        val vorher = c
+        val nachher = c.copy(rewardBase4 = start.base4)
+        val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
+        if (frei.all { nachher.stars >= nachher.costumeStars(it) }) c = nachher
+    }
     return c
 }
 
 /** Das Kind ohne Fortschritt (Name, Alter, Foto bleiben): Grundlage für "Stand vom anderen Tablet übernehmen". */
-fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3)
+fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4)
 
 // ---------- JSON ----------
 
@@ -167,12 +174,12 @@ private fun JSONObject?.stand(): Stand {
 }
 
 private fun Start.json(): JSONObject = JSONObject().put("stand", stand.json()).put("seed", seed).put("base", base).put("kisten", JSONArray(kisten))
-    .put("base2", base2).put("base3", base3)
+    .put("base2", base2).put("base3", base3).put("base4", base4)
 
 private fun JSONObject?.start(): Start? {
     if (this == null || !has("stand")) return null
     val k = optJSONArray("kisten")
-    return Start(optJSONObject("stand").stand(), optInt("seed"), optInt("base"), if (k == null) emptyList() else (0 until k.length()).map { k.getString(it) }, optInt("base2", -1), optInt("base3", -1))
+    return Start(optJSONObject("stand").stand(), optInt("seed"), optInt("base"), if (k == null) emptyList() else (0 until k.length()).map { k.getString(it) }, optInt("base2", -1), optInt("base3", -1), optInt("base4", -1))
 }
 
 private fun Geteilt.json(): JSONObject = JSONObject()
@@ -230,7 +237,7 @@ class Teilen(context: Context, private val store: ProfileStore) {
     fun beginnen(childId: String) {
         val c = store.get(childId) ?: return
         val st = c.stand()
-        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder, c.rewardBase2, c.rewardBase3), starter = true)
+        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder, c.rewardBase2, c.rewardBase3, c.rewardBase4), starter = true)
         speichern(kinder + (childId to g))
         abgleichen()
     }
@@ -318,8 +325,11 @@ class Teilen(context: Context, private val store: ProfileStore) {
             val alt1 = if (alt0.starter && alt0.start != null && alt0.start.base2 < 0 && c.rewardBase2 >= 0)
                 alt0.copy(start = alt0.start.copy(base2 = c.rewardBase2)) else alt0
             // Ebenso den Stand für die gemusterten Umhänge
-            val alt = if (alt1.starter && alt1.start != null && alt1.start.base3 < 0 && c.rewardBase3 >= 0)
+            val alt2 = if (alt1.starter && alt1.start != null && alt1.start.base3 < 0 && c.rewardBase3 >= 0)
                 alt1.copy(start = alt1.start.copy(base3 = c.rewardBase3)) else alt1
+            // und für die zwölf neuen Kostüme
+            val alt = if (alt2.starter && alt2.start != null && alt2.start.base4 < 0 && c.rewardBase4 >= 0)
+                alt2.copy(start = alt2.start.copy(base4 = c.rewardBase4)) else alt2
             g = alt.copy(beitrag = alt.beitrag.dazu(aenderung(st, alt.zuletzt, System.currentTimeMillis())), zuletzt = st)
             speichern(kinder + (id to g!!))
         }
