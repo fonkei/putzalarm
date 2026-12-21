@@ -82,11 +82,11 @@ enum class SuperMove(
     FROST(Costume.EIS, 3.4f, 1.8f, SuperFate.POP, "Alles einfrieren!", HeroPose.WAVE, HeroPose.JUBEL, spread = 0.3f),
     FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.95f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.FALLRUECK, HeroPose.JUBEL, sweep = -1, sweepDur = 1.0f),
     PIROUETTE(Costume.BALLERINA, 3.4f, 1.8f, SuperFate.OUT, "Pirouette!", HeroPose.SPIN, heroX = 0.5f),
-    NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, "Spinnennetz!", HeroPose.KARATE, HeroPose.JUBEL),
+    NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, "Spinnennetz!", HeroPose.NETZ, HeroPose.JUBEL),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
     FLEDERMAEUSE(Costume.FLEDERMAUS, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f),
-    FANGBALL(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, "Fangball, los!", HeroPose.KARATE, HeroPose.JUBEL),
+    FANGBALL(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, "Pokéball, los!", HeroPose.KARATE, HeroPose.JUBEL),
     SCHWERELOS(Costume.ASTRONAUT, 3.6f, 1.0f, SuperFate.FLOAT, "Schwerkraft aus!", HeroPose.FLY, spread = 0.5f),
     WURFSTERNE(Costume.NINJA, 3.2f, 0.9f, SuperFate.POP, "Ninja-Sterne!", HeroPose.KARATE, spread = 1.0f),
     BRUELLER(Costume.DINO, 3.2f, 1.1f, SuperFate.OUT, "Roaaaar!", HeroPose.STOMP, pitch = 0.6f),
@@ -413,10 +413,11 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
             }
         }
         SuperMove.NETZ -> {
-            val hand = superHand(game, w, h, u)
+            // Aus der ausgestreckten Hand (der Arm zeigt nach links zum Netz)
+            val hand = m.hero(t, w, h, u).let { Offset(it.x - h * SuperMove.HeroHeight * 0.28f, it.y - h * SuperMove.HeroHeight * 0.52f) }
             // Netzfäden schießen aus der Hand
-            if (t > 0.3f && t < 0.9f) for (i in 0 until 5) {
-                val k = (t - 0.3f) / 0.6f
+            if (t > 0.3f && t < 1.3f) for (i in 0 until 5) {
+                val k = (((t - 0.3f) % 0.5f) / 0.25f).coerceAtMost(1f)  // ein Schuss alle halbe Sekunde
                 drawLine(Color.White, hand, hand + (Offset(w * 0.45f, h * 0.4f) - hand) * k + Offset((i - 2) * 6f * u * k, (i - 2) * 3f * u * k), 0.35f * u, alpha = 0.9f)
             }
         }

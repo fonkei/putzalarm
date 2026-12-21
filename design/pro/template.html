@@ -1579,6 +1579,15 @@ CLIPS.fallrueck={T:1.2,stiff:2.4,noBall:true,keys:[
   {FL:[-.15,.45,.1,0,.4],FR:[.9,1.6,.05,1.2,-.2],hp:[-.08,-.1,0],hr:[0,0,.25],sp:[0,0,.15],hd:[0,.1,-.15],rt:.2,L:{r:1.4,e:.3,c:.2},R:{r:1.2,e:.4,c:.2}},
   {FL:[-.2,.6,.1,0,.6],FR:[1.35,2.85,.05,1.2,-.3],hp:[-.12,-.14,0],hr:[0,0,.38],sp:[0,0,.2],ch:[0,0,.08],hd:[0,.15,-.22],rt:.3,L:{r:1.7,e:.2,c:.2},R:{r:1.0,e:.3,c:.2}},
   {FL:[-.12,.35,.1,0,.4],FR:[1.15,2.3,.05,1.2,-.3],hp:[-.1,-.12,0],hr:[0,0,.32],sp:[0,0,.18],hd:[0,.1,-.2],rt:.3,L:{r:1.5,e:.3,c:.2},R:{r:1.1,e:.3,c:.2}}]};
+// Netz-Schuss (Signature-Move im Spinnen-Anzug, 21.12.2026): Arm gerade ausgestreckt, Handgelenk nach hinten geknickt
+// wie beim Netz-Abschießen, erst rechts, dann beide Arme; der andere Arm am Anfang vor der Brust.
+CLIPS.netz={T:1.2,stiff:2.6,keys:(()=>{
+  const shoot={r:1.5,f:.35,e:.04,w:-1.4,p:1.5,c:.2,b:0},recoil={r:1.42,f:.4,e:.3,w:-1.2,p:1.5,c:.2,b:0},guard={f:1.0,r:.3,e:2.0,c:1,b:0};
+  const base={hp:[0,-.12,0],FL:[-.16,0,.1],FR:[.12,0,0]};
+  return [Object.assign({L:shoot,R:guard,ch:[0,-.12,0],hd:[0,-.2,0]},base),
+    Object.assign({L:recoil,R:guard,ch:[0,-.1,0],hd:[0,-.18,0]},base),
+    Object.assign({L:shoot,R:{r:1.2,f:.9,e:.1,w:-1.4,p:1.5,c:.2,b:0},ch:[0,-.18,0],hd:[0,-.22,0]},base),
+    Object.assign({L:recoil,R:{r:1.15,f:.95,e:.35,w:-1.2,p:1.5,c:.2,b:0},ch:[0,-.15,0],hd:[0,-.2,0]},base)];})()};
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;
