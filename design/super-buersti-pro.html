@@ -110,6 +110,7 @@ details[open] summary{margin-bottom:10px}
     <button type="button" id="p-floss" aria-pressed="false">Floss</button>
     <button type="button" id="p-dab" aria-pressed="false">Dab</button>
     <button type="button" id="p-chicken" aria-pressed="false">Hühnertanz</button>
+    <button type="button" id="p-sixseven" aria-pressed="false">Six seven</button>
     <button type="button" id="p-hula" aria-pressed="false">Hula-Hoop</button>
     <button type="button" id="p-stomp" aria-pressed="false">Stampfen</button>
     <button type="button" id="p-run" aria-pressed="false">Rennen</button>
@@ -1286,6 +1287,11 @@ const CLIPS={
 };
 CLIPS.dab={T:2.2,stiff:2,keys:(()=>{const d={L:{f:1.25,h:.6,r:.95,e:2.25,c:1,b:0},R:{r:2.35,f:.35,e:.03,c:1,b:0},hd:[.5,-.55,.15],sp:[.12,-.1,.08],ch:[.08,-.1,0],hp:[.05,-.08,0]},n={L:{r:.3,e:.5,c:.6},R:{r:.3,e:.5,c:.6},up:.08,hp:[0,-.03,0]};
   return [d,d,n,mir(d),mir(d),n];})()};
+// Six seven (Konni, 2026-12-21): offene Hände, Handflächen nach oben, abwechselnd die eine hoch und die andere runter
+// wie eine Waage; dazu wiegt der Kopf mit. Die App ruft dabei „Six seven!“ (Android.sixSeven), er bleibt beim Sprechen dabei.
+CLIPS.sixseven={T:.75,stiff:2.2,keepTalk:true,keys:(()=>{
+  const hi={f:.9,r:.25,e:1.4,p:1.6,c:.1,b:1,w:-.2},lo={f:.05,r:.25,e:1.15,p:1.6,c:.1,b:1,w:.2};
+  return [{L:hi,R:lo,hp:[0,-.1,0],hd:[.06,.12,.08],ch:[.05,.08,.03]},{L:lo,R:hi,hp:[0,-.1,0],hd:[.06,-.12,-.08],ch:[.05,-.08,-.03]}];})()};
 // Jonglieren (nur im Fußball-Anzug): rechter Fuß tippt den Ball immer wieder hoch, Arme zum Ausbalancieren, Blick auf den Ball
 CLIPS.kickup={T:.9,stiff:2.4,ball:true,keys:[
   {L:{r:.75,e:.6,c:.4,f:.15},R:{r:.7,e:.6,c:.4,f:-.05},FR:[-.02,0,.04],FL:[-.02,0,0],hp:[.06,-.1,0],hr:[0,.05,-.03],ch:[.12,0,0],hd:[.35,0,0],nk:[.12,0,0]},
@@ -1293,7 +1299,7 @@ CLIPS.kickup={T:.9,stiff:2.4,ball:true,keys:[
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;
-function setClip(n){if(!CLIPS[n])return;clipName=n;clip=CLIPS[n];clipT=0;mini.visible=!!clip.brush&&currentCostume!=='darth';}
+function setClip(n){if(!CLIPS[n])return;if(n==='sixseven'&&clipName!==n&&APP&&window.Android&&Android.sixSeven)Android.sixSeven();clipName=n;clip=CLIPS[n];clipT=0;mini.visible=!!clip.brush&&currentCostume!=='darth';}
 const crom=(p0,p1,p2,p3,u)=>{const u2=u*u,u3=u2*u;return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);};
 function evalClip(c,t,out){const K=c.packed,n=K.length;if(n===1){out.set(K[0]);return;}
   const x=(t/c.T)*n,i=Math.floor(x),u0=x-i;let u=u0;
@@ -1588,7 +1594,7 @@ const visorMats=[];helmet.traverse(o=>{if(o.material&&o.material.isMeshBasicMate
 const bristleS={x:0,z:0,vx:0,vz:0};const prevHeadQ=new THREE.Quaternion();let hasPrev=false;
 tlog('Bewegungen gebaut');
 let show=false,showNext=0,simT=0;
-const SHOW=['wave','flex','jubel','dance','brush','box','moonwalk','karate','jack','spin','robot','guitar','fly','floss','dab','chicken','hula','stomp','run'];
+const SHOW=['wave','flex','jubel','dance','brush','box','moonwalk','karate','jack','spin','robot','guitar','fly','floss','dab','chicken','hula','stomp','run','sixseven'];
 function step(dt){
   simT+=dt;const t=simT;clipT+=dt;
   if(APP){if(intro)introStep(dt);else appDirector(t);}else autoJuggle(t);
@@ -1644,7 +1650,7 @@ function updateFace(dt,t,ly,lx){
   // Ausdruck wählen
   if(faceSel!=='auto'){faceMood=faceSel;}
   else if(!talk.on&&moodUntil===Infinity)moodUntil=t+1.4;
-  if(faceSel==='auto'&&!talk.on&&t>moodUntil){faceMood=clipName==='idle'?'freundlich':({jubel:'lachen',flex:'entschlossen',box:'entschlossen',karate:'entschlossen',fly:'entschlossen',dance:'grinsen',floss:'grinsen',hula:'grinsen',chicken:'lachen',dab:'grinsen',robot:'freundlich',guitar:'lachen',stomp:'entschlossen',run:'entschlossen',spin:'lachen',jack:'grinsen',moonwalk:'grinsen',brush:'grinsen',wave:'grinsen'}[clipName]||'freundlich');}
+  if(faceSel==='auto'&&!talk.on&&t>moodUntil){faceMood=clipName==='idle'?'freundlich':({jubel:'lachen',flex:'entschlossen',box:'entschlossen',karate:'entschlossen',fly:'entschlossen',dance:'grinsen',floss:'grinsen',hula:'grinsen',chicken:'lachen',sixseven:'grinsen',dab:'grinsen',robot:'freundlich',guitar:'lachen',stomp:'entschlossen',run:'entschlossen',spin:'lachen',jack:'grinsen',moonwalk:'grinsen',brush:'grinsen',wave:'grinsen'}[clipName]||'freundlich');}
   const F=FACES[faceMood];
   for(const k of FK)spring2(face,faceV,k,F[k],3.2,.9,dt);
   bk.x=browKick;bk.v=browKickV;spring(bk,'x','v',0,1.3,.35,dt);browKick=bk.x;browKickV=bk.v;
@@ -1770,7 +1776,8 @@ let warmLooks=[],fixedPose=null,appMoves=['flex','wave','jubel','dance','brush',
 function appDirector(t){
   if(talk.on)talkHold=t+.9;
   if(fixedPose){if(clipName!==fixedPose)setClip(fixedPose);return;}
-  if(t<talkHold){if(clipName!=='idle')setClip('idle');nextMove=t+.6;return;}
+  // Beim eigenen „Six seven!“ macht er die Bewegung weiter, statt still zu stehen
+  if(t<talkHold&&!(clip.keepTalk&&t<nextMove)){if(clipName!=='idle')setClip('idle');nextMove=t+.6;return;}
   if(t>nextMove){
     // Im Fußball-Anzug jongliert er zwischendurch immer wieder
     if(currentCostume==='fussball'&&clipName!=='kickup'&&Math.random()<.45){setClip('kickup');nextMove=t+CLIPS.kickup.T*(4+Math.floor(Math.random()*3))-.02;return;}
@@ -1794,7 +1801,7 @@ if(APP){
     set:appSet,
     poke(){if(!fixedPose&&!intro){const all=appMoves.filter(k=>k!==clipName);if(all.length)setClip(all[Math.floor(Math.random()*all.length)]);nextMove=simT+Math.max(3+Math.random()*1.5,clip.full?clip.T-.1:0);}
       if(!talk.on){faceSel='lachen';pokeUntil=simT+1.5;}},
-    say(text,durMs){if(!fixedPose&&!intro){setClip('idle');talkHold=simT+.9;}say(text,{dur:durMs||0});},
+    say(text,durMs){if(!fixedPose&&!intro){if(!clip.keepTalk)setClip('idle');talkHold=simT+.9;}say(text,{dur:durMs||0});},
     range(ci){if(talk.on&&talk.ext)onBoundary(ci);},
     end(){if(talk.on)talk.ended=true;},
     intro:startIntro,

@@ -26,6 +26,8 @@ class FlyingGerm(
     val vz: Float = 0f,
     /** Ein Monster aus dem eigenen Album (mit Muster und, wenn selten, Krone), sonst null. */
     val album: Monster? = null,
+    /** Macht beim Rausfliegen „Six seven“: die Ärmchen gehen abwechselnd hoch und runter. */
+    val sixSeven: Boolean = false,
 ) {
     val pattern: Pattern get() = album?.pattern ?: Pattern.PLAIN
     var age = 0f
@@ -257,8 +259,10 @@ class BrushGame(
         }
         val speed = (26f + Random.nextFloat() * 22f) * u * when { vz > 0f -> 0.6f; vz < 0f -> 0.35f; else -> 1f }
         val scream = if (Random.nextFloat() < 0.35f) pickScream().takeIf { events.onScream(it) } else null
+        // „Six seven“ mit den Ärmchen gibt es nur als einfarbiges Bild, darum dann kein gemustertes Album-Monster
+        val sixSeven = scream == SixSeven
         // Etwa jedes dritte Monster ist ein alter Bekannter aus dem Album
-        val pick = if (album.isNotEmpty() && Random.nextFloat() < 0.35f) album.random() else null
+        val pick = if (album.isNotEmpty() && Random.nextFloat() < 0.35f) album.random().takeIf { !sixSeven || it.pattern == Pattern.PLAIN } else null
         germs += FlyingGerm(
             x = mouth.x + (Random.nextFloat() - 0.5f) * 3f * u,
             y = mouth.y + (Random.nextFloat() - 0.5f) * 1.5f * u,
@@ -266,7 +270,7 @@ class BrushGame(
             rot = Random.nextFloat() * 40f - 20f, spin = Random.nextFloat() * 160f - 80f,
             size = (6f + Random.nextFloat() * 3.5f) * u,
             color = pick?.color ?: GermColors.random(), kind = pick?.kind ?: GermKind.entries.random(), seed = Random.nextFloat() * 6f,
-            life = if (vz > 0f) 9f else 1.3f + Random.nextFloat() * 1.1f, scream = scream, vz = vz, album = pick,
+            life = if (vz > 0f) 9f else 1.3f + Random.nextFloat() * 1.1f, scream = scream, vz = vz, album = pick, sixSeven = sixSeven,
         )
         if (pick != null) chased[pick.id] = (chased[pick.id] ?: 0) + 1
         monsters++
@@ -401,10 +405,25 @@ class BrushGame(
             "Ich flieg in die Badewanne!" to "Ich flieg in die Badewanne!",
             "Bis morgen, du Bürste!" to "Bis morgen, du Bürste!",
             "Ich zieh in den Mülleimer!" to "Ich zieh in den Mülleimer!",
+            // Neu am 21.12.2026: „Six seven“ spricht eine englische Stimme (siehe Voice.English), „Champa“ wie „Tschampa“
+            "Six seven!" to "Six seven!",
+            "Champa Krampa!" to "Tschampa Krampa!",
         ).apply { putAll(XmasScreams) }
-        private val NormalScreams = Screams.keys.filter { it !in XmasScreams }
-        fun pickScream(): String =
-            if (de.putzalarm.app.ui.art.isChristmasSeason() && Random.nextFloat() < 0.35f) XmasScreams.keys.random() else NormalScreams.random()
+        /** Konni, 2026-12-21: manche Monster machen beim Rausfliegen „Six seven“ (mit den Ärmchen), eins ruft „Champa Krampa“. */
+        const val SixSeven = "Six seven!"
+        const val ChampaKrampa = "Champa Krampa!"
+        private val Specials = setOf(SixSeven, ChampaKrampa)
+        private val NormalScreams = Screams.keys.filter { it !in XmasScreams && it !in Specials }
+        fun pickScream(): String {
+            val r = Random.nextFloat()
+            return when {
+                // etwa jeder achte Ruf ist „Six seven“, jeder zwölfte „Champa Krampa“
+                r < 0.12f -> SixSeven
+                r < 0.20f -> ChampaKrampa
+                de.putzalarm.app.ui.art.isChristmasSeason() && r < 0.48f -> XmasScreams.keys.random()
+                else -> NormalScreams.random()
+            }
+        }
         val ZoneLines = listOf("Los! Erst oben!", "Jetzt die andere Seite oben!", "Jetzt unten!", "Und jetzt die andere Seite unten!")
     }
 }

@@ -278,7 +278,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
             val grow = if (pop < 1f) pop * 1.15f else 1f + 0.15f * (1f - ((g.age - 0.25f) / 0.2f).coerceIn(0f, 1f))
             drawGerm(
                 Offset(g.x, g.y), g.size * g.z * grow, g.color, g.kind, g.seed, g.rot,
-                wiggle = sin(g.age * 18f), look = sin(g.age * 7f), pattern = g.pattern,
+                wiggle = sin(g.age * if (g.sixSeven) 13f else 18f), look = sin(g.age * 7f), pattern = g.pattern, sixSeven = g.sixSeven,
             )
             // Alte Bekannte aus dem Album: seltene tragen ihre Krone auch beim Wegfliegen
             if (g.album?.rare == true) {
