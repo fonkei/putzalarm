@@ -196,7 +196,7 @@ private val Themes = listOf(
     MapTheme(Color(0xFF1B1F4A), Color(0xFFC9CED8), Color(0xFF9AA1B0), Color(0xFFFFD23F), MapKind.MOND, 1, Color.White),
 )
 
-private fun DrawScope.poly(vararg p: Offset, fill: Color, outline: Float = 0f) {
+private fun DrawScope.poly(p: List<Offset>, fill: Color, outline: Float = 0f) {
     val path = Path().apply { p.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }; close() }
     drawPath(path, fill)
     if (outline > 0f) drawPath(path, M.Ink, style = ink(outline))
@@ -214,8 +214,8 @@ private fun DrawScope.drawDeco(t: MapTheme, c: Offset, u: Float, i: Int) {
         }
         MapKind.WUESTE -> if (i % 3 == 0) {
             // Pyramide mit Schattenseite
-            poly(o(-6f, 4f), o(0f, -5f), o(6f, 4f), fill = Color(0xFFE9B865), outline = 0.5f * u)
-            poly(o(0f, -5f), o(6f, 4f), o(1.5f, 4f), fill = Color(0x59965A1E))
+            poly(listOf(o(-6f, 4f), o(0f, -5f), o(6f, 4f)), fill = Color(0xFFE9B865), outline = 0.5f * u)
+            poly(listOf(o(0f, -5f), o(6f, 4f), o(1.5f, 4f)), fill = Color(0x59965A1E))
         } else {
             // Kaktus: erst dunkle Kontur, dann grün darüber, oben eine Blüte
             val parts = listOf(o(0f, 4f) to o(0f, -3f), o(-2.4f, 0f) to o(-2.4f, -2.4f), o(2.4f, -1f) to o(2.4f, -3.6f), o(-2.4f, 0.6f) to o(2.4f, -0.4f))
@@ -224,8 +224,8 @@ private fun DrawScope.drawDeco(t: MapTheme, c: Offset, u: Float, i: Int) {
             drawCircle(M.Pink, 0.8f * u, o(0f, -3.6f))
         }
         MapKind.VULKAN -> {
-            poly(o(-6f, 4f), o(-1.6f, -4f), o(1.6f, -4f), o(6f, 4f), fill = t.deco, outline = 0.5f * u)
-            poly(o(-1.6f, -4f), o(1.6f, -4f), o(2.4f, -2f), o(0.6f, -1.2f), o(-0.4f, -2.4f), o(-2.4f, -2f), fill = t.decoDark)
+            poly(listOf(o(-6f, 4f), o(-1.6f, -4f), o(1.6f, -4f), o(6f, 4f)), fill = t.deco, outline = 0.5f * u)
+            poly(listOf(o(-1.6f, -4f), o(1.6f, -4f), o(2.4f, -2f), o(0.6f, -1.2f), o(-0.4f, -2.4f), o(-2.4f, -2f)), fill = t.decoDark)
             drawCircle(Color.White.copy(alpha = 0.75f), 1.4f * u, o(0.8f, -6.4f))
             drawCircle(Color.White.copy(alpha = 0.6f), 1.9f * u, o(2.2f, -8.2f))
         }
@@ -242,8 +242,8 @@ private fun DrawScope.drawDeco(t: MapTheme, c: Offset, u: Float, i: Int) {
             drawPath(spiral, Color.White, style = ink(0.7f * u))
         } else {
             // Bonbon im Papier
-            poly(o(-2.6f, 0f), o(-4.6f, -1.6f), o(-4.6f, 1.6f), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
-            poly(o(2.6f, 0f), o(4.6f, -1.6f), o(4.6f, 1.6f), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
+            poly(listOf(o(-2.6f, 0f), o(-4.6f, -1.6f), o(-4.6f, 1.6f)), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
+            poly(listOf(o(2.6f, 0f), o(4.6f, -1.6f), o(4.6f, 1.6f)), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
             drawOval(M.Yellow, o(-3f, -2.1f), Size(6f * u, 4.2f * u))
             drawOval(M.Ink, o(-3f, -2.1f), Size(6f * u, 4.2f * u), style = Stroke(0.4f * u))
             bar(o(-1f, -1.6f), o(0.4f, 1.8f), M.Pink.copy(alpha = 0.8f), 0.6f)
