@@ -19,7 +19,9 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
     ROBOT("robot", 4, 600), GUITAR("guitar", 4, 125), FLY("fly", 4, 500),
     // Neu im November 2026 (nur hinten anhängen)
     FLOSS("floss", 4, 200), DAB("dab", 4, 550), CHICKEN("chicken", 4, 150), HULA("hula", 4, 225),
-    STOMP("stomp", 4, 325), RUN("run", 4, 138);
+    STOMP("stomp", 4, 325), RUN("run", 4, 138),
+    // Dezember 2026: „Six seven“ (ohne Sterne für alle frei, er ruft es dazu)
+    SIXSEVEN("sixseven", 4, 188);
 
     companion object {
         /** Bewegungen, die Super Bürsti von Anfang an kann; die übrigen schaltet man mit Sternen frei. */
@@ -135,12 +137,12 @@ object Sprites {
             hero(costume, p, i); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
             for (g in gear) gear(g, p, i)
         }
-        for (k in GermKind.entries) for (c in palette.indices) for (f in 0..1) get(germName(k, c, f, Pattern.PLAIN))
+        for (k in GermKind.entries) for (c in palette.indices) for (f in 0..3) get(germName(k, c, f, Pattern.PLAIN))
     }
 
     /** Gemusterte Monster werden erst geladen, wenn das Album sie zeigt; sie haben nur ein Bild. */
     fun germ(kind: GermKind, color: Color, frame: Int, pattern: Pattern = Pattern.PLAIN): ImageBitmap =
-        get(germName(kind, colorIndex(color), if (pattern == Pattern.PLAIN) frame and 1 else 0, pattern))
+        get(germName(kind, colorIndex(color), if (pattern == Pattern.PLAIN) frame and 3 else 0, pattern))
 
     private fun germName(kind: GermKind, c: Int, f: Int, p: Pattern) =
         "germ_${kind.name.lowercase()}" + (if (p == Pattern.PLAIN) "" else "_${p.name.lowercase()}") + "_c${c}_f$f"

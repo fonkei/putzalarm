@@ -160,6 +160,9 @@ object BuerstiBus {
 
     private fun send(js: String) = main.post { listeners.toList().forEach { it(js) } }
 
+    /** Bürsti beginnt den „Six seven“-Move; die App lässt ihn das dazu rufen (siehe App). */
+    var onSixSeven: (() -> Unit)? = null
+
     /** Ein Stück Text beginnt; [durMs] ist die Länge einer Aufnahme (0 = Gerätestimme, die Wortgrenzen meldet). */
     fun segment(text: String, durMs: Int = 0) {
         val js = "B.say(${JSONObject.quote(text)},$durMs)"
@@ -283,6 +286,7 @@ class BuerstiScene(context: android.content.Context, json: String) {
                 @JavascriptInterface fun fail() { Log.w(TAG, "kein WebGL"); main.post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun slow() { Log.w(TAG, "zu langsam"); main.post { Buersti3D.enabled = false } }
                 @JavascriptInterface fun log(msg: String) { Log.i(TAG, msg) }
+                @JavascriptInterface fun sixSeven() { main.post { BuerstiBus.onSixSeven?.invoke() } }
             }, "Android")
             loadUrl("file:///android_asset/buersti/index.html#" + Uri.encode(json))
         }
