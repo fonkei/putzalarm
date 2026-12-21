@@ -290,6 +290,7 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
         SuperMove.EISLAWINE -> drawVignette(Color(0xFFFFB3D9), 0.4f * a)
         SuperMove.BLITZSCHNELL -> drawRect(Color(0xFF101030), alpha = 0.3f * a)
         SuperMove.RAKETE -> drawVignette(Color(0xFFFF8A00), 0.3f * a)
+        SuperMove.FALLRUECKZIEHER -> drawVignette(Color(0xFF4CD964), 0.3f * a)
     }
 }
 
