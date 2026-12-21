@@ -160,6 +160,11 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="h-pirat" aria-pressed="false">Piratenhut</button>
         <button type="button" id="h-krone" aria-pressed="false">Krone</button>
         <button type="button" id="h-zauberer" aria-pressed="false">Zauberhut</button>
+        <button type="button" id="h-sombrero" aria-pressed="false">Sombrero</button>
+        <button type="button" id="h-kochmuetze" aria-pressed="false">Kochmütze</button>
+        <button type="button" id="h-propeller" aria-pressed="false">Propellermütze</button>
+        <button type="button" id="h-hasenohren" aria-pressed="false">Hasenohren</button>
+        <button type="button" id="h-diadem" aria-pressed="false">Diadem</button>
       </div>
       <div class="bar" role="group" aria-label="Brille">
         <span>Brille</span>
@@ -167,6 +172,9 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="g-sonnenbrille" aria-pressed="false">Sonnenbrille</button>
         <button type="button" id="g-herzbrille" aria-pressed="false">Herzbrille</button>
         <button type="button" id="g-taucher" aria-pressed="false">Taucherbrille</button>
+        <button type="button" id="g-sternbrille" aria-pressed="false">Sternenbrille</button>
+        <button type="button" id="g-nasenbrille" aria-pressed="false">Nasenbrille</button>
+        <button type="button" id="g-augenklappe" aria-pressed="false">Augenklappe</button>
       </div>
       <div class="bar" role="group" aria-label="Umhang">
         <span>Umhang</span>
@@ -731,6 +739,71 @@ const ACC={};
     const gl=roundBox(.48,.15,.03,.06,glass);gl.position.set(0,glassesY,glassesZ+.02);g.add(gl);
     const strap=new THREE.Mesh(new THREE.TorusGeometry(.36,.03,10,48),band);strap.rotation.x=Math.PI/2;strap.scale.set(1,.62,1);strap.position.set(0,glassesY,0);g.add(strap);
     const sn=M(0xffc928);const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.36,-.2,.1],[.4,0,.05],[.4,.35,0],[.36,.5,0]].map(p=>new THREE.Vector3(...p))),30,.03,10,false),sn);g.add(tube);});
+  // --- Neue Schätze aus den Schatzkisten (21.12.2026) ---
+  // Sombrero mit buntem Zickzack-Band und Bommeln am Rand
+  add('sombrero',g=>{const straw=M(0xffcf5a,{roughness:.5,clearcoat:.3});
+    const prof=[[0,.44],[.08,.43],[.16,.38],[.22,.22],[.25,.04],[.28,0],[.42,-.005],[.55,.03],[.64,.1],[.67,.15]].map(([x,y])=>new THREE.Vector2(x,y));
+    const hat=new THREE.Mesh(new THREE.LatheGeometry(prof,48),straw);hat.material.side=THREE.DoubleSide;hat.scale.z=.72;hat.position.y=top-.07;g.add(hat);
+    const c=document.createElement('canvas');c.width=256;c.height=32;const x=c.getContext('2d');x.fillStyle='#e8322b';x.fillRect(0,0,256,32);
+    [['#4cd964',8],['#ffd23f',16],['#2f6bff',24]].forEach(([col,y0])=>{x.fillStyle=col;x.beginPath();x.moveTo(0,y0);for(let i=0;i<=16;i++)x.lineTo(i*16,y0+(i%2?-4:4));x.lineTo(256,y0+5);x.lineTo(0,y0+5);x.fill();});
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.repeat.x=3;
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.238,.258,.1,48,1,true),M(0xffffff,{map:t,roughness:.5}));band.scale.z=.72;band.position.y=top+.03;g.add(band);
+    const cols=[0xff3d7f,0x4cd964,0xffd23f,0x2f6bff,0xff8a00,0x9b5bff];
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const p=ball(.035,M(cols[i%cols.length],{roughness:.8,clearcoat:0}));p.position.set(Math.cos(a)*.67,top+.07,Math.sin(a)*.67*.72);g.add(p);}});
+  // Kochmütze: weißes Band und ein dicker, bauschiger Pilz obendrauf
+  add('kochmuetze',g=>{const w=M(0xfbfbf8,{roughness:.75,clearcoat:.05});
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.27,.28,.17,48),w);band.scale.z=.68;band.position.y=top+.04;g.add(band);
+    const puff=ball(.3,w);puff.scale.set(1.12,.72,.78);puff.position.y=top+.3;g.add(puff);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const b=ball(.15,w);b.position.set(Math.cos(a)*.22,top+.33,Math.sin(a)*.22*.72);g.add(b);}
+    const b2=ball(.16,w);b2.position.y=top+.44;g.add(b2);});
+  // Propellermütze: bunte Kappe mit Schirm und Propeller obendrauf
+  add('propeller',g=>{const c=document.createElement('canvas');c.width=256;c.height=16;const x=c.getContext('2d');
+    ['#e8322b','#ffd23f','#2f6bff','#4cd964'].forEach((col,i)=>{x.fillStyle=col;x.fillRect(i*64,0,64,16);});
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.335,48,24,0,Math.PI*2,0,Math.PI/2),M(0xffffff,{map:t,roughness:.45}));dome.scale.set(1,.72,.66);dome.position.y=top-.1;g.add(dome);
+    const visor=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.025,40,1,false,-Math.PI/2.6,Math.PI/1.3),M(0x2f6bff));visor.scale.z=1.1;visor.position.set(0,top-.09,.12);g.add(visor);
+    const stem=cap(.018,.1,M(0xdde3ec,{metalness:.8,roughness:.2}));stem.position.y=top+.2;g.add(stem);
+    const hub=ball(.04,M(0xff3d7f));hub.position.y=top+.27;g.add(hub);
+    for(const s of [-1,1]){const bl=roundBox(.3,.022,.08,.01,M(s<0?0xff3d7f:0x3ee0b0));bl.position.set(s*.16,top+.27,0);bl.rotation.x=s*.25;g.add(bl);}});
+  // Hasenohren am Haarreif
+  add('hasenohren',g=>{const fur=M(0xffffff,{roughness:.8,clearcoat:0}),pink=M(0xffa8d2,{roughness:.6,clearcoat:.1});
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.33,.022,10,40,Math.PI),M(0xff3d7f));rim.scale.set(1,1,1);rim.position.set(0,top-.2,0);g.add(rim);
+    for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.13,top+.06,0);e.rotation.z=-s*.22;
+      const o=ball(.1,fur);o.scale.set(.75,2.6,.4);o.position.y=.22;e.add(o);
+      const i=ball(.07,pink);i.scale.set(.6,2.4,.22);i.position.set(0,.21,.035);e.add(i);
+      if(s>0){e.rotation.x=-.25;}g.add(e);}});
+  // Glitzer-Diadem mit Edelsteinen
+  add('diadem',g=>{const sil=M(0xe6ecf5,{metalness:.95,roughness:.15});
+    // Ein Bogen vorne über dem Kopf, davor ragen Zacken mit Edelsteinen auf (die Borsten bleiben dahinter)
+    const R0=.27,zs=.66,y0=top-.03;
+    const arc=new THREE.CatmullRomCurve3(Array.from({length:13},(_,i)=>{const a=Math.PI*(.05+.9*i/12);return new THREE.Vector3(-Math.cos(a)*R0,y0,Math.sin(a)*R0*zs+.02);}));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(arc,40,.024,10,false),sil));
+    const pts=[[-.2,.1],[-.1,.18],[0,.3],[.1,.18],[.2,.1]];
+    pts.forEach(([px,h],i)=>{const zz=Math.sqrt(Math.max(0,R0*R0-px*px))*zs+.03;
+      const sp=new THREE.Mesh(new THREE.ConeGeometry(.04,h,12),sil);sp.position.set(px,y0+h/2,zz);sp.rotation.z=-px*.6;g.add(sp);
+      const gem=ball(i===2?.055:.04,M([0x3ee0b0,0x9b5bff,0xff3d7f,0x9b5bff,0x3ee0b0][i],{roughness:.03,clearcoat:1,metalness:.1}));gem.position.set(px*1.12,y0+h+.015,zz);g.add(gem);});
+    const heart=slab(heartShape(.07),.025,.012,M(0xff3d7f,{roughness:.05,clearcoat:1}));heart.position.set(0,y0+.08,R0*zs+.05);g.add(heart);});
+  // Sternenbrille
+  add('sternbrille',g=>{const fr=M(0xffc928,{metalness:.5,roughness:.2,clearcoat:1}),lens=M(0xff3d7f,{roughness:.05,clearcoat:1,transparent:true,opacity:.75});
+    for(const sx of [-1,1]){const st=slab(starShape(.14),.02,.012,fr);st.position.set(sx*.15,glassesY,glassesZ);st.rotation.z=sx*.12;g.add(st);
+      const l=slab(starShape(.085),.012,.004,lens);l.position.set(sx*.15,glassesY,glassesZ+.035);l.rotation.z=sx*.12;g.add(l);}
+    const bridge=roundBox(.06,.03,.03,.012,fr);bridge.position.set(0,glassesY+.03,glassesZ+.01);g.add(bridge);
+    for(const sx of [-1,1]){const arm=roundBox(.03,.03,.3,.012,fr);arm.position.set(sx*.33,glassesY+.03,glassesZ-.14);g.add(arm);}});
+  // Lustige Nasenbrille mit dicker Nase und Schnurrbart
+  add('nasenbrille',g=>{const blk=M(0x1e1a26,{roughness:.3});
+    for(const sx of [-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.1,.022,10,36),blk);r.position.set(sx*.14,glassesY,glassesZ+.01);g.add(r);
+      const gl=new THREE.Mesh(new THREE.CircleGeometry(.09,32),new THREE.MeshPhysicalMaterial({color:0xdff4ff,transparent:true,opacity:.3,roughness:0}));gl.position.set(sx*.14,glassesY,glassesZ+.012);g.add(gl);}
+    const bridge=roundBox(.08,.025,.025,.01,blk);bridge.position.set(0,glassesY+.02,glassesZ+.01);g.add(bridge);
+    for(const sx of [-1,1]){const arm=roundBox(.025,.025,.3,.01,blk);arm.position.set(sx*.25,glassesY+.02,glassesZ-.14);g.add(arm);}
+    const nose=ball(.085,M(0xffa07a,{roughness:.5,clearcoat:.2}));nose.scale.set(.9,1,1.1);nose.position.set(0,glassesY-.08,glassesZ+.06);g.add(nose);
+    const brw=M(0x3b2416,{roughness:.9,clearcoat:0});
+    for(const sx of [-1,1])for(let i=0;i<4;i++){const b=ball(.048-i*.005,brw);b.position.set(sx*(.035+i*.045),glassesY-.15+i*i*.008,glassesZ+.05-i*.012);b.scale.set(1.3,.85,.8);g.add(b);}});
+  // Piraten-Augenklappe mit kleinem Totenkopf
+  add('augenklappe',g=>{const blk=M(0x1e1a26,{roughness:.45,clearcoat:.3});
+    const p=new THREE.Shape();p.absellipse(0,0,.1,.085,0,Math.PI*2,false,0);
+    const patch=slab(p,.02,.012,blk);patch.position.set(.14,glassesY,glassesZ);g.add(patch);
+    const sk=ball(.03,M(0xffffff,{roughness:.5}));sk.scale.z=.4;sk.position.set(.14,glassesY+.01,glassesZ+.04);g.add(sk);
+    const strap=new THREE.Mesh(new THREE.TorusGeometry(.36,.014,8,48),blk);strap.rotation.x=Math.PI/2;strap.rotation.y=-.38;strap.scale.set(1,.68,1);strap.position.set(0,glassesY+.03,-.02);g.add(strap);});
 }
 
 
@@ -2206,8 +2279,8 @@ const clock=new THREE.Clock();
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
 group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer','astronaut','ninja','dino','roboter','ritter','hai','magier','feuerwehr','pharao','eiscreme','blitz','pilot'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
-group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer'],k=>{hatSel=k==='none'?null:k;applyGear();});
-group('g-',['none','sonnenbrille','herzbrille','taucher'],k=>{glassSel=k==='none'?null:k;applyGear();});
+group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer','sombrero','kochmuetze','propeller','hasenohren','diadem'],k=>{hatSel=k==='none'?null:k;applyGear();});
+group('g-',['none','sonnenbrille','herzbrille','taucher','sternbrille','nasenbrille','augenklappe'],k=>{glassSel=k==='none'?null:k;applyGear();});
 (()=>{const last=document.getElementById('u-10');CAPE_MUSTER.keys.slice().reverse().forEach(k=>{const b=document.createElement('button');b.type='button';b.className='swb';b.id='u-'+k;
   b.setAttribute('aria-pressed','false');b.title=k;const i=document.createElement('i');i.className='sw';i.style.background='url('+CAPE_MUSTER.canvas(k).toDataURL()+') center/cover';b.appendChild(i);last.after(b);});})();
 group('u-',['auto','0','1','2','3','4','5','6','7','8','9','10'].concat(CAPE_MUSTER.keys),k=>{capeSel=k==='auto'?null:(isNaN(+k)?k:+k);if(capeSel===null)costume(currentCostume);else applyGear();});

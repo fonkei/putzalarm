@@ -57,7 +57,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import de.putzalarm.app.audio.Sfx
 import de.putzalarm.app.data.ChestGear
-import de.putzalarm.app.data.chestGear
+import de.putzalarm.app.data.chestRound
 import de.putzalarm.app.data.Child
 import de.putzalarm.app.data.MapLen
 import de.putzalarm.app.data.MaxLevel
@@ -157,32 +157,138 @@ fun levelScale(level: Int): Float = 0.82f + 0.06f * (level - 1)
 
 // ---------------------------------------------------------------- Schatzkarte
 
-/** Lage der Felder auf der Karte (Anteil von Breite und Höhe): Start, neun Felder, Schatzkiste. */
-private val MapPoints = listOf(
-    0.07f to 0.8f, 0.17f to 0.63f, 0.29f to 0.75f, 0.41f to 0.62f, 0.34f to 0.43f, 0.45f to 0.27f,
-    0.58f to 0.34f, 0.66f to 0.53f, 0.78f to 0.63f, 0.87f to 0.45f, 0.88f to 0.22f,
+/** Lage der Felder auf der Karte (Anteil von Breite und Höhe): Start, neun Felder, Schatzkiste. Zwei verschiedene Wege. */
+private val MapLayouts = listOf(
+    listOf(
+        0.07f to 0.8f, 0.17f to 0.63f, 0.29f to 0.75f, 0.41f to 0.62f, 0.34f to 0.43f, 0.45f to 0.27f,
+        0.58f to 0.34f, 0.66f to 0.53f, 0.78f to 0.63f, 0.87f to 0.45f, 0.88f to 0.22f,
+    ),
+    // Neu am 21.12.2026: ein zweiter Weg (oben links los, unten rechts bleibt frei für die Schatz-Leiste)
+    listOf(
+        0.07f to 0.42f, 0.15f to 0.66f, 0.28f to 0.74f, 0.36f to 0.55f, 0.27f to 0.34f, 0.38f to 0.17f,
+        0.52f to 0.28f, 0.5f to 0.52f, 0.64f to 0.62f, 0.73f to 0.42f, 0.86f to 0.24f,
+    ),
 )
 
-/** Drei Karten im Wechsel: Insel, Dschungel, Eisland. */
-private data class MapTheme(val sea: Color, val land: Color, val deco: Color, val decoDark: Color)
+/** Wo auf jedem Weg die Deko steht (Bäume, Kakteen, Vulkane ...), neben dem Land. */
+private val DecoSpots = listOf(
+    listOf(0.12f to 0.42f, 0.24f to 0.9f, 0.52f to 0.12f, 0.55f to 0.55f, 0.74f to 0.33f, 0.95f to 0.62f, 0.3f to 0.52f),
+    listOf(0.06f to 0.18f, 0.2f to 0.9f, 0.22f to 0.07f, 0.42f to 0.9f, 0.62f to 0.12f, 0.95f to 0.55f, 0.6f to 0.85f),
+)
+
+private enum class MapKind { INSEL, WUESTE, VULKAN, SUESS, PILZ, MOND }
+
+/** Die Karten im Wechsel: jede geöffnete Kiste bringt die nächste. */
+private data class MapTheme(
+    val sea: Color, val land: Color, val deco: Color, val decoDark: Color,
+    val kind: MapKind = MapKind.INSEL, val layout: Int = 0, val wave: Color = Color.White.copy(alpha = 0.45f),
+)
 private val Themes = listOf(
+    // Insel, Dschungel, Eisland
     MapTheme(Color(0xFF5AC8FA), Color(0xFFFFE08A), Color(0xFF4CD964), Color(0xFF8A5A2B)),
     MapTheme(Color(0xFF2FA39C), Color(0xFF9BE27A), Color(0xFF2E9E4F), Color(0xFF6B4A2B)),
     MapTheme(Color(0xFF7FB8FF), Color(0xFFF4FAFF), Color(0xFF2E9E4F), Color(0xFF6B4A2B)),
+    // Neu am 21.12.2026: Wüste, Vulkaninsel, Süßigkeitenland, Pilzwald, Mond
+    MapTheme(Color(0xFFF2A94E), Color(0xFFFFE7AE), Color(0xFF3DAA5C), Color(0xFFC98A3A), MapKind.WUESTE, 1, Color(0x59A05A1E)),
+    MapTheme(Color(0xFFFF6A2B), Color(0xFF7D7885), Color(0xFF5A5560), Color(0xFFFF3B30), MapKind.VULKAN, 0, Color(0x99FFE650)),
+    MapTheme(Color(0xFFFF9FCB), Color(0xFFFFF4E0), Color(0xFFFF3D7F), Color.White, MapKind.SUESS, 1, Color.White.copy(alpha = 0.55f)),
+    MapTheme(Color(0xFF2E7D4F), Color(0xFFB8E986), Color(0xFFE8322B), Color(0xFFFFF6E6), MapKind.PILZ, 0, Color(0x59BEFFAA)),
+    MapTheme(Color(0xFF1B1F4A), Color(0xFFC9CED8), Color(0xFF9AA1B0), Color(0xFFFFD23F), MapKind.MOND, 1, Color.White),
 )
+
+private fun DrawScope.poly(p: List<Offset>, fill: Color, outline: Float = 0f) {
+    val path = Path().apply { p.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }; close() }
+    drawPath(path, fill)
+    if (outline > 0f) drawPath(path, M.Ink, style = ink(outline))
+}
+
+/** Ein Deko-Teil der Karte um [c] herum ([i] = Nummer der Stelle, für Abwechslung). */
+private fun DrawScope.drawDeco(t: MapTheme, c: Offset, u: Float, i: Int) {
+    fun o(dx: Float, dy: Float) = c + Offset(dx * u, dy * u)
+    fun bar(a: Offset, b: Offset, col: Color, w: Float) = drawLine(col, a, b, w * u, StrokeCap.Round)
+    when (t.kind) {
+        MapKind.INSEL -> {
+            drawLine(t.decoDark, c, o(0f, 6f), 1.6f * u, StrokeCap.Round)
+            drawCircle(t.deco, 3.6f * u, c)
+            drawCircle(M.Ink, 3.6f * u, c, style = Stroke(0.5f * u))
+        }
+        MapKind.WUESTE -> if (i % 3 == 0) {
+            // Pyramide mit Schattenseite
+            poly(listOf(o(-6f, 4f), o(0f, -5f), o(6f, 4f)), fill = Color(0xFFE9B865), outline = 0.5f * u)
+            poly(listOf(o(0f, -5f), o(6f, 4f), o(1.5f, 4f)), fill = Color(0x59965A1E))
+        } else {
+            // Kaktus: erst dunkle Kontur, dann grün darüber, oben eine Blüte
+            val parts = listOf(o(0f, 4f) to o(0f, -3f), o(-2.4f, 0f) to o(-2.4f, -2.4f), o(2.4f, -1f) to o(2.4f, -3.6f), o(-2.4f, 0.6f) to o(2.4f, -0.4f))
+            parts.forEachIndexed { k, (a, b) -> bar(a, b, M.Ink, if (k == 0) 3.2f else 2.2f) }
+            parts.forEachIndexed { k, (a, b) -> bar(a, b, t.deco, if (k == 0) 2.2f else 1.3f) }
+            drawCircle(M.Pink, 0.8f * u, o(0f, -3.6f))
+        }
+        MapKind.VULKAN -> {
+            poly(listOf(o(-6f, 4f), o(-1.6f, -4f), o(1.6f, -4f), o(6f, 4f)), fill = t.deco, outline = 0.5f * u)
+            poly(listOf(o(-1.6f, -4f), o(1.6f, -4f), o(2.4f, -2f), o(0.6f, -1.2f), o(-0.4f, -2.4f), o(-2.4f, -2f)), fill = t.decoDark)
+            drawCircle(Color.White.copy(alpha = 0.75f), 1.4f * u, o(0.8f, -6.4f))
+            drawCircle(Color.White.copy(alpha = 0.6f), 1.9f * u, o(2.2f, -8.2f))
+        }
+        MapKind.SUESS -> if (i % 2 == 0) {
+            // Lolli mit weißer Spirale
+            bar(o(0f, 5f), c, Color.White, 1f)
+            drawCircle(t.deco, 3.4f * u, o(0f, -1f))
+            drawCircle(M.Ink, 3.4f * u, o(0f, -1f), style = Stroke(0.5f * u))
+            val spiral = Path().apply {
+                var a = 0f
+                moveTo(c.x, c.y - u)
+                while (a < 4f * PI.toFloat()) { val r = a / (4f * PI.toFloat()) * 3f * u; lineTo(c.x + cos(a) * r, c.y - u + sin(a) * r); a += 0.2f }
+            }
+            drawPath(spiral, Color.White, style = ink(0.7f * u))
+        } else {
+            // Bonbon im Papier
+            poly(listOf(o(-2.6f, 0f), o(-4.6f, -1.6f), o(-4.6f, 1.6f)), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
+            poly(listOf(o(2.6f, 0f), o(4.6f, -1.6f), o(4.6f, 1.6f)), fill = Color(0xFF5AC8FA), outline = 0.4f * u)
+            drawOval(M.Yellow, o(-3f, -2.1f), Size(6f * u, 4.2f * u))
+            drawOval(M.Ink, o(-3f, -2.1f), Size(6f * u, 4.2f * u), style = Stroke(0.4f * u))
+            bar(o(-1f, -1.6f), o(0.4f, 1.8f), M.Pink.copy(alpha = 0.8f), 0.6f)
+        }
+        MapKind.PILZ -> {
+            drawRoundRect(t.decoDark, o(-1.2f, -1f), Size(2.4f * u, 5f * u), CornerRadius(0.8f * u))
+            drawRoundRect(M.Ink, o(-1.2f, -1f), Size(2.4f * u, 5f * u), CornerRadius(0.8f * u), style = Stroke(0.4f * u))
+            drawArc(t.deco, 180f, 180f, true, o(-4.4f, -4.2f), Size(8.8f * u, 6.4f * u))
+            drawArc(M.Ink, 180f, 180f, true, o(-4.4f, -4.2f), Size(8.8f * u, 6.4f * u), style = ink(0.5f * u))
+            listOf(-2f to -2f, 0.4f to -3.2f, 2.2f to -1.8f, -0.6f to -1.5f).forEachIndexed { k, (dx, dy) ->
+                drawCircle(Color.White, (if (k == 1) 0.8f else 0.6f) * u, o(dx, dy))
+            }
+        }
+        MapKind.MOND -> {
+            // Planet mit Ring, abwechselnd lila, orange, türkis
+            val col = listOf(Color(0xFFB57BFF), Color(0xFFFF8A00), Color(0xFF3EE0B0))[i % 3]
+            drawCircle(col, 3.2f * u, c)
+            drawCircle(M.Ink, 3.2f * u, c, style = Stroke(0.4f * u))
+            drawCircle(Color.White.copy(alpha = 0.35f), u, o(-1f, -1f))
+            rotate(-17f, c) { drawOval(t.decoDark, o(-5.6f, -1.4f), Size(11.2f * u, 2.8f * u), style = Stroke(0.8f * u)) }
+        }
+    }
+}
 
 private fun DrawScope.drawMap(theme: MapTheme, field: Float, time: Float) {
     val w = size.width
     val h = size.height
     val u = h / 100f
     drawRect(theme.sea)
-    // Wellen im Meer
-    for (i in 0 until 14) {
-        val x = ((i * 0.137f + time * 0.01f) % 1f) * w
-        val y = ((i * 0.291f) % 1f) * h
-        drawArc(Color.White.copy(alpha = 0.45f), 180f, 180f, false, Offset(x, y), Size(5f * u, 2.4f * u), style = ink(0.6f * u))
+    when (theme.kind) {
+        // Sterne am Himmel
+        MapKind.MOND -> for (i in 0 until 40) drawCircle(Color.White, (if (i % 3 != 0) 0.25f else 0.45f) * u, Offset(((i * 0.173f) % 1f) * w, ((i * 0.379f) % 1f) * h))
+        // Blubbernde Lava
+        MapKind.VULKAN -> for (i in 0 until 14) {
+            val k = (sin(time * 0.6f + i) + 1f) / 2f
+            drawCircle(Color(0xFFFFDC3C).copy(alpha = 0.35f + 0.3f * k), (0.8f + (i % 3) * 0.5f) * u * (0.8f + 0.3f * k), Offset(((i * 0.137f) % 1f) * w, ((i * 0.291f) % 1f) * h))
+        }
+        // Wellen im Meer (in der Wüste Dünen, im Wald Gras)
+        else -> for (i in 0 until 14) {
+            val x = ((i * 0.137f + time * 0.01f) % 1f) * w
+            val y = ((i * 0.291f) % 1f) * h
+            drawArc(theme.wave, 180f, 180f, false, Offset(x, y), Size(5f * u, 2.4f * u), style = ink(0.6f * u))
+        }
     }
-    val pts = MapPoints.map { (x, y) -> Offset(x * w, y * h) }
+    val pts = MapLayouts[theme.layout].map { (x, y) -> Offset(x * w, y * h) }
     // Land: Kreise entlang des Wegs, erst als dicker Rand, dann gefüllt
     val r = 14f * u
     val blobs = buildList {
@@ -190,20 +296,23 @@ private fun DrawScope.drawMap(theme: MapTheme, field: Float, time: Float) {
         add(pts.last())
     }
     // Glanz-Comic: helles Flachwasser um die Insel, dünne Kontur, Land mit etwas Licht von oben
-    blobs.forEach { drawCircle(Color.White.copy(alpha = 0.3f), r + 3.4f * u, it) }
+    val shore = if (theme.kind == MapKind.VULKAN) Color(0x59FFE678) else Color.White.copy(alpha = 0.3f)
+    blobs.forEach { drawCircle(shore, r + 3.4f * u, it) }
     blobs.forEach { drawCircle(M.Ink, r + 0.5f * u, it) }
     blobs.forEach { drawCircle(theme.land, r, it) }
     blobs.forEach { drawCircle(Color.White.copy(alpha = 0.22f), r * 0.6f, it + Offset(-r * 0.2f, -r * 0.25f)) }
-    // Bäume am Rand
-    listOf(0.12f to 0.42f, 0.24f to 0.9f, 0.52f to 0.12f, 0.55f to 0.55f, 0.74f to 0.33f, 0.95f to 0.62f, 0.3f to 0.52f).forEach { (x, y) ->
-        val c = Offset(x * w, y * h)
-        drawLine(theme.decoDark, c, c + Offset(0f, 6f * u), 1.6f * u, StrokeCap.Round)
-        drawCircle(theme.deco, 3.6f * u, c)
-        drawCircle(M.Ink, 3.6f * u, c, style = Stroke(0.5f * u))
+    // Krater auf dem Mond
+    if (theme.kind == MapKind.MOND) listOf(5, 13, 22, 31, 38).forEachIndexed { k, bi ->
+        val c = blobs[bi] + Offset((if (k % 2 == 1) 5f else -5f) * u, (if (k % 2 == 1) -3f else 4f) * u)
+        drawOval(theme.deco, c - Offset(3.2f * u, 2f * u), Size(6.4f * u, 4f * u))
+        drawOval(Color.Black.copy(alpha = 0.14f), c + Offset(-2.1f * u, -0.9f * u), Size(4.8f * u, 2.6f * u))
     }
+    // Deko am Rand
+    DecoSpots[theme.layout].forEachIndexed { i, (x, y) -> drawDeco(theme, Offset(x * w, y * h), u, i) }
     // Gestrichelter Weg
     val path = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-    drawPath(path, Color(0xFFB4693A), style = Stroke(1.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * u, 2.4f * u))))
+    val trail = if (theme.kind == MapKind.MOND) Color(0xFF7A6A9A) else Color(0xFFB4693A)
+    drawPath(path, trail, style = Stroke(1.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * u, 2.4f * u))))
     // Felder: schon gegangene mit Stern, die anderen weiß; das letzte ist die Kiste
     pts.forEachIndexed { i, p ->
         if (i == pts.size - 1) return@forEachIndexed
@@ -244,14 +353,15 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
         val h = maxHeight
         Canvas(Modifier.fillMaxSize()) { drawMap(theme, field.toFloat(), time) }
         // Kiste auf dem letzten Feld
-        val chestAt = MapPoints.last()
+        val points = MapLayouts[theme.layout]
+        val chestAt = points.last()
         val chestW = h * 0.17f
         ChestIcon(
             Modifier.width(chestW).offset(x = w * chestAt.first - chestW / 2, y = h * chestAt.second - chestW * 0.7f)
                 .scale(1f + 0.05f * bob),
         )
         // Super Bürsti steht auf seinem Feld
-        val p = MapPoints[field]
+        val p = points[field]
         val mh = h * 0.26f
         de.putzalarm.app.ui.theme.FloorShadow(
             Modifier.width(mh * 0.5f).height(mh * 0.1f).offset(x = w * p.first - mh * 0.25f, y = h * p.second - mh * 0.05f),
@@ -268,8 +378,11 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChestIcon(Modifier.width(5.u), open = 1f)
-            child.chestGear.forEachIndexed { i, g ->
-                Box(Modifier.size(7.u, 9.u), contentAlignment = Alignment.Center) {
+            // Die Schätze der Runde, in der das Kind gerade sucht (erst die alten vier, dann die neuen acht)
+            val round = child.chestRound
+            val box = if (round.size > 4) 0.8f else 1f
+            round.forEach { (i, g) ->
+                Box(Modifier.size(7.u * box, 9.u * box), contentAlignment = Alignment.Center) {
                     // Noch nicht gefunden: nur eine verschlossene Kiste, der Schatz bleibt geheim
                     if (child.chests <= i) ChestIcon(Modifier.fillMaxWidth())
                     else GearPreview(g, Modifier.fillMaxSize())

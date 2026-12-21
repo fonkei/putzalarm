@@ -227,6 +227,12 @@ data class Child(
     val rewardBase4: Int = -1,
     /** Farbe hinter dem Profilbild (Index in ProfileColors); -1 = einheitliche Standardfarbe (Dezember 2026). */
     val cardColor: Int = -1,
+    /**
+     * Zweite Runde Kisten-Schätze (21.12.2026, ChestGear2): eigene Reihenfolge und wie viele Kisten das Kind beim Update
+     * schon offen hatte (-1 = noch nicht festgehalten). Die neuen Schätze liegen erst in den Kisten danach.
+     */
+    val chestOrder2: List<String> = emptyList(),
+    val chestBase2: Int = -1,
 ) {
     /** Geöffnete Schatzkisten und das Feld auf der aktuellen Karte (0 bis MapLen - 1). */
     val chests: Int get() = mapSteps / MapLen
@@ -405,6 +411,8 @@ class ProfileStore(context: Context) {
             .let { if (it.rewardBase2 < 0) it.copy(rewardBase2 = it.stars) else it }
             .let { if (it.rewardBase3 < 0) it.copy(rewardBase3 = it.stars) else it }
             .let { if (it.rewardBase4 < 0) it.copy(rewardBase4 = it.stars) else it }
+            .let { if (!hasValidOrder2(it)) chestOrder2For(it, others) else it }
+            .let { if (it.chestBase2 < 0) it.copy(chestBase2 = it.chests) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -449,7 +457,7 @@ class ProfileStore(context: Context) {
         // Schatzkarte: ein Feld weiter; auf dem letzten Feld geht die Kiste auf
         val steps = c.mapSteps + 1
         val chest = if (steps % MapLen == 0) steps / MapLen - 1 else null
-        val chestStars = if (chest != null && chest >= c.chestGear.size) ChestStars else 0
+        val chestStars = if (chest != null && c.chestTreasure(chest) == null) ChestStars else 0
         val giantStars = if (giant != null && giantBeaten) GiantStars else 0
         val total = zoneStars + giantStars + eggStars + chestStars + bonusStars
         upsert(
@@ -506,6 +514,15 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = all[i].copy(rewardBase4 = all[i].stars)
         }
+        // Zweite Runde Kisten-Schätze (21.12.2026): eigene Reihenfolge, und erst ab der nächsten Kiste
+        for (i in all.indices) if (!hasValidOrder2(all[i])) {
+            chestOrdersAdded = true
+            all[i] = chestOrder2For(all[i], all.filterIndexed { k, o -> k != i && hasValidOrder2(o) })
+        }
+        for (i in all.indices) if (all[i].chestBase2 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(chestBase2 = all[i].chests)
+        }
         return all
     }
 
@@ -523,6 +540,19 @@ class ProfileStore(context: Context) {
     }
 
     private fun hasValidOrder(c: Child) = c.chestOrder.sorted() == ChestGear.map { it.key }.sorted()
+    private fun hasValidOrder2(c: Child) = c.chestOrder2.sorted() == ChestGear2.map { it.key }.sorted()
+
+    /**
+     * Reihenfolge der zweiten Runde Kisten-Schätze für [c]: von vielen zufälligen die, bei der an den ersten Stellen
+     * möglichst selten derselbe Schatz liegt wie bei den [others] (Geschwister sollen anderes finden).
+     */
+    private fun chestOrder2For(c: Child, others: List<Child>): Child {
+        val keys = ChestGear2.map { it.key }
+        val taken = others.map { it.chestOrder2 }.filter { it.isNotEmpty() }
+        val best = List(300) { keys.shuffled() }
+            .minBy { o -> taken.sumOf { t -> o.indices.sumOf { i -> if (t.getOrNull(i) == o[i]) keys.size - i else 0 } } }
+        return c.copy(chestOrder2 = best)
+    }
 
     /**
      * Wählt die Reihenfolge der Kisten-Schätze für [c]: Schon geöffnete Kisten behalten ihren Schatz,
@@ -581,6 +611,8 @@ class ProfileStore(context: Context) {
                     rewardBase3 = o.optInt("rewardBase3", -1),
                     rewardBase4 = o.optInt("rewardBase4", -1),
                     cardColor = o.optInt("cardColor", -1),
+                    chestOrder2 = o.optJSONArray("chestOrder2").strings(),
+                    chestBase2 = o.optInt("chestBase2", -1),
                 )
             }
         }
@@ -613,7 +645,8 @@ class ProfileStore(context: Context) {
                     .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase)
                     .put("rewardBase2", c.rewardBase2).put("rewardBase3", c.rewardBase3)
                     .put("rewardBase4", c.rewardBase4)
-                    .put("cardColor", c.cardColor),
+                    .put("cardColor", c.cardColor)
+                    .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2),
             )
         }
         // Tages-Sicherung vor der ersten Änderung des Tages (auch wenn die App über Nacht offen war)

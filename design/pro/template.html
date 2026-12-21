@@ -160,6 +160,11 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="h-pirat" aria-pressed="false">Piratenhut</button>
         <button type="button" id="h-krone" aria-pressed="false">Krone</button>
         <button type="button" id="h-zauberer" aria-pressed="false">Zauberhut</button>
+        <button type="button" id="h-sombrero" aria-pressed="false">Sombrero</button>
+        <button type="button" id="h-kochmuetze" aria-pressed="false">Kochmütze</button>
+        <button type="button" id="h-propeller" aria-pressed="false">Propellermütze</button>
+        <button type="button" id="h-hasenohren" aria-pressed="false">Hasenohren</button>
+        <button type="button" id="h-diadem" aria-pressed="false">Diadem</button>
       </div>
       <div class="bar" role="group" aria-label="Brille">
         <span>Brille</span>
@@ -167,6 +172,9 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="g-sonnenbrille" aria-pressed="false">Sonnenbrille</button>
         <button type="button" id="g-herzbrille" aria-pressed="false">Herzbrille</button>
         <button type="button" id="g-taucher" aria-pressed="false">Taucherbrille</button>
+        <button type="button" id="g-sternbrille" aria-pressed="false">Sternenbrille</button>
+        <button type="button" id="g-nasenbrille" aria-pressed="false">Nasenbrille</button>
+        <button type="button" id="g-augenklappe" aria-pressed="false">Augenklappe</button>
       </div>
       <div class="bar" role="group" aria-label="Umhang">
         <span>Umhang</span>
@@ -2023,8 +2031,8 @@ const clock=new THREE.Clock();
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
 group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer','astronaut','ninja','dino','roboter','ritter','hai','magier','feuerwehr','pharao','eiscreme','blitz','pilot'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
-group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer'],k=>{hatSel=k==='none'?null:k;applyGear();});
-group('g-',['none','sonnenbrille','herzbrille','taucher'],k=>{glassSel=k==='none'?null:k;applyGear();});
+group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer','sombrero','kochmuetze','propeller','hasenohren','diadem'],k=>{hatSel=k==='none'?null:k;applyGear();});
+group('g-',['none','sonnenbrille','herzbrille','taucher','sternbrille','nasenbrille','augenklappe'],k=>{glassSel=k==='none'?null:k;applyGear();});
 (()=>{const last=document.getElementById('u-10');CAPE_MUSTER.keys.slice().reverse().forEach(k=>{const b=document.createElement('button');b.type='button';b.className='swb';b.id='u-'+k;
   b.setAttribute('aria-pressed','false');b.title=k;const i=document.createElement('i');i.className='sw';i.style.background='url('+CAPE_MUSTER.canvas(k).toDataURL()+') center/cover';b.appendChild(i);last.after(b);});})();
 group('u-',['auto','0','1','2','3','4','5','6','7','8','9','10'].concat(CAPE_MUSTER.keys),k=>{capeSel=k==='auto'?null:(isNaN(+k)?k:+k);if(capeSel===null)costume(currentCostume);else applyGear();});
