@@ -457,11 +457,11 @@ const ACC={};
     const tip=ball(.045,yel);tip.position.set(-.1,top+.8,0);g.add(tip);});
   // Piratenhut (Zweispitz) mit goldenem Rand und weißem Totenkopf-Punkt
   add('pirat',g=>{const blk=M(0x1e1a26,{roughness:.5,clearcoat:.2});
-    const sh=new THREE.Shape();sh.moveTo(-.55,0);sh.quadraticCurveTo(-.3,.06,0,.36);sh.quadraticCurveTo(.3,.06,.55,0);sh.quadraticCurveTo(0,-.05,-.55,0);
-    const hat=slab(sh,.36,.04,blk);hat.position.set(0,top-.08,-.2);g.add(hat);
-    const edge=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.55,0],[-.3,.08],[0,.37],[.3,.08],[.55,0]].map(([x,y])=>new THREE.Vector3(x,y+top-.08,.2))),40,.018,8,false),gold);g.add(edge);
-    const skull=ball(.065,M(0xffffff));skull.scale.z=.4;skull.position.set(0,top+.1,.205);g.add(skull);
-    for(const r of [.7,-.7]){const bone=cap(.014,.16,M(0xffffff));bone.rotation.z=r;bone.position.set(0,top+.02,.2);g.add(bone);}});
+    const sh=new THREE.Shape();sh.moveTo(-.55,0);sh.bezierCurveTo(-.46,.2,-.3,.4,0,.44);sh.bezierCurveTo(.3,.4,.46,.2,.55,0);sh.quadraticCurveTo(0,-.05,-.55,0);
+    const hat=slab(sh,.6,.04,blk);hat.position.set(0,top+.12,-.09);g.add(hat);
+    const edge=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.55,0],[-.47,.17],[-.3,.35],[0,.45],[.3,.35],[.47,.17],[.55,0]].map(([x,y])=>new THREE.Vector3(x,y+top-.08,.25))),40,.018,8,false),gold);g.add(edge);
+    const skull=ball(.065,M(0xffffff));skull.scale.z=.4;skull.position.set(0,top+.16,.255);g.add(skull);
+    for(const r of [.7,-.7]){const bone=cap(.014,.16,M(0xffffff));bone.rotation.z=r;bone.position.set(0,top+.08,.25);g.add(bone);}});
   // Cowboyhut
   add('cowboy',g=>{const brown=M(0x9a5b2e,{roughness:.6,clearcoat:.1});
     const brimGeo=new THREE.CylinderGeometry(.6,.6,.03,64,1);const bp=brimGeo.attributes.position;
