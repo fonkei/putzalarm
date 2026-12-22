@@ -216,9 +216,13 @@ private fun ink(w: Float) = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.R
  */
 fun DrawScope.drawGift(color: Color = M.Pink, open: Float = 0f) {
     val s = size.minDimension / 100f
-    translate((size.width - 100f * s) / 2, (size.height - 100f * s) / 2) {
+    val ox = (size.width - 100f * s) / 2
+    val oy = (size.height - 100f * s) / 2
+    val ribbon = M.Yellow
+    val lift = open.coerceIn(0f, 1f)
+    val la = (1f - lift * 1.4f).coerceIn(0f, 1f)
+    translate(ox, oy) {
         scale(s, s, Offset.Zero) {
-            val ribbon = M.Yellow
             if (open > 0.05f) drawOval(ribbon.copy(alpha = 0.6f * open), Offset(16f, 38f), Size(68f, 16f))
             // Kasten
             drawRoundRect(color, Offset(16f, 46f), Size(68f, 50f), CornerRadius(5f))
@@ -226,43 +230,54 @@ fun DrawScope.drawGift(color: Color = M.Pink, open: Float = 0f) {
             drawRoundRect(M.Ink, Offset(16f, 46f), Size(68f, 50f), CornerRadius(5f), style = ink(3.5f))
             drawLine(M.Ink, Offset(45f, 46f), Offset(45f, 96f), 2f)
             drawLine(M.Ink, Offset(55f, 46f), Offset(55f, 96f), 2f)
-            // Deckel mit Schleife: fliegt weit nach oben rechts weg, dreht sich und verblasst dabei,
-            // damit er das Neue, das herausspringt, nicht verdeckt
-            val lift = open.coerceIn(0f, 1f)
-            val la = (1f - lift * 1.4f).coerceIn(0f, 1f)
-            if (la > 0f) translate(lift * 70f, -lift * 110f) {
-                rotate(lift * 60f, Offset(50f, 38f)) {
+        }
+    }
+    // Deckel mit Schleife: fliegt weit nach oben rechts weg, dreht sich und verblasst dabei,
+    // damit er das Neue, das herausspringt, nicht verdeckt
+    if (la > 0f) {
+        val rb = ribbon.copy(alpha = la)
+        val ik = M.Ink.copy(alpha = la)
+        // Raster 100 × 100 -> Bildpunkte, samt Wegflug
+        fun P(x: Float, y: Float) = Offset(ox + (x + lift * 70f) * s, oy + (y - lift * 110f) * s)
+        rotate(lift * 60f, P(50f, 38f)) {
+            // Schleife: Pfade in echten Bildpunkten bauen statt im skalierten Raster. Android 8 rechnet Pfade
+            // sonst in der kleinen Rastergröße und zieht sie dann groß, dann wird die Schleife unscharf.
+            for (side in listOf(-1f, 1f)) {
+                fun Q(x: Float, y: Float) = P(50f + side * x, y)
+                val loop = Path().apply {
+                    Q(0f, 30f).let { moveTo(it.x, it.y) }
+                    val c1 = Q(4f, 4f); val c2 = Q(36f, 4f); val e = Q(28f, 25f)
+                    cubicTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y)
+                    val q = Q(16f, 33f); val e2 = Q(0f, 30f)
+                    quadraticBezierTo(q.x, q.y, e2.x, e2.y)
+                    close()
+                }
+                drawPath(loop, rb)
+                drawPath(Path().apply {
+                    Q(7f, 27f).let { moveTo(it.x, it.y) }
+                    val q = Q(16f, 15f); val e = Q(24f, 22f); quadraticBezierTo(q.x, q.y, e.x, e.y)
+                }, ik.copy(alpha = 0.45f * la), style = ink(2f * s))
+                drawPath(Path().apply {
+                    Q(9f, 13f).let { moveTo(it.x, it.y) }
+                    val q = Q(18f, 8f); val e = Q(26f, 13f); quadraticBezierTo(q.x, q.y, e.x, e.y)
+                }, Color.White.copy(alpha = 0.7f * la), style = ink(2.2f * s))
+                drawPath(loop, ik, style = ink(2.6f * s))
+            }
+            translate(ox + lift * 70f * s, oy - lift * 110f * s) {
+                scale(s, s, Offset.Zero) {
                     val lc = color.copy(alpha = la)
-                    val rb = ribbon.copy(alpha = la)
-                    val ik = M.Ink.copy(alpha = la)
-                    // Schleife: zwei volle, runde Schlaufen mit klarer Kante und Falte, damit sie auch klein scharf wirkt
-                    for (side in listOf(-1f, 1f)) {
-                        val loop = Path().apply {
-                            moveTo(50f, 30f)
-                            cubicTo(50f + side * 4f, 4f, 50f + side * 36f, 4f, 50f + side * 28f, 25f)
-                            quadraticBezierTo(50f + side * 16f, 33f, 50f, 30f)
-                            close()
-                        }
-                        drawPath(loop, rb)
-                        // Schatten innen und Lichtkante oben
-                        drawPath(Path().apply {
-                            moveTo(50f + side * 7f, 27f)
-                            quadraticBezierTo(50f + side * 16f, 15f, 50f + side * 24f, 22f)
-                        }, ik.copy(alpha = 0.45f * la), style = ink(2f))
-                        drawPath(Path().apply {
-                            moveTo(50f + side * 9f, 13f)
-                            quadraticBezierTo(50f + side * 18f, 8f, 50f + side * 26f, 13f)
-                        }, Color.White.copy(alpha = 0.7f * la), style = ink(2.2f))
-                        drawPath(loop, ik, style = ink(2.6f))
-                    }
                     drawRoundRect(lc, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f))
                     drawRect(rb, Offset(44f, 30f), Size(12f, 17f))
                     drawRoundRect(ik, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f), style = ink(3.5f))
-                    drawCircle(rb, 6f, Offset(50f, 29f))
-                    drawCircle(ik, 6f, Offset(50f, 29f), style = ink(2.5f))
                 }
             }
-            if (open > 0f) for (i in 0 until 3) drawSparkle(Offset(30f + i * 20f, 40f - open * 10f), 6f * open, Color.White)
+            drawCircle(rb, 6f * s, P(50f, 29f))
+            drawCircle(ik, 6f * s, P(50f, 29f), style = ink(2.5f * s))
+        }
+    }
+    if (open > 0f) translate(ox, oy) {
+        scale(s, s, Offset.Zero) {
+            for (i in 0 until 3) drawSparkle(Offset(30f + i * 20f, 40f - open * 10f), 6f * open, Color.White)
         }
     }
 }
