@@ -377,10 +377,11 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(1.2.u),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChestIcon(Modifier.width(5.u), open = 1f)
             // Die Schätze der Runde, in der das Kind gerade sucht (erst die alten vier, dann die neuen acht)
             val round = child.chestRound
             val box = if (round.size > 4) 0.8f else 1f
+            // Die offene Kiste vorn so groß wie die verschlossenen daneben
+            Box(Modifier.size(7.u * box, 9.u * box), contentAlignment = Alignment.Center) { ChestIcon(Modifier.fillMaxWidth(), open = 1f) }
             round.forEach { (i, g) ->
                 Box(Modifier.size(7.u * box, 9.u * box), contentAlignment = Alignment.Center) {
                     // Noch nicht gefunden: nur eine verschlossene Kiste, der Schatz bleibt geheim

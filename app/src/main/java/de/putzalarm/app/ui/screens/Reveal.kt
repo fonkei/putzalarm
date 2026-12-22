@@ -235,15 +235,25 @@ fun DrawScope.drawGift(color: Color = M.Pink, open: Float = 0f) {
                     val lc = color.copy(alpha = la)
                     val rb = ribbon.copy(alpha = la)
                     val ik = M.Ink.copy(alpha = la)
-                    // Schleife
+                    // Schleife: zwei volle, runde Schlaufen mit klarer Kante und Falte, damit sie auch klein scharf wirkt
                     for (side in listOf(-1f, 1f)) {
                         val loop = Path().apply {
                             moveTo(50f, 30f)
-                            cubicTo(50f + side * 8f, 8f, 50f + side * 30f, 10f, 50f + side * 22f, 28f)
+                            cubicTo(50f + side * 4f, 4f, 50f + side * 36f, 4f, 50f + side * 28f, 25f)
+                            quadraticBezierTo(50f + side * 16f, 33f, 50f, 30f)
                             close()
                         }
                         drawPath(loop, rb)
-                        drawPath(loop, ik, style = ink(3f))
+                        // Schatten innen und Lichtkante oben
+                        drawPath(Path().apply {
+                            moveTo(50f + side * 7f, 27f)
+                            quadraticBezierTo(50f + side * 16f, 15f, 50f + side * 24f, 22f)
+                        }, ik.copy(alpha = 0.45f * la), style = ink(2f))
+                        drawPath(Path().apply {
+                            moveTo(50f + side * 9f, 13f)
+                            quadraticBezierTo(50f + side * 18f, 8f, 50f + side * 26f, 13f)
+                        }, Color.White.copy(alpha = 0.7f * la), style = ink(2.2f))
+                        drawPath(loop, ik, style = ink(2.6f))
                     }
                     drawRoundRect(lc, Offset(10f, 30f), Size(80f, 17f), CornerRadius(4f))
                     drawRect(rb, Offset(44f, 30f), Size(12f, 17f))
