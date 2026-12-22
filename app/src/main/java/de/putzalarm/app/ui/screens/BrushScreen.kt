@@ -83,6 +83,7 @@ import de.putzalarm.app.ui.theme.nunito
 import de.putzalarm.app.ui.theme.u
 import kotlinx.coroutines.delay
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -361,8 +362,16 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 val layout = measurer.measure(g.scream, bubbleStyle)
                 val pw = layout.size.width + 1.8f * u
                 val ph = layout.size.height + 1f * u
-                val x = (g.x - pw / 2).coerceIn(u, (size.width - pw - u).coerceAtLeast(u))
-                val tl = Offset(x, (g.y - g.size * g.z * 0.6f - ph).coerceAtLeast(u))
+                var x = (g.x - pw / 2).coerceIn(u, (size.width - pw - u).coerceAtLeast(u))
+                val y = (g.y - g.size * g.z * 0.6f - ph).coerceAtLeast(u)
+                // Nicht unter die Anzeigen (zweiter Tablet-Test 22.12.2026: „…stark!“ steckte halb unter dem Gebiss-Kasten).
+                // Gebiss-Kasten links mittig (bis 21,5 u breit, etwa ±8 u hoch), Zähler oben links, Uhr und Leiste oben rechts.
+                val mid = size.height / 2
+                if (y < mid + 8.5f * u && y + ph > mid - 8.5f * u) x = max(x, 22.5f * u)
+                if (y < 10f * u) x = max(x, 19f * u)
+                if (y < 22f * u) x = min(x, size.width - 20f * u - pw)
+                x = x.coerceAtLeast(u)
+                val tl = Offset(x, y)
                 drawRoundRect(Color.Black.copy(alpha = 0.18f), tl + Offset(0f, 0.3f * u), Size(pw, ph), CornerRadius(1.2f * u))
                 drawRoundRect(Color.White, tl, Size(pw, ph), CornerRadius(1.2f * u))
                 drawText(layout, topLeft = tl + Offset(0.9f * u, 0.5f * u))
