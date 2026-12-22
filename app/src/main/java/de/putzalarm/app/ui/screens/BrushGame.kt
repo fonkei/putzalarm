@@ -539,7 +539,7 @@ class BrushGame(
             "Ich wollte doch nur Lebkuchen!" to "Ich wollte doch nur Lebkuchen!",
             "Der Weihnachtsmann hilft uns bestimmt!" to "Der Weihnachtsmann hilft uns bestimmt!",
             "Mein Lebkuchenhaus!" to "Mein Lebkuchenhaus!",
-            "Ich bin doch nur ein Zuckerstern!" to "Ich bin doch nur ein Zuckerstern!",
+            "Ich bin doch nur ein Zuckerstern!" to "Ich bin doch nur ein Zucker-Stern!", // zusammen klang es wie „Zug gestern“ (Tablet-Test 22.12.2026)
             "Mir ist kalt! Ich will zurück!" to "Mir ist kalt! Ich will zurück!",
             "Ich schreib dem Christkind einen Brief!" to "Ich schreib dem Christkind einen Brief!",
             "Ho ho ho, nix wie weg!" to "Ho ho ho, nix wie weg!",
@@ -609,11 +609,11 @@ class BrushGame(
             "Ich hab doch Hausaufgaben!" to "Ich hab doch Hausaufgaben!",
             "Das ist mein Mittagsschlaf!" to "Das ist mein Mittagsschlaf!",
             "Ich ruf die Zahnfee an!" to "Ich ruf die Zahnfee an!",
-            "Bürsti, wir können\ndoch Freunde sein!" to "Bürsti, wir können doch Freunde sein!",
+            "Bürsti, wir können\ndoch Freunde sein!" to "Bürsti! Wir können doch Freunde sein!", // mit Komma wurde „Bürsti“ verschluckt
             "Ich bin allergisch gegen sauber!" to "Ich bin allergisch gegen sauber!",
             "Mein Pudding wartet auf mich!" to "Mein Pudding wartet auf mich!",
             "Hier riecht es nach Minze, igitt!" to "Hier riecht es nach Minze, igitt!",
-            "Ich bin zu jung zum Schrubben!" to "Ich bin zu jung zum Schrubben!",
+            "Ich bin zu jung zum Schrubben!" to "Ich bin zu jung zum Schrubbenn!", // sonst „Schroben“
             "Der hat ja eine Krone auf!" to "Der hat ja eine Krone auf!",
             "Ein Pirat! Alle Mann von Bord!" to "Ein Pirat! Alle Mann von Bord!",
             "Hilfe, ein Zauberer!" to "Hilfe, ein Zauberer!",
