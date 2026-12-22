@@ -412,10 +412,10 @@ fun Child.chestTreasure(i: Int): Gear? = when {
 fun Child.chestSlot(g: Gear): Int = chestGear.indexOf(g).takeIf { it >= 0 }
     ?: chestGear2.indexOf(g).takeIf { it >= 0 && chestBase2 >= 0 }?.let { chestStart2 + it }
     ?: if (g in ChestGear2) Int.MAX_VALUE else -1
-/** Die Schätze der Runde, in der das Kind gerade sucht (die alten vier, danach die neuen acht). */
-val Child.chestRound: List<Pair<Int, Gear>>
-    get() = if (chests < ChestGear.size || chestBase2 < 0) chestGear.mapIndexed { i, g -> i to g }
-        else chestGear2.mapIndexed { i, g -> chestStart2 + i to g }
+/** Alle Kisten-Schätze mit ihrer Kisten-Nummer (ab 0): die alten vier, dann die neuen acht (ohne festgehaltenen Stand nur die vier). */
+val Child.chestAll: List<Pair<Int, Gear>>
+    get() = chestGear.mapIndexed { i, g -> i to g } +
+        if (chestBase2 < 0) emptyList() else chestGear2.mapIndexed { i, g -> chestStart2 + i to g }
 fun Child.hasGear(g: Gear): Boolean = chestSlot(g).let { i -> if (i >= 0) chests > i else stars >= gearStars(g) }
 /** Zieht [g] an (ersetzt den Hut bzw. die Brille). */
 fun Child.wearing(g: Gear): Child = if (g.slot == GearSlot.HAT) copy(hat = g.key) else copy(glasses = g.key)

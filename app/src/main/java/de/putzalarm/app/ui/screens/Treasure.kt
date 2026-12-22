@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +60,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import de.putzalarm.app.audio.Sfx
 import de.putzalarm.app.data.ChestGear
-import de.putzalarm.app.data.chestRound
+import de.putzalarm.app.data.chestAll
 import de.putzalarm.app.data.Child
 import de.putzalarm.app.data.MapLen
 import de.putzalarm.app.data.MaxLevel
@@ -101,6 +104,30 @@ fun DrawScope.drawChest(open: Float = 0f, glow: Float = 0f) {
     translate((size.width - 100f * s) / 2, (size.height - 90f * s) / 2) {
         scale(s, s, Offset.Zero) {
             val w = 4f
+            val lift = open.coerceIn(0f, 1f)
+            // Ab halb offen: der Deckel ist nach hinten geklappt, man sieht seine Innenseite hinter dem Kasten
+            // (vorher sah er aus wie ein abgeschnittener Streifen über der Kiste)
+            val flipped = lift >= 0.5f
+            if (flipped) {
+                val k = (lift - 0.5f) * 2f
+                val top = 44f - (17f + 23f * k)
+                val inset = 3f + 3f * k
+                val back = Path().apply {
+                    moveTo(10f, 46f); lineTo(10f + inset, top + 6f)
+                    quadraticBezierTo(50f, top - 6f, 90f - inset, top + 6f); lineTo(90f, 46f); close()
+                }
+                drawPath(back, WoodDark)
+                drawPath(back, M.Ink, style = ink(w * 0.7f))
+                val inner = Path().apply {
+                    moveTo(15f, 44f); lineTo(15f + inset, top + 9f)
+                    quadraticBezierTo(50f, top - 1f, 85f - inset, top + 9f); lineTo(85f, 44f); close()
+                }
+                drawPath(inner, Color(0xFF8E4E2A))
+                for (bx in listOf(22f, 72f)) {
+                    val t = if (bx < 50f) inset * 0.6f else -inset * 0.6f
+                    drawPath(Path().apply { moveTo(bx, 44f); lineTo(bx + t, top + 5f); lineTo(bx + 7f + t, top + 5f); lineTo(bx + 7f, 44f); close() }, Gold)
+                }
+            }
             if (open > 0.05f) {
                 // Goldschein aus der offenen Kiste
                 drawOval(Gold.copy(alpha = 0.55f * open), Offset(12f, 34f), Size(76f, 20f))
@@ -117,8 +144,7 @@ fun DrawScope.drawChest(open: Float = 0f, glow: Float = 0f) {
                 drawRoundRect(M.Ink, Offset(43f, 46f), Size(14f, 16f), CornerRadius(3f), style = ink(2.5f))
                 drawCircle(M.Ink, 2.4f, Offset(50f, 53f))
             }
-            // Deckel: klappt nach hinten auf (wird flacher und rutscht nach oben)
-            val lift = open.coerceIn(0f, 1f)
+            // Deckel: klappt nach hinten auf (wird flacher und rutscht nach oben), ab halb offen siehe oben
             val lidTop = 18f - lift * 14f
             val lidH = (28f * (1f - lift * 0.75f)).coerceAtLeast(5f)
             val lid = Path().apply {
@@ -128,9 +154,11 @@ fun DrawScope.drawChest(open: Float = 0f, glow: Float = 0f) {
                 lineTo(90f, lidTop + lidH)
                 close()
             }
-            drawPath(lid, if (lift > 0.5f) WoodDark else Wood)
-            for (x in listOf(22f, 72f)) drawRect(Gold, Offset(x, lidTop + lidH * 0.1f), Size(7f, lidH * 0.9f))
-            drawPath(lid, M.Ink, style = ink(w * 0.7f))
+            if (!flipped) {
+                drawPath(lid, Wood)
+                for (x in listOf(22f, 72f)) drawRect(Gold, Offset(x, lidTop + lidH * 0.1f), Size(7f, lidH * 0.9f))
+                drawPath(lid, M.Ink, style = ink(w * 0.7f))
+            }
             if (glow > 0f) for (i in 0 until 3) drawSparkle(Offset(25f + i * 25f, 30f - lift * 10f), 6f * glow, Color.White)
         }
     }
@@ -377,16 +405,26 @@ fun TreasureMapScreen(child: Child, onBack: () -> Unit, say: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(1.2.u),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Die Schätze der Runde, in der das Kind gerade sucht (erst die alten vier, dann die neuen acht)
-            val round = child.chestRound
-            val box = if (round.size > 4) 0.8f else 1f
+            // Alle Kisten-Schätze (erst die alten vier, dann die neuen acht) in einer Leiste zum Wischen;
+            // sie startet bei der nächsten verschlossenen Kiste, damit man sieht, was als Nächstes kommt
+            val all = child.chestAll
+            val next = all.indexOfFirst { child.chests <= it.first }.let { if (it < 0) all.size - 1 else it }
+            val list = rememberLazyListState(initialFirstVisibleItemIndex = (next - 1).coerceAtLeast(0))
             // Die offene Kiste vorn so groß wie die verschlossenen daneben
-            Box(Modifier.size(7.u * box, 9.u * box), contentAlignment = Alignment.Center) { ChestIcon(Modifier.fillMaxWidth(), open = 1f) }
-            round.forEach { (i, g) ->
-                Box(Modifier.size(7.u * box, 9.u * box), contentAlignment = Alignment.Center) {
-                    // Noch nicht gefunden: nur eine verschlossene Kiste, der Schatz bleibt geheim
-                    if (child.chests <= i) ChestIcon(Modifier.fillMaxWidth())
-                    else GearPreview(g, Modifier.fillMaxSize())
+            Box(Modifier.size(7.u, 9.u), contentAlignment = Alignment.Center) { ChestIcon(Modifier.fillMaxWidth(), open = 1f) }
+            LazyRow(
+                Modifier.widthIn(max = w * 0.5f),
+                state = list,
+                horizontalArrangement = Arrangement.spacedBy(1.2.u),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(all.size) { k ->
+                    val (i, g) = all[k]
+                    Box(Modifier.size(7.u, 9.u), contentAlignment = Alignment.Center) {
+                        // Noch nicht gefunden: nur eine verschlossene Kiste, der Schatz bleibt geheim
+                        if (child.chests <= i) ChestIcon(Modifier.fillMaxWidth())
+                        else GearPreview(g, Modifier.fillMaxSize())
+                    }
                 }
             }
         }
