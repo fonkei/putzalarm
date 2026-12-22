@@ -30,7 +30,7 @@ class SchatzkistenTest {
         // Nach der nächsten Kiste ist genau ein neuer Schatz frei
         val danach = c.copy(mapSteps = 8 * MapLen)
         assertEquals(listOf(ChestGear2.last()), ChestGear2.filter { danach.hasGear(it) })
-        assertEquals(ChestGear2.reversed().mapIndexed { i, g -> 7 + i to g }, danach.chestRound)
+        assertEquals(ChestGear.mapIndexed { i, g -> i to g } + ChestGear2.reversed().mapIndexed { i, g -> 7 + i to g }, danach.chestAll)
     }
 
     @Test
@@ -38,7 +38,7 @@ class SchatzkistenTest {
         val c = Child(id = "k", name = "Alt", mapSteps = 20 * MapLen)
         assertTrue(ChestGear2.none { c.hasGear(it) })
         assertNull(c.chestTreasure(10))
-        assertFalse(c.chestRound.any { it.second in ChestGear2 })
+        assertFalse(c.chestAll.any { it.second in ChestGear2 })
     }
 
     @Test
