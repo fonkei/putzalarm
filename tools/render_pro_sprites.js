@@ -113,10 +113,14 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
         const cx = Math.round((mp.x + 1) / 2 * W), cy = Math.round((1 - mp.y) / 2 * CH) - TOP;
         mouths[name] = [cx - MW / 2, cy - MH / 2];
         for (const c of (TEILE ? [] : COSTUMES)) {
-          P.costume(c);
+          // pharaohut: Pharao ohne Kopftuch, für Hüte (in 3D weicht das Kopftuch ebenfalls jedem Hut)
+          const bare = c === 'pharaohut';
+          P.costume(bare ? 'pharao' : c);
+          if (bare) { P.setHat('pirat'); R.ACC.pirat.visible = false; }
           R.mini.visible = !!clip.brush && c !== 'darth';
           R.setMouth(...MOUTH.rest); layer('body');
           const t = trimmed(); res[`hero_${c}_${name}`] = t.url; at[`hero_${c}_${name}`] = t.at;
+          if (bare) { P.setHat(null); continue; } // Mund-Ausschnitte wie beim normalen Pharao
           R.setMouth(...MOUTH.grin); layer('body'); res[`hero_${c}_${name}_grin`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
           R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
           R.setMouth(...MOUTH.rest);

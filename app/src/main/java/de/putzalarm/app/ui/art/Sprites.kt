@@ -106,8 +106,11 @@ object Sprites {
 
     private fun frameKey(pose: HeroPose, frame: Int) = "${pose.key}_${frame % pose.frames}"
 
-    fun hero(costume: Costume, pose: HeroPose, frame: Int): Placed {
-        val name = "hero_${costume.key}_${frameKey(pose, frame)}"
+    /** Der Pharao legt unter einem Hut sein Kopftuch ab (wie in 3D), dafür gibt es eigene Bilder "pharaohut". */
+    private fun bodyKey(costume: Costume, hat: Boolean) = if (hat && costume == Costume.PHARAO) "pharaohut" else costume.key
+
+    fun hero(costume: Costume, pose: HeroPose, frame: Int, hat: Boolean = false): Placed {
+        val name = "hero_${bodyKey(costume, hat)}_${frameKey(pose, frame)}"
         return Placed(get(name), at[name] ?: IntOffset.Zero)
     }
 
@@ -140,16 +143,17 @@ object Sprites {
 
     /** Lädt alle Bilder eines Kostüms (und der getragenen Ausrüstung) vor und gibt die Bilder anderer Kostüme frei (bis auf ihr Vorschaubild). */
     fun preload(costume: Costume, gear: List<Gear> = emptyList()) {
+        val hat = gear.any { it.slot == GearSlot.HAT }
         run {
             cache.keys.removeAll { k ->
-                (k.startsWith("hero_") && !k.startsWith("hero_${costume.key}_") && !k.endsWith("_flex_0")) ||
+                (k.startsWith("hero_") && !k.startsWith("hero_${costume.key}_") && !k.startsWith("hero_${bodyKey(costume, hat)}_") && !k.endsWith("_flex_0")) ||
                     (k.startsWith("acc_") && gear.none { g -> k.startsWith("acc_${g.key}_") } && !k.endsWith("_flex_0"))
             }
         }
         for (p in HeroPose.entries) for (i in 0 until p.frames) {
             if (p == HeroPose.FALLRUECK && costume != Costume.FUSSBALL) continue
             if (p == HeroPose.NETZ && costume != Costume.SPINNE) continue
-            hero(costume, p, i); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
+            hero(costume, p, i, hat); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
             for (g in gear) gear(g, p, i)
         }
         for (k in GermKind.entries) for (c in palette.indices) for (f in 0..3) get(germName(k, c, f, Pattern.PLAIN))
@@ -213,8 +217,9 @@ object Sprites {
      * Läuft im Hintergrund, während das Profilbild sich dreht; den Rest lädt danach [preload].
      */
     fun preloadStart(costume: Costume, gear: List<Gear> = emptyList()) {
+        val hat = gear.any { it.slot == GearSlot.HAT }
         for (p in listOf(HeroPose.WAVE, HeroPose.FLEX)) for (i in 0 until p.frames) {
-            hero(costume, p, i); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
+            hero(costume, p, i, hat); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
             for (g in gear) gear(g, p, i)
         }
     }
