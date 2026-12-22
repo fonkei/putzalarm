@@ -581,7 +581,7 @@ class BrushGame(
             "Wer hat das Licht angemacht?" to "Wer hat das Licht angemacht?",
             "Das ist nicht fair!" to "Das ist nicht fair!",
             "Ich bin doch so süß!" to "Ich bin doch so süß!",
-            "Igitt, Pfefferminz!" to "Igitt, Pfefferminz!",
+            "Igitt, Minze!" to "Igitt, Minze!",
             "Ich hab mich verlaufen!" to "Ich hab mich verlaufen!",
             "Mein Zuckerschloss!" to "Mein Zuckerschloss!",
             "Ich kann nicht schwimmen!" to "Ich kann nicht schwimmen!",
