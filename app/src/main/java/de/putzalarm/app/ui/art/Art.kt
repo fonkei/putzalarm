@@ -137,7 +137,7 @@ private fun MascotSprites(
         }
         drawOval(Color.Black, Offset(size.width * 0.3f, size.height * 0.905f), Size(size.width * 0.42f, size.height * 0.05f), alpha = 0.18f)
         Sprites.cape(shown, frame)?.let { put(it, capeTint) }
-        put(Sprites.hero(look.costume, shown, frame))
+        put(Sprites.hero(look.costume, shown, frame, hat = look.gear.any { it.slot == GearSlot.HAT }))
         val m = if (still || look.costume == Costume.DARTH) 0 else if (shown == HeroPose.JUBEL) 2 else mouth
         if (m > 0) Sprites.heroMouth(look.costume, shown, frame, m)?.let { crop ->
             val dst = put(crop)
