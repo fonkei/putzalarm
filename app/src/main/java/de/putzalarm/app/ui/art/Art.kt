@@ -136,7 +136,9 @@ private fun MascotSprites(
             return dst
         }
         drawOval(Color.Black, Offset(size.width * 0.3f, size.height * 0.905f), Size(size.width * 0.42f, size.height * 0.05f), alpha = 0.18f)
-        Sprites.cape(shown, frame)?.let { put(it, capeTint) }
+        // Beim Drehen (Pirouette, Feuerwirbel, Rundumschlag) fliegt der gerenderte Umhang als flaches Dreieck weg
+        // (Tablet-Test 22.12.2026): dann lieber ohne Umhang
+        if (shown != HeroPose.SPIN) Sprites.cape(shown, frame)?.let { put(it, capeTint) }
         put(Sprites.hero(look.costume, shown, frame))
         val m = if (still || look.costume == Costume.DARTH) 0 else if (shown == HeroPose.JUBEL) 2 else mouth
         if (m > 0) Sprites.heroMouth(look.costume, shown, frame, m)?.let { crop ->

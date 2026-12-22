@@ -155,6 +155,27 @@ object Sprites {
         for (k in GermKind.entries) for (c in palette.indices) for (f in 0..3) get(germName(k, c, f, Pattern.PLAIN))
     }
 
+    /**
+     * Lädt nur die Posen eines Signature-Moves vor (Körper, Umhang, Mund), damit beim Start des Moves
+     * nichts mitten im Zeichnen entpackt werden muss (das gab im Tablet-Test 22.12.2026 Ruckler bis 330 ms).
+     */
+    fun warmMove(costume: Costume, poses: Collection<HeroPose>) {
+        for (p in poses) for (i in 0 until p.frames) {
+            hero(costume, p, i); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
+        }
+    }
+
+    /** Gibt die Bilder eines Move-Kostüms wieder frei (bis auf sein Vorschaubild), wenn es nicht mehr gebraucht wird. */
+    fun dropCostume(costume: Costume) {
+        cache.keys.removeAll { k -> k.startsWith("hero_${costume.key}_") && !k.endsWith("_flex_0") }
+    }
+
+    /** Boss- und Schlittenbilder vorab entpacken, statt beim ersten Auftritt mitten in der Runde. */
+    fun warmExtras(giantId: Int?, sleigh: Boolean) {
+        if (giantId != null) { giant(giantId, 0); giant(giantId, 1) }
+        if (sleigh) for (f in 0..3) sleigh(f)
+    }
+
     /** Gemusterte Monster werden erst geladen, wenn das Album sie zeigt; sie haben nur ein Bild. */
     fun germ(kind: GermKind, color: Color, frame: Int, pattern: Pattern = Pattern.PLAIN): ImageBitmap =
         get(germName(kind, colorIndex(color), if (pattern == Pattern.PLAIN) frame and 3 else 0, pattern))

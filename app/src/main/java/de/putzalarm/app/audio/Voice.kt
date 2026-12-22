@@ -300,9 +300,13 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
             .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
             .thenBy { if (it.locale.country == "DE") 1 else 0 }
 
-        /** Englische Sätze (normalisiert) -> wie Bürstis deutsche Stimme sie aussprechen soll („Hallk Smesch“ mit kurzem a und e wie in „Mensch“). */
-        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Hallk Smesch!", "pokéball los" to "Pohkebal, los!",
-            "laserstrahl" to "Leeserstrahl!", "laser disco" to "Leeser-Disko!")
+        /**
+         * Englische Sätze (normalisiert) -> wie Bürstis deutsche Stimme sie aussprechen soll.
+         * Tablet-Test 22.12.2026 (Spracherkennung): „Hallk Smesch“ klang wie „Hikesmesh“, „Halk Smäsch“ wird als „Halk Smash“ erkannt.
+         * „Leeser-Disko“ klang wie „Lisa Disko“; normal geschrieben spricht die Stimme „Laser-Disco“ richtig, deshalb kein Eintrag mehr.
+         */
+        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Halk Smäsch!", "pokéball los" to "Pohkebal, los!",
+            "laserstrahl" to "Leeserstrahl!")
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
         private fun germanVoices(t: TextToSpeech) = runCatching {

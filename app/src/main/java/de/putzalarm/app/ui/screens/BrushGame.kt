@@ -255,7 +255,9 @@ class BrushGame(
     private fun stepGiant(dt: Float, active: Boolean, mouth: Offset, u: Float, w: Float, h: Float) {
         val g = giant ?: return
         // Er schwebt auf der Seite, auf der das Gesicht gerade nicht ist
-        val target = Offset(if (mouth.x < w / 2) w * 0.75f else w * 0.25f, h * 0.36f)
+        // Links nicht hinter die Zahnkarte (bis ~23,5u); Boss ist h*0,44 breit (Tablet-Test 22.12.2026)
+        val leftX = maxOf(w * 0.25f, 23.5f * u + h * 0.22f).coerceAtMost(w * 0.45f)
+        val target = Offset(if (mouth.x < w / 2) w * 0.75f else leftX, h * 0.36f)
         giantPos = if (giantPos == Offset.Zero) target else giantPos + (target - giantPos) * (dt * 1.5f).coerceAtMost(1f)
         giantHit = (giantHit - dt * 3f).coerceAtLeast(0f)
         when (giantPhase) {

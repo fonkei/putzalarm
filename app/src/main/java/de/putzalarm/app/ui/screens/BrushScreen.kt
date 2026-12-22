@@ -167,6 +167,35 @@ fun BrushScreen(
         else SleighFlights(child.brushSeconds) { first -> voice.say(if (first) "Ho, ho, ho! Frohe Weihnachten!" else "Ho, ho, ho!", 0.7f) }
     }
     var paused by remember { mutableStateOf(false) }
+    // Bilder vorab im Hintergrund entpacken: Boss, Schlitten und das Kostüm des nächsten Signature-Moves.
+    // Vorher wurden sie erst beim ersten Zeichnen geladen, das gab Ruckler bis 330 ms (Tablet-Test 22.12.2026).
+    val ownCostume = de.putzalarm.app.ui.art.LocalOutfit.current.costume
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { de.putzalarm.app.ui.art.Sprites.warmExtras(giant?.id, sleigh != null) }
+        }
+        var warmed: SuperMove? = null
+        while (true) {
+            val m = game.superMove
+            if (m != null && m != warmed && !game.superOn) {
+                val old = warmed
+                warmed = m
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    runCatching {
+                        if (old != null && old.costume != m.costume && old.costume != ownCostume) {
+                            de.putzalarm.app.ui.art.Sprites.dropCostume(old.costume)
+                        }
+                        val poses = buildSet {
+                            add(m.before); add(m.after)
+                            if (m == SuperMove.FALLRUECKZIEHER) add(de.putzalarm.app.ui.art.HeroPose.RUN)
+                        }
+                        de.putzalarm.app.ui.art.Sprites.warmMove(m.costume, poses)
+                    }
+                }
+            }
+            delay(400)
+        }
+    }
     // Lustige Putzmusik, leise unter Ansagen und Monster-Rufen; läuft nur, solange geputzt wird
     val context = LocalContext.current
     val player = remember {
@@ -323,20 +352,26 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 // Die Krone dreht sich mit dem Monster mit
                 rotate(g.rot, Offset(g.x, g.y)) { drawCrown(Offset(g.x, g.y - sz * 0.62f), sz * 0.42f) }
             }
+        }
+        drawGiantLayer(game, u, size.height)
+        // Sprechblasen erst nach allen Monstern und dem Boss malen, sonst verdeckt das nächste Monster die Schrift
+        // (Tablet-Test 22.12.2026). Die Blase bleibt ganz im Bild.
+        for (g in game.germs) {
             if (g.scream != null && g.age in 0.05f..1.1f) {
                 val layout = measurer.measure(g.scream, bubbleStyle)
                 val pw = layout.size.width + 1.8f * u
                 val ph = layout.size.height + 1f * u
-                val tl = Offset(g.x - pw / 2, g.y - g.size * g.z * 0.6f - ph)
+                val x = (g.x - pw / 2).coerceIn(u, (size.width - pw - u).coerceAtLeast(u))
+                val tl = Offset(x, (g.y - g.size * g.z * 0.6f - ph).coerceAtLeast(u))
                 drawRoundRect(Color.Black.copy(alpha = 0.18f), tl + Offset(0f, 0.3f * u), Size(pw, ph), CornerRadius(1.2f * u))
                 drawRoundRect(Color.White, tl, Size(pw, ph), CornerRadius(1.2f * u))
                 drawText(layout, topLeft = tl + Offset(0.9f * u, 0.5f * u))
             }
         }
-        drawGiantLayer(game, u, size.height)
         drawSuperFront(game, u) { w, c -> measurer.measure(w, superOutline) to measurer.measure(w, superStyle.copy(color = c)) }
         // Hinweis, wenn das Kind aufhört zu schrubben: eine wackelnde Bürste neben dem Mund
-        if (game.idle && game.phase == Phase.RUN) {
+        // Nicht während des Signature-Moves: da lag sie sonst mitten auf Super Bürsti (Tablet-Test 22.12.2026)
+        if (game.idle && game.phase == Phase.RUN && !game.superOn) {
             val wob = sin(game.time * 14f) * 1.2f * u
             translate(mouth.x + 9 * u + wob, mouth.y + 2 * u) {
                 scale(u / 9f, u / 9f, Offset.Zero) { rotate(-20f, Offset.Zero) { drawToothbrush() } }
