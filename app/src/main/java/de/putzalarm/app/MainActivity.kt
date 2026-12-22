@@ -32,10 +32,7 @@ class MainActivity : ComponentActivity() {
         de.putzalarm.app.ui.art.Buersti3D.lastChild = null
         de.putzalarm.app.ui.art.Buersti3D.arriving = true
         // Vollbild wie ein Spiel, und der Bildschirm bleibt beim Putzen an.
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        hideSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         de.putzalarm.app.ui.art.Sprites.init(resources, packageName)
@@ -75,6 +72,20 @@ class MainActivity : ComponentActivity() {
         if (!isFinishing) runCatching {
             de.putzalarm.app.ui.art.Buersti3D.prewarm(this, store.children.map { it.outfit })
         }
+    }
+
+    private fun hideSystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    // Nach dem Aufwachen, dem Sperrbildschirm oder einem Systemfenster (z. B. „USB-Funktionalität“) kommen die
+    // Android-Leisten zurück und verdeckten unten Bürstis Füße und die Kacheln (Tablet-Test 22.12.2026): wieder ausblenden.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     override fun onResume() {

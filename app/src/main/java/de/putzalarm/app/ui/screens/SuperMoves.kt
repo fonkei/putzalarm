@@ -327,7 +327,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
             if (since < 0.2f) drawRect(Color.White, alpha = 0.55f * (1f - since / 0.2f))
             drawGroundRings(since, u, Color(0xFFA0F078))
             drawDust(since, u)
-            if (since < 1.4f) drawComicWord(word("SMASH!", Color(0xFF7BDC5A)), Offset(w * 0.5f, h * 0.24f), since)
+            if (since < 1.4f) drawComicWord(word("SMASH!", Color(0xFF7BDC5A)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.MACHT -> {
             val hand = superHand(game, w, h, u)
@@ -348,7 +348,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 drawOval(Color(0xFFFFD23F), Offset(x - 2.2f * u * flip, y - 2.2f * u), Size(4.4f * u * flip + 1f, 4.4f * u))
                 if (flip > 0.5f) drawCircle(Color(0xFFFFF0A0), 0.7f * u, Offset(x - 0.6f * u, y - 0.6f * u))
             }
-            if (since > 0f && since < 1.3f) drawComicWord(word("KLING!", Color(0xFFFFD23F)), Offset(w * 0.45f, h * 0.22f), since)
+            if (since > 0f && since < 1.3f) drawComicWord(word("KLING!", Color(0xFFFFD23F)), Offset(w * 0.45f, h * 0.22f), since, u)
         }
         SuperMove.SPIEGEL -> {
             val c = superHand(game, w, h, u).let { Offset(it.x - h * 0.12f, it.y + h * 0.1f) }
@@ -451,7 +451,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
             }
         }
         SuperMove.FANGBALL -> drawCatchBall(game, t, w, h, u)
-        SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since)
+        SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since, u)
         SuperMove.WURFSTERNE -> {
             val hand = superHand(game, w, h, u)
             // Jeder Wurfstern fliegt zu seinem Monster und trifft es genau, wenn es zerplatzt
@@ -471,7 +471,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                     val r = k * w * 0.9f
                     drawArc(Color.White, 120f, 120f, false, Offset(mouth.x - r, mouth.y - r), Size(2 * r, 2 * r), alpha = 1f - k, style = Stroke(1.6f * u * (1f - k) + 0.2f * u))
                 }
-                if (since < 1.4f) drawComicWord(word("ROAAAR!", Color(0xFFFF7A5C)), Offset(w * 0.4f, h * 0.24f), since)
+                if (since < 1.4f) drawComicWord(word("ROAAAR!", Color(0xFFFF7A5C)), Offset(w * 0.4f, h * 0.24f), since, u)
             }
         }
         SuperMove.LASER -> if (since > 0f && since < m.sweepDur) {
@@ -494,7 +494,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 drawArc(Color.White, k * 360f - 90f, 200f, false, Offset(c.x - r, c.y - r * 0.6f), Size(2 * r, 1.2f * r), alpha = 1f - k, style = Stroke(3f * u * (1f - k) + 0.3f * u, cap = StrokeCap.Round))
                 drawArc(Color(0xFF9FD3FF), k * 360f - 90f, 200f, false, Offset(c.x - r * 0.95f, c.y - r * 0.57f), Size(1.9f * r, 1.14f * r), alpha = 0.7f * (1f - k), style = Stroke(1f * u, cap = StrokeCap.Round))
             }
-            if (since > 0f && since < 1.3f) drawComicWord(word("ZACK!", Color(0xFFDDE8F5)), Offset(w * 0.3f, h * 0.22f), since)
+            if (since > 0f && since < 1.3f) drawComicWord(word("ZACK!", Color(0xFFDDE8F5)), Offset(w * 0.3f, h * 0.22f), since, u)
         }
         SuperMove.SEIFENBLASEN -> {
             for (g in game.germs) if ((g.held && t > 0.6f) || g.floating) {
@@ -565,7 +565,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                     drawCircle(Color(0xFFEDEDED), (2f + k * 4f) * u, Offset(sx, sy), alpha = 0.7f * (1f - k))
                 }
             }
-            if (since > 0f && since < 1.4f) drawComicWord(word("WUSCH!", Color(0xFFFFB627)), Offset(w * 0.4f, h * 0.24f), since)
+            if (since > 0f && since < 1.4f) drawComicWord(word("WUSCH!", Color(0xFFFFB627)), Offset(w * 0.4f, h * 0.24f), since, u)
         }
     }
 }
@@ -918,14 +918,28 @@ private fun DrawScope.drawCatchBall(game: BrushGame, t: Float, w: Float, h: Floa
     }
 }
 
-/** Großes Comic-Wort, schräg, poppt auf und federt zurück. */
-private fun DrawScope.drawComicWord(layouts: Pair<TextLayoutResult, TextLayoutResult>, center: Offset, k: Float) {
-    val sc = when {
+/**
+ * Großes Comic-Wort, schräg, poppt auf und federt zurück.
+ * Bleibt zwischen Zahnkarte/Uhr links (bis ~23u) und Blitz-Leiste rechts (ab w−21u),
+ * sonst lief es darunter durch (Tablet-Test 22.12.2026). Zu breite Wörter werden kleiner.
+ */
+private fun DrawScope.drawComicWord(layouts: Pair<TextLayoutResult, TextLayoutResult>, wanted: Offset, k: Float, u: Float) {
+    val (outline, fill) = layouts
+    val left = 23f * u
+    val right = size.width - 21f * u
+    val room = (right - left).coerceAtLeast(1f)
+    val tw = fill.size.width * 1.2f
+    val fit = if (tw > room) room / tw else 1f
+    val half = fill.size.width * 1.2f * fit / 2f
+    val center = Offset(
+        if (half * 2 >= room) (left + right) / 2f else wanted.x.coerceIn(left + half, right - half),
+        wanted.y,
+    )
+    val sc = fit * when {
         k < 0.15f -> k / 0.15f * 1.2f
         k < 0.3f -> 1.2f - (k - 0.15f) / 0.15f * 0.2f
         else -> 1f
     }
-    val (outline, fill) = layouts
     val tl = Offset(center.x - fill.size.width / 2f, center.y - fill.size.height / 2f)
     rotate(-8f, center) {
         scale(sc, sc, center) {
