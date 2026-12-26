@@ -44,6 +44,25 @@ class HandDetector(private val context: Context) {
     private var runs = 0
     private var runMs = 0L
 
+    init {
+        // Modell gleich beim Start laden (nicht erst beim ersten Gesicht): so steht in der Messanzeige schnell fest,
+        // ob die Erkennung läuft, und der Status steht einmal deutlich im Log.
+        worker.execute {
+            try {
+                landmarker()
+            } catch (e: Throwable) {
+                fail(e)
+            }
+        }
+    }
+
+    private fun fail(e: Throwable) {
+        // Ohne Handerkennung bleibt die normale Bewegungserkennung, die App stürzt nicht ab
+        Log.e(Tag, "Handerkennung AUSGEFALLEN (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})", e)
+        failed = true
+        status = Status.FAILED
+    }
+
     /** Gibt ein Kamerabild zur Handsuche ab. Muss vor dem Schließen von [image] aufgerufen werden. */
     fun offer(image: ImageProxy, rot: Int, mx: Float, my: Float, fw: Float, fh: Float) {
         if (closed || failed) return
@@ -55,10 +74,7 @@ class HandDetector(private val context: Context) {
             try {
                 if (!closed) detect(raw, rot, mx, my, fw, fh)
             } catch (e: Throwable) {
-                // Ohne Handerkennung bleibt die normale Bewegungserkennung, die App stürzt nicht ab
-                Log.e(Tag, "Handerkennung ausgefallen (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})", e)
-                failed = true
-                status = Status.FAILED
+                fail(e)
             } finally {
                 raw.recycle()
                 busy.set(false)
@@ -66,8 +82,7 @@ class HandDetector(private val context: Context) {
         }
     }
 
-    private fun detect(raw: Bitmap, rot: Int, mx: Float, my: Float, fw: Float, fh: Float) {
-        val lm = landmarker ?: run {
+    private fun landmarker(): HandLandmarker = landmarker ?: run {
             val t0 = SystemClock.uptimeMillis()
             Log.i(Tag, "Handerkennung startet (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})")
             HandLandmarker.createFromOptions(
@@ -84,9 +99,12 @@ class HandDetector(private val context: Context) {
             ).also {
                 landmarker = it
                 status = Status.RUNNING
-                Log.i(Tag, "Handerkennung läuft, Modell geladen in ${SystemClock.uptimeMillis() - t0} ms")
+                Log.w(Tag, "Handerkennung LÄUFT, Modell geladen in ${SystemClock.uptimeMillis() - t0} ms")
             }
         }
+
+    private fun detect(raw: Bitmap, rot: Int, mx: Float, my: Float, fw: Float, fh: Float) {
+        val lm = landmarker()
         val t1 = SystemClock.uptimeMillis()
 
         // Aufrechtes Bild (wie FaceReading), dann ein Quadrat um Mund und Kinn, verkleinert auf höchstens 256 Pixel
@@ -131,8 +149,8 @@ class HandDetector(private val context: Context) {
         // Alle 40 Suchen (etwa alle 10 Sekunden) ins Log: wie lange eine Suche dauert und was gefunden wurde
         runs++
         runMs += SystemClock.uptimeMillis() - t1
-        if (runs % 40 == 0) {
-            Log.i(Tag, "Handerkennung: ${runMs / 40} ms pro Suche, Hände: ${result.landmarks().size}, am Mund: $atMouth")
+        if (runs == 1 || runs % 40 == 0) {
+            Log.w(Tag, "Handerkennung: ${runMs / (if (runs == 1) 1 else 40)} ms pro Suche, Hände: ${result.landmarks().size}, am Mund: $atMouth")
             runMs = 0
         }
     }

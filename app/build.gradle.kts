@@ -109,7 +109,9 @@ dependencies {
 
     // Handerkennung für die elektrische Zahnbürste (Hand am Mund), läuft komplett auf dem Gerät.
     // Das Modell liegt in assets/hand_landmarker.task (von storage.googleapis.com/mediapipe-models).
-    implementation("com.google.mediapipe:tasks-vision:0.10.35")
+    // Version 0.10.26.1 mit Absicht: Ab 0.10.28 ist die native Bibliothek für Android 9+ gebaut (braucht aligned_alloc
+    // aus Android 9) und lädt auf dem Huawei mit Android 8 nicht. Erst wieder anheben, wenn kein Tablet mehr Android 8 hat.
+    implementation("com.google.mediapipe:tasks-vision:0.10.26.1")
 
     // QR-Code zum Koppeln zweier Tablets (Elternbereich: Teilen), läuft komplett auf dem Gerät.
     implementation("com.google.zxing:core:3.5.3")
