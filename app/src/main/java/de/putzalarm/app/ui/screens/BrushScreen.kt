@@ -316,7 +316,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
     val ploppStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 3.4f).toSp() }, color = M.Yellow)
     val ploppOutline = ploppStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 0.7f).toPx() }))
     // Comic-Wort beim Signature-Move (z. B. „SMASH!“)
-    val superStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 16f).toSp() }, color = Color(0xFF7BDC5A))
+    val superStyle = TextStyle(fontFamily = de.putzalarm.app.ui.theme.Bangers, fontSize = with(density) { (unit * 17f).toSp() }, color = Color(0xFF7BDC5A))
     val superOutline = superStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 2.4f).toPx() }, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     Canvas(modifier) {
         @Suppress("UNUSED_VARIABLE") val tick = game.frame

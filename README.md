@@ -35,4 +35,4 @@ den die App in der gewählten Farbe einfärbt. Lage der zugeschnittenen Bilder: 
 
 Die Putzmusik ist selbst komponiert: `python3 tools/gen_music.py` (numpy, ffmpeg) erzeugt `res/raw/putzmusik.ogg`.
 
-Schriften: Lilita One und Nunito (SIL Open Font License, siehe `licenses/`).
+Schriften: Lilita One, Nunito und Bangers (SIL Open Font License, siehe `licenses/`).
