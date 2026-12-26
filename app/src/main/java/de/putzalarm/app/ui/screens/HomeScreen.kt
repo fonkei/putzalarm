@@ -417,37 +417,32 @@ private object Greetings {
         )
     }
 
-    /** Der Monster-Trainer will alle Zahn-Monster fangen und sammelt sie im Album. */
+    /** Graf Zahnula (seit 26.12.2026 statt des Monster-Trainers) ist ein freundlicher Vampir, der blitzblanke Zähne liebt. */
     private fun trainer(c: Child): List<String> {
         val n = c.name
         val count = c.stickers.size
         return buildList {
-            add("Hallo $n! Wir schnappen sie alle! Alle Zahn-Monster!")
-            add("Ich will der allerbeste Monster-Trainer werden! Und du, $n?")
-            add("Ein wildes Zuckermonster erscheint! $n, ich wähle dich!")
-            add("Zahnbürste, ich wähle dich! Los, $n, Schrubb-Attacke!")
-            add("Unser Abenteuer beginnt, $n! Auf zur Monsterjagd!")
-            add("Fangball bereit! Heute schnappen wir uns ein seltenes Monster!")
-            add("Es ist sehr effektiv! Dein Putzen haut die Monster um!")
-            add("Ein echter Monster-Trainer putzt morgens und abends, $n!")
-            add("Schnapp sie dir alle, $n! Jedes einzelne Zahn-Monster!")
-            add("Im hohen Gras hinter den Backenzähnen verstecken sich Monster!")
-            add("$n, du bist schon ein richtiger Monster-Meister!")
-            add("Mein Fangball wackelt. Da steckt bestimmt ein Monster drin!")
-            add("Zuckermonster benutzt Klebe-Attacke! Wir kontern mit Schaum-Strahl!")
-            add("Das Karies-Monster ist verwirrt! Jetzt, $n, schrubb es weg!")
-            add("Ein Riesen-Boss! Das wird ein harter Kampf. Bleib stark, $n!")
-            add("Deine Zahnbürste entwickelt sich! Sie wird zur Super-Zahnbürste!")
-            add("Ich trage meine Kappe immer verkehrt herum, wenn es ernst wird!")
-            add("Wir sind ein Team, $n! Du und ich und die Zahnbürste!")
-            add("Unser Ziel: jeden Morgen und jeden Abend Monster schnappen!")
-            add("Wildes Monster flieht! Das war knapp, $n. Gleich nochmal!")
-            add("Ich habe von einem ganz seltenen goldenen Monster gehört. Finden wir es?")
-            add("Ein guter Trainer kümmert sich um seine Zähne. Wie du, $n!")
-            add("Erst das Abenteuer, dann das Schlafen. Aber vorher Zähne putzen!")
-            add("Wir sind die Besten, wie keiner vor uns war!")
-            add("Monster-Arena eröffnet! $n gegen die Zuckerbande. Los!")
-            if (count > 0) add("Schon $count Monster im Album, $n! Wir schnappen sie alle!")
+            add("Guten Abend, $n! Ich bin Graf Zahnula, und ich liebe blitzblanke Zähne!")
+            add("Siehst du meine zwei Zähnchen? Die glänzen, weil ich jeden Abend putze.")
+            add("Ich putze nur bei Mondschein. Und heute putzt du mit mir, $n!")
+            add("Knoblauch mag ich nicht. Zuckermonster mag ich noch weniger!")
+            add("Mein Umhang ist rot wie Erdbeeren. Aber Zucker? Nein danke!")
+            add("Ich schlafe den ganzen Tag. Aber vorher putze ich meine Zähne!")
+            add("Muhahaha! Keine Sorge, das ist nur mein freundliches Lachen.")
+            add("Ein Graf braucht ein strahlendes Lächeln. Zeig mir deins, $n!")
+            add("Ich wittere Monster! Sie verstecken sich hinter deinem Backenzahn!")
+            add("Mein Schloss hat hundert Zimmer. Und in jedem liegt eine Zahnbürste.")
+            add("Fledermäuse sind meine Freunde. Zuckermonster sind es nicht!")
+            add("Mitternacht ist Putzzeit. Na gut, jetzt gerade ist auch Putzzeit!")
+            add("Ich trinke nur Tomatensaft. Und danach putze ich die Zähne!")
+            add("Zwei Minuten putzen, $n. Für einen Grafen ist das Ehrensache.")
+            add("Ich habe kein Spiegelbild, $n. Sag du mir, ob meine Zähne glänzen!")
+            add("Bitte nicht so viel Süßes! Davon bekommen sogar Vampire Löcher in den Zähnen.")
+            add("Huii, ich flattere los! Zusammen verjagen wir die Monster, $n!")
+            add("Ein echter Graf putzt oben, unten, vorne und hinten.")
+            add("Gute Nacht, Monster! Hallo, saubere Zähne!")
+            add("Mein Umhang wirbelt die Monster weg. Und deine Bürste schrubbt den Rest!")
+            if (count > 0) add("Schon $count Monster im Album, $n! In meinem Schloss ist noch viel Platz.")
         }
     }
 

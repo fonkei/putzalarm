@@ -160,14 +160,14 @@ private val RewardDecl: List<Reward> = listOf(
     CapeReward(900, 10),
     // Neu im Dezember 2026: fünf neue Anzüge (noch vor dem ersten Mischen dazugekommen, darum mit gemischt)
     CostumeReward(130, Costume.FUSSBALL, "der Fußball-Anzug"),
-    CostumeReward(320, Costume.SPINNE, "der Gecko-Held-Anzug"),
+    CostumeReward(320, Costume.SPINNE, "das Nashorn Rumms"),
     CostumeReward(500, Costume.BALLERINA, "das Ballerina-Kostüm"),
     CostumeReward(720, Costume.EINHORN, "das Einhorn-Kostüm"),
     CostumeReward(960, Costume.WEIHNACHT, "das Weihnachtsmann-Kostüm"),
     // Zweite Runde Dezember 2026: drei Helden-Anzüge (nicht gemischt; wer beim Update schon mehr Sterne hatte, siehe placeHeroes)
     CostumeReward(610, Costume.FLEDERMAUS, "der Fledermaus-Held-Anzug"),
     CostumeReward(790, Costume.RIESE, "der Fels-Riese Brocki"),
-    CostumeReward(1000, Costume.TRAINER, "das Monster-Trainer-Kostüm"),
+    CostumeReward(1000, Costume.TRAINER, "Graf Zahnula, der freundliche Vampir"),
     // 21.12.2026: zwölf gemusterte Umhänge (nicht gemischt; Reihenfolge je Kind und Einreihen über den Stand beim Update,
     // siehe placeCapes). Index 50 bis 61.
     CapeReward(45, 11), CapeReward(105, 12), CapeReward(165, 13), CapeReward(215, 14), CapeReward(280, 15), CapeReward(340, 16),
