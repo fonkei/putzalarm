@@ -85,7 +85,7 @@ enum class SuperMove(
     RAMMEN(Costume.SPINNE, 3.0f, 0.6f, SuperFate.PUSH, "Rumms!", HeroPose.NETZ, sweep = -1, sweepDur = 1.5f, heroX = 1.25f),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
-    GEHEUL(Costume.FLEDERMAUS, 3.4f, 1.3f, SuperFate.OUT, "Ahuuuuu!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.85f),
+    GEHEUL(Costume.FLEDERMAUS, 3.4f, 1.3f, SuperFate.OUT, "Auuuuuu!", HeroPose.HEUL, HeroPose.HEUL, pitch = 0.85f),
     FLEDERMAEUSE(Costume.TRAINER, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f, pitch = 0.85f),
     SCHWERELOS(Costume.ASTRONAUT, 3.6f, 1.0f, SuperFate.FLOAT, "Schwerkraft aus!", HeroPose.FLY, spread = 0.5f),
     WURFSTERNE(Costume.NINJA, 3.2f, 0.9f, SuperFate.POP, "Ninja-Sterne!", HeroPose.KARATE, spread = 1.0f),
@@ -466,7 +466,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 val k = ((t - m.hit + 0.4f - r * 0.25f) / 1.1f)
                 if (k in 0f..1f) ring(mouth, k, w * 0.8f, u, Color(0xFFFFF4C2))
             }
-            if (since > 0f && since < 1.4f) drawComicWord(word("AHUUU!", Color(0xFFFFD23F)), Offset(w * 0.5f, h * 0.24f), since, u)
+            if (since > 0f && since < 1.4f) drawComicWord(word("AUUUU!", Color(0xFFFFD23F)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since, u)
         SuperMove.WURFSTERNE -> {

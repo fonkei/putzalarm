@@ -1595,6 +1595,12 @@ CLIPS.netz={T:.6,stiff:2.6,keys:(()=>{const RT=-1.2;
     {L:armB,R:armA,FL:[0,.15,.05,0,.35],FR:[0,.15,.05,0,.35],hp:[0,-.2,0],sp:[.25,0,0],ch:[.35,0,0],hd:[.5,0,0],rt:RT,up:.07},
     {L:armB,R:armA,FR:[0,.55,.25,0,.5],FL:[0,-.1,-.2,0,.6],hp:[0,-.16,0],sp:[.25,0,0],ch:[.35,-.05,0],hd:[.45,0,0],rt:RT,up:.02},
     {L:armA,R:armB,FL:[0,.15,.05,0,.35],FR:[0,.15,.05,0,.35],hp:[0,-.2,0],sp:[.25,0,0],ch:[.35,0,0],hd:[.5,0,0],rt:RT,up:.07}];})()};
+// Wolfsgeheul (Signature-Move von Werwolf Wuffi, seit 26.12.2026, Konnis Wunsch): steht fest, Brust raus,
+// Kopf weit in den Nacken, Schnauze zum Himmel, Arme leicht nach hinten, Fäuste. Kein Tanzen, kein Lachen (Mund rund offen, howl).
+CLIPS.heul={T:1.6,stiff:2.2,howl:true,keys:(()=>{
+  // Körper halb zur Seite gedreht (rt), damit man im Bild das Profil sieht: Schnauze und offener Mund zeigen schräg nach oben
+  const k=(hd,ch,ar)=>({L:{f:-.25,r:ar,e:.35,c:1,b:0},R:{f:-.25,r:ar,e:.35,c:1,b:0},FL:[-.06,0,0,0,0],FR:[.06,0,0,0,0],hp:[0,-.03,0],sp:[-.1,0,0],ch:[ch,0,0],nk:[-.18,0,0],hd:[hd,0,0],rt:-.75});
+  return [k(-.42,-.16,.32),k(-.52,-.2,.36),k(-.56,-.22,.38),k(-.5,-.19,.34)];})()};
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;

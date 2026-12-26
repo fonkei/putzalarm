@@ -25,13 +25,15 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
     // 21.12.2026: Fallrückzieher, nur für den Signature-Move im Fußball-Anzug (Bilder nur für dieses Kostüm)
     FALLRUECK("fallrueck", 8, 190),
     // 21.12.2026: nur für den Signature-Move im Spinnen-Anzug; seit 26.12.2026 Horn-Angriff von Nashorn Rumms (Name bleibt wegen der Bilder)
-    NETZ("netz", 4, 300);
+    NETZ("netz", 4, 300),
+    // 26.12.2026: Wolfsgeheul, nur für den Signature-Move von Werwolf Wuffi (Kopf in den Nacken, Mund rund offen)
+    HEUL("heul", 4, 400);
 
     companion object {
         /** Bewegungen, die Super Bürsti von Anfang an kann; die übrigen schaltet man mit Sternen frei. */
         val Basic = listOf(FLEX, WAVE, JUBEL, DANCE, BRUSH, BOX, JACK)
         /** Bewegungen für Schrank und Sterne-Gewinne (ohne den Fallrückzieher, den gibt es nur im Signature-Move). */
-        val Selectable get() = entries.filter { it != FALLRUECK && it != NETZ }
+        val Selectable get() = entries.filter { it != FALLRUECK && it != NETZ && it != HEUL }
     }
 }
 
@@ -153,6 +155,7 @@ object Sprites {
         for (p in HeroPose.entries) for (i in 0 until p.frames) {
             if (p == HeroPose.FALLRUECK && costume != Costume.FUSSBALL) continue
             if (p == HeroPose.NETZ && costume != Costume.SPINNE) continue
+            if (p == HeroPose.HEUL && costume != Costume.FLEDERMAUS) continue
             hero(costume, p, i, hat); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
             for (g in gear) gear(g, p, i)
         }

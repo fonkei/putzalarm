@@ -9,7 +9,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Bilder je Bewegung wie HeroPose in ui/art/Sprites.kt
-const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4, fallrueck: 8, netz: 4 };
+const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk: 4, karate: 4, jack: 4, spin: 4, robot: 4, guitar: 4, fly: 4, floss: 4, dab: 4, chicken: 4, hula: 4, stomp: 4, run: 4, sixseven: 4, fallrueck: 8, netz: 4, heul: 4 };
 const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer',
   'astronaut', 'ninja', 'dino', 'roboter', 'ritter', 'hai', 'magier', 'feuerwehr', 'pharao', 'eiscreme', 'blitz', 'pilot'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
@@ -96,10 +96,13 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
     };
     const at = {}, mouths = {};
     const MOUTH = { rest: [0.08, 1, 1, 0], grin: [0.32, 1.12, 1, 1], laugh: [0.78, 1.18, 1, 1] };
+    // Wolfsgeheul: runder, offener Mund ohne Lächeln, auch in den Sprech-Ausschnitten
+    const HOWL = { rest: [0.62, 0.62, 0, 0], grin: [0.5, 0.58, 0, 0], laugh: [0.78, 0.66, 0, 0] };
     const run = (dt, n) => { for (let i = 0; i < n; i++) P.step(dt); };
 
     for (const [pose, nf] of Object.entries(POSES)) {
       const clip = R.CLIPS[pose];
+      const MO = clip.howl ? HOWL : MOUTH;
       P.costume('gold');
       P.setClip(pose);
       run(1 / 60, 150); // einschwingen (Federn, Umhang)
@@ -118,12 +121,12 @@ const TEILE = process.env.TEILE ? process.env.TEILE.split(',') : null;
           P.costume(bare ? 'pharao' : c);
           if (bare) { P.setHat('pirat'); R.ACC.pirat.visible = false; }
           R.mini.visible = !!clip.brush && c !== 'darth';
-          R.setMouth(...MOUTH.rest); layer('body');
+          R.setMouth(...MO.rest); layer('body');
           const t = trimmed(); res[`hero_${c}_${name}`] = t.url; at[`hero_${c}_${name}`] = t.at;
           if (bare) { P.setHat(null); continue; } // Mund-Ausschnitte wie beim normalen Pharao
-          R.setMouth(...MOUTH.grin); layer('body'); res[`hero_${c}_${name}_grin`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
-          R.setMouth(...MOUTH.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
-          R.setMouth(...MOUTH.rest);
+          R.setMouth(...MO.grin); layer('body'); res[`hero_${c}_${name}_grin`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
+          R.setMouth(...MO.laugh); layer('body'); res[`hero_${c}_${name}_laugh`] = crop(cx - MW / 2, cy + TOP - MH / 2, MW, MH);
+          R.setMouth(...MO.rest);
         }
         if (ONLY && !WITH_CAPE) continue; // Umhang und Ausrüstung sind für alle Kostüme gleich
         P.costume('gold');

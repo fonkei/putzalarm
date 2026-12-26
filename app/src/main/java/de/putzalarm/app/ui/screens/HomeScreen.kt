@@ -354,14 +354,14 @@ private object Greetings {
     private fun fledermaus(c: Child): List<String> {
         val n = c.name
         return listOf(
-            "Ahuuu! Hallo $n, ich bin Wuffi! Zeit für die Monsterjagd!",
+            "Auuuu! Hallo $n, ich bin Wuffi! Zeit für die Monsterjagd!",
             "Ich habe eine super Nase. Ich rieche jedes Zuckermonster, $n!",
             "Wenn der Mond scheint, heule ich. Und dann putze ich meine Zähne!",
             "Wölfe haben starke Zähne. Damit das so bleibt, putzen wir sie!",
             "Wuff! Ich meine: Los geht's, $n!",
             "Mein Fell ist flauschig, aber meine Zähne sind blitzblank.",
             "Ich wedle mit dem Schwanz, wenn du gut putzt, $n!",
-            "Ahuuu! Die Monster zittern, wenn sie mich heulen hören!",
+            "Auuuu! Die Monster zittern, wenn sie mich heulen hören!",
             "Ein Wolf ist nie allein. Du und ich, wir sind ein Rudel, $n!",
             "Schnüffel, schnüffel. Da hinten am Backenzahn sitzt ein Monster!",
             "Ich bin ein Werwolf, aber ein ganz lieber. Ich mag nur keine Karies!",
@@ -371,9 +371,9 @@ private object Greetings {
             "Bei Vollmond werde ich ein Wolf. Beim Putzen werde ich ein Held!",
             "Zwei Minuten putzen. Das schafft unser Rudel locker!",
             "Kratz, kratz! Nein, nicht kratzen, schrubben, $n!",
-            "Ahuuu! Saubere Zähne sind das Schönste für einen Wolf!",
+            "Auuuu! Saubere Zähne sind das Schönste für einen Wolf!",
             "Mein Heulen pustet die Monster weg. Und deine Bürste holt den Rest!",
-            "Gute Arbeit, $n! Dafür gibt es ein ganz lautes Ahuuu!",
+            "Gute Arbeit, $n! Dafür gibt es ein ganz lautes Auuuu!",
         )
     }
 

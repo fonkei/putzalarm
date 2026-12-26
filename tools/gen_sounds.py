@@ -174,6 +174,28 @@ def boom():
     return norm(np.tanh(x * 2.2), 0.95)
 
 
+# --- Wolfsgeheul für Werwolf Wuffi (26.12.2026, Konnis Wunsch): ein langes „Auuuu“, steigt an, hält mit Vibrato, fällt ab ---
+def howl():
+    dur = 2.4
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = glide([(0, 330), (0.18, 560), (0.65, 600), (0.85, 520), (1, 380)], n)
+    f0 *= 1 + 0.012 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t / 0.6, 0, 1)
+    ph = np.cumsum(f0) / SR
+    # fast reiner Ton mit wenigen Obertönen (heulend, nicht kratzig), dazu etwas Hauch
+    x = np.sin(2 * np.pi * ph) + 0.35 * np.sin(4 * np.pi * ph) + 0.12 * np.sin(6 * np.pi * ph)
+    b, a = butter(2, [250 / (SR / 2), 2400 / (SR / 2)], btype="band")
+    x += 0.08 * lfilter(b, a, rng.standard_normal(n))
+    x *= env(n, 0.18, 0.7)
+    # Hall wie in einer Mondnacht: ein paar leise Echos
+    out = np.zeros(n + int(0.9 * SR))
+    for d, g in [(0, 1.0), (0.11, 0.35), (0.23, 0.22), (0.41, 0.14), (0.67, 0.08)]:
+        s = int(d * SR)
+        out[s:s + n] += g * x
+    return norm(out, 0.8)
+
+
+write("wolf_heul", howl())
 write("super_power", power())
 write("super_boom", boom())
 print("ok", sorted(os.listdir(OUT)))

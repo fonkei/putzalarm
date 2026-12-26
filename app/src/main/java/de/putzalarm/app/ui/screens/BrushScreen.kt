@@ -156,7 +156,7 @@ fun BrushScreen(
                 voice.say(move.shout, move.pitch)
             }
             override fun onSuperHit(move: SuperMove) {
-                sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
+                if (move == SuperMove.GEHEUL) sfx.wolfHeul() else sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant,
