@@ -310,7 +310,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         /** Englische Wörter, die mitten in deutschen Sätzen stehen, und wie die deutsche Stimme sie sprechen soll. */
         val Wortlaut = mapOf("White Bürsti" to "Weit Bürsti")
 
-        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Halk Smäsch!", "pokéball los" to "Pohkebal, los!",
+        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "pokéball los" to "Pohkebal, los!",
             "laserstrahl" to "Leeserstrahl!")
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
