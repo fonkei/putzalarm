@@ -1,5 +1,6 @@
 package de.putzalarm.app.data
 
+import de.putzalarm.app.Marken
 import androidx.compose.ui.graphics.Color
 import de.putzalarm.app.ui.art.Costume
 import de.putzalarm.app.ui.art.Gear
@@ -130,7 +131,7 @@ private val RewardDecl: List<Reward> = listOf(
     BackdropReward(330, Backdrop.SPACE),
     JokesReward(360),
     EffectReward(380, Effect.CONFETTI),
-    CostumeReward(400, Costume.DARTH, "Darth Bürsti mit Lichtschwert-Zahnbürste"),
+    CostumeReward(400, Marken.statt(Costume.DARTH), Marken.titel(Costume.DARTH, "White Bürsti mit Super-Zahnbürste")),
     BackdropReward(440, Backdrop.SEA),
     EffectReward(480, Effect.BUBBLES),
     CapeReward(520, 6),
@@ -160,14 +161,14 @@ private val RewardDecl: List<Reward> = listOf(
     CapeReward(900, 10),
     // Neu im Dezember 2026: fünf neue Anzüge (noch vor dem ersten Mischen dazugekommen, darum mit gemischt)
     CostumeReward(130, Costume.FUSSBALL, "der Fußball-Anzug"),
-    CostumeReward(320, Costume.SPINNE, "der Spinnen-Held-Anzug"),
+    CostumeReward(320, Marken.statt(Costume.SPINNE), Marken.titel(Costume.SPINNE, "das Nashorn Rumms")),
     CostumeReward(500, Costume.BALLERINA, "das Ballerina-Kostüm"),
     CostumeReward(720, Costume.EINHORN, "das Einhorn-Kostüm"),
     CostumeReward(960, Costume.WEIHNACHT, "das Weihnachtsmann-Kostüm"),
     // Zweite Runde Dezember 2026: drei Helden-Anzüge (nicht gemischt; wer beim Update schon mehr Sterne hatte, siehe placeHeroes)
-    CostumeReward(610, Costume.FLEDERMAUS, "der Fledermaus-Held-Anzug"),
-    CostumeReward(790, Costume.RIESE, "der grüne Muskel-Riese"),
-    CostumeReward(1000, Costume.TRAINER, "das Monster-Trainer-Kostüm"),
+    CostumeReward(610, Marken.statt(Costume.FLEDERMAUS), Marken.titel(Costume.FLEDERMAUS, "Werwolf Wuffi")),
+    CostumeReward(790, Marken.statt(Costume.RIESE), Marken.titel(Costume.RIESE, "der Fels-Riese Brocki")),
+    CostumeReward(1000, Marken.statt(Costume.TRAINER), Marken.titel(Costume.TRAINER, "Graf Zahnula, der freundliche Vampir")),
     // 21.12.2026: zwölf gemusterte Umhänge (nicht gemischt; Reihenfolge je Kind und Einreihen über den Stand beim Update,
     // siehe placeCapes). Index 50 bis 61.
     CapeReward(45, 11), CapeReward(105, 12), CapeReward(165, 13), CapeReward(215, 14), CapeReward(280, 15), CapeReward(340, 16),
@@ -188,7 +189,7 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(1080, Costume.PILOT, "der Weltraum-Piloten-Anzug"),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
-)
+) + Marken.neueKostueme // 26.12.2026: die fünf eigenen Figuren (nur Familienversion), Index ab 74, siehe placeCostumes5
 
 /** Alle Gewinne nach Sternen sortiert, in der Grund-Reihenfolge. */
 val Rewards: List<Reward> = RewardDecl.sortedBy { it.stars }
@@ -206,8 +207,11 @@ private val PatternCapeSet: Set<Reward> = PatternCapes.toSet()
 /** Die zwölf Kostüme vom 21.12.2026 (Astronaut bis Weltraum-Pilot). */
 private val NewCostumes4: List<Reward> = RewardDecl.subList(62, 74)
 private val NewCostume4Set: Set<Reward> = NewCostumes4.toSet()
+/** Die fünf eigenen Figuren vom 26.12.2026 (nur Familienversion; in der Playstore-Version leer). */
+private val NewCostumes5: List<Reward> = RewardDecl.drop(74)
+private val NewCostume5Set: Set<Reward> = NewCostumes5.toSet()
 /** Alle Gewinne bis zu den Helden-Anzügen: daraus wird wie bisher gemischt, damit sich dort nichts verschiebt. */
-private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet || it in NewCostume4Set }
+private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet || it in NewCostume4Set || it in NewCostume5Set }
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -228,11 +232,43 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
  * [seed] 0 = die feste Grund-Reihenfolge.
  */
-fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1, base4: Int = -1): List<Reward> {
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1, base4: Int = -1, base5: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    fun make() = placeCostumes4(placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3), seed, base4)
+    fun make() = placeCostumes5(placeCostumes4(placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3), seed, base4), seed, base5)
     if (!remember) return make()
-    return rewardCache.getOrPut(listOf(seed, base, base2, base3, base4)) { make() }
+    return rewardCache.getOrPut(listOf(seed, base, base2, base3, base4, base5)) { make() }
+}
+
+/**
+ * Die fünf eigenen Figuren vom 26.12.2026 (nur Familienversion): wie [placeCostumes4] je Kind gemischt, und Plätze, die beim
+ * Update schon unter den Sternen des Kindes lagen ([base5]), rücken darüber: ab der nächsten vollen 50 (+30) etwa alle
+ * 50 Sterne eine. So muss sich jedes Kind die neuen Figuren erst verdienen.
+ */
+private fun placeCostumes5(list: List<Reward>, seed: Int, base5: Int): List<Reward> {
+    if (NewCostumes5.isEmpty()) return list
+    var x = seed.toLong() * 22695477L + 7919L
+    fun next(bound: Int): Int {
+        x = x * 6364136223846793005L + 1442695040888963407L
+        return ((x ushr 33) % bound).toInt()
+    }
+    val slots = NewCostumes5.map { it.stars }
+    val order = NewCostumes5.toMutableList()
+    for (i in order.size - 1 downTo 1) {
+        val j = next(i + 1)
+        val t = order[i]; order[i] = order[j]; order[j] = t
+    }
+    val late = { s: Int -> base5 >= 0 && s <= base5 }
+    val taken = list.map { it.stars }.toMutableSet()
+    val start = (maxOf(base5, 0) / 50 + 1) * 50 + 30
+    var moved = 0
+    val placed = order.mapIndexed { i, r ->
+        var s = slots[i]
+        if (late(s)) s = start + 50 * moved++
+        while (s in taken) s += 5
+        taken += s
+        r.at(s)
+    }
+    return (list + placed).sortedBy { it.stars }
 }
 
 /**
@@ -375,7 +411,7 @@ private val rewardCache = java.util.concurrent.ConcurrentHashMap<List<Int>, List
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
 val Child.rewards: List<Reward>
     get() {
-        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3, base4 = rewardBase4)
+        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3, base4 = rewardBase4, base5 = rewardBase5)
         if (!isChristmasYet()) return list
         // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
         return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }
@@ -438,7 +474,7 @@ fun Child.nextReward() = rewards.firstOrNull { it.stars > stars }
 /** So sieht Super Bürsti für dieses Kind aus: gewähltes Kostüm und Umhang (wenn frei) und alle freien Moves. */
 val Child.outfit: Outfit
     get() {
-        val suit = Costume.entries.firstOrNull { it.key == this.costume }?.takeIf { stars >= costumeStars(it) } ?: Costume.GOLD
+        val suit = Costume.Available.firstOrNull { it.key == this.costume }?.takeIf { stars >= costumeStars(it) } ?: Costume.GOLD
         val capeIdx = capeNow
         val gear = listOfNotNull(Gear.of(hat)?.takeIf { it.slot == GearSlot.HAT }, Gear.of(glasses)?.takeIf { it.slot == GearSlot.GLASSES })
             .filter { hasGear(it) }

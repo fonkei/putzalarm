@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.art
 
+import de.putzalarm.app.Marken
 import android.annotation.SuppressLint
 import android.content.res.Resources
 import android.graphics.BitmapFactory
@@ -25,13 +26,17 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
     // 21.12.2026: Fallrückzieher, nur für den Signature-Move im Fußball-Anzug (Bilder nur für dieses Kostüm)
     FALLRUECK("fallrueck", 8, 190),
     // 21.12.2026: Netz-Schuss mit ausgestrecktem Arm, nur für den Signature-Move im Spinnen-Anzug
-    NETZ("netz", 4, 300);
+    NETZ("netz", 4, 300),
+    // 26.12.2026: Wolfsgeheul, nur für den Signature-Move von Werwolf Wuffi (Kopf in den Nacken, Mund rund offen)
+    HEUL("heul", 4, 400),
+    // 26.12.2026: Horn-Angriff, nur für den Signature-Move von Nashorn Rumms (Kopf gesenkt, stürmt nach links)
+    HORN("horn", 4, 150);
 
     companion object {
         /** Bewegungen, die Super Bürsti von Anfang an kann; die übrigen schaltet man mit Sternen frei. */
         val Basic = listOf(FLEX, WAVE, JUBEL, DANCE, BRUSH, BOX, JACK)
         /** Bewegungen für Schrank und Sterne-Gewinne (ohne den Fallrückzieher, den gibt es nur im Signature-Move). */
-        val Selectable get() = entries.filter { it != FALLRUECK && it != NETZ }
+        val Selectable get() = entries.filter { it != FALLRUECK && it != NETZ && it != HEUL && it != HORN }
     }
 }
 
@@ -43,7 +48,16 @@ enum class Costume(val key: String) { GOLD("gold"), CHROM("chrom"), NEON("neon")
     FLEDERMAUS("fledermaus"), RIESE("riese"), TRAINER("trainer"),
     // 21.12.2026: zwölf neue Kostüme
     ASTRONAUT("astronaut"), NINJA("ninja"), DINO("dino"), ROBOTER("roboter"), RITTER("ritter"), HAI("hai"), MAGIER("magier"),
-    FEUERWEHR("feuerwehr"), PHARAO("pharao"), EISCREME("eiscreme"), BLITZ("blitz"), PILOT("pilot") }
+    FEUERWEHR("feuerwehr"), PHARAO("pharao"), EISCREME("eiscreme"), BLITZ("blitz"), PILOT("pilot"),
+    // 26.12.2026: eigene Figuren. In der Familienversion zusätzlich, in der Playstore-Version statt Darth, Spinnen-Held,
+    // Fledermaus-Held, grünem Riesen und Monster-Trainer (siehe Marken)
+    WHITE("white"), NASHORN("nashorn"), WERWOLF("werwolf"), BROCKI("brocki"), ZAHNULA("zahnula");
+
+    companion object {
+        /** Die Kostüme dieser Version (die Playstore-Version hat die Marken-Figuren nicht). */
+        val Available: List<Costume> get() = entries.filter { it !in Marken.ohne }
+    }
+}
 
 /** Wo ein Ausrüstungsteil sitzt: auf dem Kopf oder vor den Augen. */
 enum class GearSlot { HAT, GLASSES }
@@ -102,6 +116,14 @@ object Sprites {
             at = o.getJSONObject("at").offsets()
             mouthAt = o.getJSONObject("mouth").offsets()
         }
+        // Lage der Bilder der Marken-Figuren: nur in der Familienversion vorhanden (26.12.2026)
+        runCatching {
+            val id = resources.getIdentifier("hero_layout_marken", "raw", packageName)
+            if (id != 0) {
+                val o = JSONObject(resources.openRawResource(id).bufferedReader().readText()).getJSONObject("at")
+                at = at + o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { IntOffset(it.getInt(0), it.getInt(1)) } }
+            }
+        }
     }
 
     private fun frameKey(pose: HeroPose, frame: Int) = "${pose.key}_${frame % pose.frames}"
@@ -153,6 +175,8 @@ object Sprites {
         for (p in HeroPose.entries) for (i in 0 until p.frames) {
             if (p == HeroPose.FALLRUECK && costume != Costume.FUSSBALL) continue
             if (p == HeroPose.NETZ && costume != Costume.SPINNE) continue
+            if (p == HeroPose.HEUL && costume != Costume.WERWOLF) continue
+            if (p == HeroPose.HORN && costume != Costume.NASHORN) continue
             hero(costume, p, i, hat); cape(p, i); heroMouth(costume, p, i, 1); heroMouth(costume, p, i, 2)
             for (g in gear) gear(g, p, i)
         }

@@ -25,6 +25,26 @@ app='''<!doctype html>
 <script>'''+core+'''</script>
 </body></html>
 '''
-out=os.path.join(os.path.dirname(root),'app','src','main','assets','buersti','index.html')
-os.makedirs(os.path.dirname(out),exist_ok=True)
-open(out,'w',encoding='utf8').write(app)
+# Zwei Versionen (26.12.2026, Konnis Wunsch): die Familienversion (Standard, mit allen Kostümen) und die Playstore-Version
+# ohne Marken-Figuren (Darth, Spinnen-Held, Fledermaus-Held, grüner Riese, Monster-Trainer mit Funki). Deren Teile stehen in
+# template.html zwischen //MARKE{ und //}MARKE oder in Zeilen mit /*MARKE*/ bzw. <!--MARKE-->; die Playstore-Version lässt sie weg.
+import re
+def store(x):
+    x=re.sub(r'//MARKE\{\n.*?//\}MARKE\n','',x,flags=re.S)
+    x='\n'.join(l for l in x.split('\n') if '/*MARKE*/' not in l and '<!--MARKE-->' not in l)
+    for k in ['darth','spinne','fledermaus','riese','trainer']: x=x.replace("'%s',"%k,'',1) if "group('c-'" in x else x
+    x=re.sub(r"group\('c-',\[([^\]]*)\]",lambda m:"group('c-',["+re.sub(r"'(darth|spinne|fledermaus|riese|trainer)',","",m.group(1))+"]",x)
+    # Lichtschwert gar nicht erst bauen (White Bürsti hat seine eigene Chrom-Zahnbürste)
+    i=x.index('const saber=new THREE.Group();');j=x.index('saber.rotation.x=1.05;}',i)+len('saber.rotation.x=1.05;}')
+    x=x[:i]+'const saber=new THREE.Group();'+x[j:]
+    # Kommentarzeilen raus (sie erzählen die Geschichte der Marken-Figuren) und den Helm-Schalter neutral benennen
+    x='\n'.join(l for l in x.split('\n') if not l.lstrip().startswith('//'))
+    x=re.sub(r'\bdarth','helm',x).replace('// Eigener Ritterhelm für Darth Bürsti:','// Ritterhelm:')
+    for w in ['Darth','darth','Lichtschwert','Spinnen','Fledermaus','Funki','Riese','Trainer','spinne','fledermaus','riese','trainer','Hulk','Pok']:
+        assert w not in x, w
+    return x
+app_root=os.path.join(os.path.dirname(root),'app','src')
+for ed,html in [('family',app),('store',store(app))]:
+    out=os.path.join(app_root,ed,'assets','buersti','index.html')
+    os.makedirs(os.path.dirname(out),exist_ok=True)
+    open(out,'w',encoding='utf8').write(html)

@@ -174,6 +174,9 @@ def boom():
     return norm(np.tanh(x * 2.2), 0.95)
 
 
+# wolf_heul.wav ist eine echte Aufnahme (Yellowstone, gemeinfrei), wird hier NICHT erzeugt: siehe licenses/SOUNDS.md
+
+
 write("super_power", power())
 write("super_boom", boom())
 print("ok", sorted(os.listdir(OUT)))

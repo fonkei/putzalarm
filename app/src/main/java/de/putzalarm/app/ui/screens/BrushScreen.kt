@@ -121,7 +121,8 @@ fun BrushScreen(
     val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
     // Im Testmodus geht es in der nächsten Runde dort weiter, wo die letzte aufgehört hat (auch nach einem Neustart)
     val testPrefs = LocalContext.current.getSharedPreferences("supermove_test", android.content.Context.MODE_PRIVATE)
-    val moveList = if (superTest) SuperMove.entries.let { all -> val i = testPrefs.getInt("next", 0).mod(all.size); all.drop(i) + all.take(i) }
+    val testMoves = SuperMove.entries.filter { it.costume in de.putzalarm.app.ui.art.Costume.Available }
+    val moveList = if (superTest) testMoves.let { all -> val i = testPrefs.getInt("next", 0).mod(all.size); all.drop(i) + all.take(i) }
     else if (superMoves) listOfNotNull(ownMove) else emptyList()
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
@@ -151,13 +152,13 @@ fun BrushScreen(
                 voice.say("Boss besiegt! ${giant.name} ist weg! Du bist der Größte!")
             }
             override fun onSuper(move: SuperMove) {
-                if (superTest) testPrefs.edit().putInt("next", (move.ordinal + 1) % SuperMove.entries.size).apply()
+                if (superTest) testPrefs.edit().putInt("next", (testMoves.indexOf(move) + 1) % testMoves.size).apply()
                 sfx.superPower()
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 voice.say(move.shout, move.pitch)
             }
             override fun onSuperHit(move: SuperMove) {
-                sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
+                if (move == SuperMove.GEHEUL) sfx.wolfHeul() else sfx.superBoom(if (move == SuperMove.WELLE) 0.8f else 1f)
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }, album = child.stickers.mapNotNull { de.putzalarm.app.data.Monsters.getOrNull(it) }, giant = giant,
@@ -333,7 +334,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
     val ploppStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 3.4f).toSp() }, color = M.Yellow)
     val ploppOutline = ploppStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 0.7f).toPx() }))
     // Comic-Wort beim Signature-Move (z. B. „SMASH!“)
-    val superStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 16f).toSp() }, color = Color(0xFF7BDC5A))
+    val superStyle = TextStyle(fontFamily = de.putzalarm.app.ui.theme.Bangers, fontSize = with(density) { (unit * 17f).toSp() }, color = Color(0xFF7BDC5A))
     val superOutline = superStyle.copy(color = M.Ink, drawStyle = Stroke(with(density) { (unit * 2.4f).toPx() }, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     Canvas(modifier) {
         @Suppress("UNUSED_VARIABLE") val tick = game.frame

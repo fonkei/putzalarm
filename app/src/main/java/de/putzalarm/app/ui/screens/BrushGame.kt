@@ -234,7 +234,7 @@ class BrushGame(
                         spawn(mouth, unitPx)
                     }
                 }
-                chargeSuper(dt, active, mouth, unitPx, w, h)
+                chargeSuper(dt, active, intensity, mouth, unitPx, w, h)
                 stepGiant(dt, active, mouth, unitPx, w, h)
                 if (elapsed >= duration) {
                     if (superOn) endSuper()
@@ -242,6 +242,9 @@ class BrushGame(
                     closeZone()
                     secondsLeft = 0
                     idle = false
+                    // Was am Ende noch fliegt, zählt mit (so bleibt die Zahl wie bisher)
+                    monsters += germs.size
+                    countOpen = false
                     phase = Phase.DONE
                     events.onFinish()
                 }
@@ -290,11 +293,15 @@ class BrushGame(
         }
     }
 
-    private fun chargeSuper(dt: Float, active: Boolean, mouth: Offset, u: Float, w: Float, h: Float) {
+    private fun chargeSuper(dt: Float, active: Boolean, intensity: Float, mouth: Offset, u: Float, w: Float, h: Float) {
         val m = superMove ?: return
         if (superOn) return
-        // Wer schrubbt, lädt auf; wer lange Pause macht, verliert langsam etwas
-        if (active || superWithoutBrushing) superCharge = (superCharge + dt / superLen).coerceAtMost(1f)
+        // Wer schrubbt, lädt auf; wer lange Pause macht, verliert langsam etwas.
+        // „active“ bleibt nach dem Schrubben schon bei kleinen Bewegungen am Mund an (Reden, Kopf drehen),
+        // darum lädt der Balken nur so stark, wie wirklich geschrubbt wird (Konni, 26.12.2026: stieg auch ohne Putzen).
+        val scrub = ((intensity - 0.06f) / 0.12f).coerceIn(0f, 1f)
+        if (superWithoutBrushing) superCharge = (superCharge + dt / superLen).coerceAtMost(1f)
+        else if (active && scrub > 0f) superCharge = (superCharge + dt * scrub / superLen).coerceAtMost(1f)
         else if (idle) superCharge = (superCharge - dt * 0.03f).coerceAtLeast(0f)
         if (superCharge >= 1f && elapsed < duration - m.total - 1f && giantPhase != GiantPhase.ARRIVING) startSuper(m, mouth, u, w, h)
     }
@@ -353,7 +360,9 @@ class BrushGame(
         superOn = false
         superCharge = 0f
         superPose = de.putzalarm.app.ui.art.HeroPose.BRUSH
+        val left = germs.count { it.held || it.carried || it.sucked }
         germs.removeAll { it.held || it.carried || it.sucked }
+        if (countOpen) monsters += left
         superCount++
         if (superMoves.isNotEmpty()) superMove = superMoves[superCount % superMoves.size]
     }
@@ -372,7 +381,7 @@ class BrushGame(
             }
             SuperFate.OUT -> {
                 g.blasted = true
-                val from = if (m == SuperMove.MACHT) superHand(this, lastW, lastH, u)
+                val from = if (m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) superHand(this, lastW, lastH, u)
                 else m.hero(superT, lastW, lastH, u) - Offset(0f, lastH * 0.3f)
                 val dx = g.x - from.x
                 val dy = g.y - from.y
@@ -438,8 +447,15 @@ class BrushGame(
         )
         germs += germ
         if (pick != null) chased[pick.id] = (chased[pick.id] ?: 0) + 1
-        monsters++
         return germ
+    }
+
+    /** Der Zähler zählt ein Monster erst, wenn es weg ist: beim Plopp, aus dem Bild geflogen oder bei der Super-Attacke kaputt (Konni, 26.12.2026). */
+    private var countOpen = true
+
+    private fun gone(iter: MutableIterator<FlyingGerm>) {
+        iter.remove()
+        if (countOpen) monsters++
     }
 
     private fun animate(dt: Float, u: Float, w: Float, h: Float) {
@@ -454,11 +470,11 @@ class BrushGame(
                 // Hängt erschrocken in der Luft; bei Darth hebt die Macht alle langsam an
                 val k = (dt * 5f).coerceAtMost(1f)
                 var ty = g.ty
-                if (m == SuperMove.MACHT && superT > 0.45f) ty -= ((superT - 0.45f) / 1.2f).coerceAtMost(1f) * h * 0.12f
+                if ((m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) && superT > 0.45f) ty -= ((superT - 0.45f) / 1.2f).coerceAtMost(1f) * h * 0.12f
                 g.x += (g.tx - g.x) * k
                 g.y += (ty - g.y) * k
                 g.rot += sin(g.age * 3f + g.ph) * 20f * dt
-                if ((m == SuperMove.MACHT && superT > 0.45f) || (m == SuperMove.FROST && superT > 1.1f)) g.x += sin(g.age * 47f + g.ph) * 0.25f * u
+                if (((m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) && superT > 0.45f) || (m == SuperMove.FROST && superT > 1.1f)) g.x += sin(g.age * 47f + g.ph) * 0.25f * u
                 // Die Welle nimmt jeden mit, den ihre Vorderkante erreicht
                 if (m.fate == SuperFate.CARRY && superT > m.hit && g.x < waveFront(superT, w) + w * 0.02f) {
                     g.held = false
@@ -473,7 +489,7 @@ class BrushGame(
                 val s = Splat(g.x, g.y, g.color, g.size * g.z * 1.2f, plopp = Random.nextFloat() < 0.25f)
                 splats += s
                 if (s.plopp) events.onPlopp()
-                iter.remove()
+                gone(iter)
                 continue
             }
             if (g.sucked) {
@@ -485,14 +501,14 @@ class BrushGame(
                 g.y = g.sy + (spot.y - g.sy) * k * k
                 g.z = 1f - 0.9f * k
                 g.rot += 900f * dt
-                if (k >= 1f) iter.remove()
+                if (k >= 1f) gone(iter)
                 continue
             }
             if (g.carried) {
                 g.x = waveFront(superT, w) - g.off
                 g.y = waveSurface(g.x, superT, w, h, u) - g.size * 0.3f - g.dy + sin(g.age * 8f) * u
                 g.rot += 200f * dt
-                if (g.x > w + g.size || !superOn) iter.remove()
+                if (g.x > w + g.size || !superOn) gone(iter)
                 continue
             }
             if (g.blasted) {
@@ -500,7 +516,7 @@ class BrushGame(
                 g.y += g.vy * dt
                 g.rot += g.spin * dt
                 val sz = g.size * g.z
-                if (g.x < -sz || g.x > w + sz || g.y < -sz || g.y > h + sz) iter.remove()
+                if (g.x < -sz || g.x > w + sz || g.y < -sz || g.y > h + sz) gone(iter)
                 continue
             }
             g.x += g.vx * dt
@@ -519,13 +535,13 @@ class BrushGame(
                 // Klatscht direkt vor der Kamera an die Scheibe
                 splats += Splat(g.x, g.y, g.color, sz.coerceAtMost(22f * u), plopp = true)
                 events.onPlopp()
-                iter.remove()
-            } else if (gone) iter.remove()
+                gone(iter)
+            } else if (gone) gone(iter)
             else if (g.age >= g.life) {
                 val s = Splat(g.x, g.y, g.color, g.size * g.z, plopp = Random.nextFloat() < 0.4f)
                 splats += s
                 if (s.plopp) events.onPlopp()
-                iter.remove()
+                gone(iter)
             }
         }
         splats.forEach { s -> s.age += dt }
@@ -576,7 +592,6 @@ class BrushGame(
             "Tschüss, Zahn!" to "Tschüss, Zahn!",
             "Mein schönes Versteck!" to "Mein schönes Versteck!",
             "Zu sauber hier!" to "Zu sauber hier!",
-            "Oh! Haaland!" to "Oh! Haaland!",
             "Ihhhh Zahnpasta!\nDavon wird mir schlecht!\nNix wie weg hier!" to "Iiiiih, Zahnpasta! Davon wird mir schlecht! Nix wie weg hier!",
             "Wer hat das Licht angemacht?" to "Wer hat das Licht angemacht?",
             "Das ist nicht fair!" to "Das ist nicht fair!",
@@ -629,7 +644,7 @@ class BrushGame(
             // Neu am 21.12.2026: mit der normalen Monster-Stimme in Lautschrift, „Champa“ wie „Tschampa“
             "Six seven!" to "Sicks sewwen!",
             "Champa Krampa!" to "Tschampa Krampa!",
-        ).apply { putAll(XmasScreams) }
+        ).apply { putAll(XmasScreams); putAll(de.putzalarm.app.Marken.monsterRufe) }
         /** Konni, 2026-12-21: „Six seven“ (mit den Ärmchen) und „Champa Krampa“ kommen zufällig wie alle anderen Rufe. */
         const val SixSeven = "Six seven!"
         private val NormalScreams = Screams.keys.filter { it !in XmasScreams }

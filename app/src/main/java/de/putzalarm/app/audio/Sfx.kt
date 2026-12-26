@@ -33,6 +33,7 @@ class Sfx(context: Context) {
     private val fanfare = load(R.raw.fanfare)
     private val superPower = load(R.raw.super_power)
     private val superBoom = load(R.raw.super_boom)
+    private val wolfHeul = load(R.raw.wolf_heul)
     private var busyUntil = 0L
     /** Pro Ruf eine oder mehrere Aufnahmen: (Sound, Länge in ms, echte Aufnahme?). */
     private val words = java.util.concurrent.ConcurrentHashMap<String, List<Triple<Int, Long, Boolean>>>()
@@ -94,6 +95,8 @@ class Sfx(context: Context) {
     /** Signature-Move: Aufladen beim Start und Wumms, wenn er die Monster trifft. */
     fun superPower() = play(superPower, 0.8f)
     fun superBoom(rate: Float = 1f) = play(superBoom, 1f, rate)
+    /** Wolfsgeheul beim Signature-Move von Werwolf Wuffi (statt Wumms). */
+    fun wolfHeul() = play(wolfHeul, 1f)
 
     private fun play(id: Int, volume: Float, rate: Float = 1f) {
         pool.play(id, volume, volume, 1, 0, rate.coerceIn(0.5f, 2f))
