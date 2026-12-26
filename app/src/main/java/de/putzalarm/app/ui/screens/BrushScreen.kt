@@ -300,6 +300,27 @@ fun BrushScreen(
     }
 }
 
+/** Kleines Gesicht für die Messanzeige (Kreis mit Augen und Mund). */
+internal fun DrawScope.drawFaceMark(c: Offset, r: Float, color: Color) {
+    drawCircle(color, r, c)
+    drawCircle(M.Ink, r * 0.14f, c + Offset(-r * 0.36f, -r * 0.2f))
+    drawCircle(M.Ink, r * 0.14f, c + Offset(r * 0.36f, -r * 0.2f))
+    drawArc(M.Ink, 20f, 140f, false, c + Offset(-r * 0.45f, -r * 0.25f), Size(r * 0.9f, r * 0.8f), style = Stroke(r * 0.14f, cap = StrokeCap.Round))
+}
+
+/** Kleine Hand für die Messanzeige: Handfläche, vier Finger und Daumen; [crossed] = rot durchgestrichen. */
+internal fun DrawScope.drawHandMark(c: Offset, r: Float, color: Color, crossed: Boolean = false) {
+    val fw = r * 0.34f
+    for (i in 0 until 4) {
+        val x = c.x - r * 0.56f + i * r * 0.37f
+        val len = if (i == 1 || i == 2) r * 1.05f else r * 0.85f
+        drawLine(color, Offset(x, c.y), Offset(x, c.y - len), fw, StrokeCap.Round)
+    }
+    drawLine(color, Offset(c.x - r * 0.5f, c.y + r * 0.35f), Offset(c.x - r * 1.0f, c.y - r * 0.15f), fw, StrokeCap.Round)
+    drawRoundRect(color, Offset(c.x - r * 0.72f, c.y - r * 0.15f), Size(r * 1.44f, r * 1.05f), CornerRadius(r * 0.4f))
+    if (crossed) drawLine(Color.White, c + Offset(-r, r), c + Offset(r, -r * 1.1f), r * 0.2f, StrokeCap.Round)
+}
+
 /** Wie stark eine Hand am Mund mit elektrischer Zahnbürste zählt (0 bis 1, wie [FaceReading.strength]). */
 private const val ElectricIntensity = 0.5f
 
@@ -414,9 +435,20 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
             drawRoundRect(if (track.active) M.Mint else M.Pink, Offset(bx, top + bh * (1f - lv)), Size(bwid, bh * lv), CornerRadius(0.6f * u))
             val ty = top + bh * (1f - meter.on)
             drawLine(Color.White, Offset(bx - 0.6f * u, ty), Offset(bx + bwid + 0.6f * u, ty), 0.35f * u)
-            drawCircle(if (face.hasFace) M.Mint else Color.Red, 0.9f * u, Offset(bx + bwid / 2, top - 1.6f * u))
-            // Elektrische Zahnbürste: gelber Punkt unten = Hand am Mund erkannt
-            if (face.handAtMouth) drawCircle(M.Yellow, 0.9f * u, Offset(bx + bwid / 2, top + bh + 1.6f * u))
+            // Oben ein Gesicht: grün = Gesicht erkannt, rot = keins
+            drawFaceMark(Offset(bx + bwid / 2, top - 2.2f * u), 1.5f * u, if (face.hasFace) M.Mint else Color.Red)
+            // Unten (nur elektrische Zahnbürste) eine Hand: gelb = Hand am Mund, grau = Erkennung läuft, aber keine Hand
+            // am Mund, blass blinkend = Erkennung lädt noch, rot durchgestrichen = Erkennung ausgefallen
+            face.handStatus?.let { st ->
+                val c = Offset(bx + bwid / 2, top + bh + 2.4f * u)
+                when {
+                    st == de.putzalarm.app.camera.HandDetector.Status.FAILED -> drawHandMark(c, 1.6f * u, Color.Red, crossed = true)
+                    st == de.putzalarm.app.camera.HandDetector.Status.STARTING ->
+                        drawHandMark(c, 1.6f * u, Color.White.copy(alpha = 0.25f + 0.25f * sin(game.time * 6f)))
+                    face.handAtMouth -> drawHandMark(c, 1.6f * u, M.Yellow)
+                    else -> drawHandMark(c, 1.6f * u, Color(0xFFB4B4C4))
+                }
+            }
         }
         // Comic-Rahmen
         val bw = 1.6f * u

@@ -25,6 +25,12 @@ import kotlin.math.roundToInt
  * Thread, damit Gesichtserkennung und Spiel auf dem langsamen Tablet flüssig bleiben.
  */
 class HandDetector(private val context: Context) {
+    /** Für die Messanzeige: lädt noch, läuft oder ist ausgefallen. */
+    enum class Status { STARTING, RUNNING, FAILED }
+
+    @Volatile var status = Status.STARTING
+        private set
+
     /** Wann zuletzt eine Hand am Mund war (Uhrzeit in ms, 0 = noch nie). */
     @Volatile var lastAtMouthMs = 0L
         private set
@@ -35,6 +41,8 @@ class HandDetector(private val context: Context) {
     @Volatile private var failed = false
     private var landmarker: HandLandmarker? = null
     private var lastOfferMs = 0L
+    private var runs = 0
+    private var runMs = 0L
 
     /** Gibt ein Kamerabild zur Handsuche ab. Muss vor dem Schließen von [image] aufgerufen werden. */
     fun offer(image: ImageProxy, rot: Int, mx: Float, my: Float, fw: Float, fh: Float) {
@@ -48,8 +56,9 @@ class HandDetector(private val context: Context) {
                 if (!closed) detect(raw, rot, mx, my, fw, fh)
             } catch (e: Throwable) {
                 // Ohne Handerkennung bleibt die normale Bewegungserkennung, die App stürzt nicht ab
-                Log.w("Putzalarm", "Handerkennung aus: $e")
+                Log.e(Tag, "Handerkennung ausgefallen (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})", e)
                 failed = true
+                status = Status.FAILED
             } finally {
                 raw.recycle()
                 busy.set(false)
@@ -58,7 +67,10 @@ class HandDetector(private val context: Context) {
     }
 
     private fun detect(raw: Bitmap, rot: Int, mx: Float, my: Float, fw: Float, fh: Float) {
-        val lm = landmarker ?: HandLandmarker.createFromOptions(
+        val lm = landmarker ?: run {
+            val t0 = SystemClock.uptimeMillis()
+            Log.i(Tag, "Handerkennung startet (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})")
+            HandLandmarker.createFromOptions(
             context,
             HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(BaseOptions.builder().setModelAssetPath(Model).setDelegate(Delegate.CPU).build())
@@ -69,7 +81,13 @@ class HandDetector(private val context: Context) {
                 .setMinHandPresenceConfidence(0.4f)
                 .setMinTrackingConfidence(0.4f)
                 .build(),
-        ).also { landmarker = it }
+            ).also {
+                landmarker = it
+                status = Status.RUNNING
+                Log.i(Tag, "Handerkennung läuft, Modell geladen in ${SystemClock.uptimeMillis() - t0} ms")
+            }
+        }
+        val t1 = SystemClock.uptimeMillis()
 
         // Aufrechtes Bild (wie FaceReading), dann ein Quadrat um Mund und Kinn, verkleinert auf höchstens 256 Pixel
         val upW = if (rot % 180 == 0) raw.width else raw.height
@@ -110,6 +128,13 @@ class HandDetector(private val context: Context) {
             } >= 4
         }
         if (atMouth) lastAtMouthMs = System.currentTimeMillis()
+        // Alle 40 Suchen (etwa alle 10 Sekunden) ins Log: wie lange eine Suche dauert und was gefunden wurde
+        runs++
+        runMs += SystemClock.uptimeMillis() - t1
+        if (runs % 40 == 0) {
+            Log.i(Tag, "Handerkennung: ${runMs / 40} ms pro Suche, Hände: ${result.landmarks().size}, am Mund: $atMouth")
+            runMs = 0
+        }
     }
 
     fun close() {
@@ -120,5 +145,6 @@ class HandDetector(private val context: Context) {
 
     private companion object {
         const val Model = "hand_landmarker.task"
+        const val Tag = "PutzalarmHand"
     }
 }
