@@ -273,7 +273,7 @@ private object Greetings {
             if (de.putzalarm.app.ui.art.isChristmasSeason()) {
                 add("Ho ho ho, $n! Der Weihnachtsmann hat mir verraten: Er liebt blitzsaubere Zähne!")
                 add("Hallo $n! Draußen ist Winter, und drinnen jagen wir Monster!")
-                add("Psst, $n! Die Zuckermonster haben sich in den Plätzchen versteckt. Wir finden sie!")
+                add("Aufgepasst, $n! Die Zuckermonster haben sich in den Plätzchen versteckt. Wir finden sie!")
                 add("Hey $n! Nach den Weihnachtsplätzchen kommt Super Bürsti. Bereit?")
                 add("Jingle Bells, Jingle Bells, Zähne putzen schnell! Los geht's, $n!")
                 add("Weißt du, was Rentiere vor dem Schlafen machen, $n? Genau, Zähne putzen!")
@@ -364,7 +364,7 @@ private object Greetings {
             "Die Stadt schläft, $n. Aber vorher werden die Zähne geputzt.",
             "Ich arbeite im Dunkeln. Aber deine Zähne sollen strahlen.",
             "Gute Arbeit, $n. Du wärst ein guter Partner für mich.",
-            "Psst. Ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
+            "Übrigens, ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
             "Na na na na na na na na, Zahn-Held! Bereit, $n?",
             "Ich bin nicht der Held, den die Monster wollen. Aber der, den deine Zähne brauchen.",
             "Mein Umhang ist schwarz. Deine Zähne werden weiß. So gehört sich das.",
@@ -467,7 +467,7 @@ private object Greetings {
                 "Funkspruch an $n: Monster hinter den Backenzähnen gesichtet!",
             )
             Costume.NINJA -> listOf(
-                "Psst, $n. Ninjas putzen ganz leise. Die Monster merken nichts.",
+                "Übrigens, $n: Ninjas putzen ganz leise. Die Monster merken nichts.",
                 "Schnell wie der Wind, leise wie ein Schatten: der Zahnputz-Ninja!",
                 "Hai-ja! Ein Wurfstern für jedes Zuckermonster!",
                 "Ein wahrer Ninja putzt jeden Zahn. Auch die ganz hinten.",
