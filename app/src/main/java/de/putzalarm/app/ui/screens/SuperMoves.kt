@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.Marken
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,8 +73,8 @@ enum class SuperMove(
     val spread: Float = 0f,
     val heroX: Float = 0.74f,
 ) {
-    SMASH(Costume.RIESE, 3.3f, 1.25f, SuperFate.UP, "Brocki Bumm!", HeroPose.HULA, HeroPose.STOMP),
-    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, "Blitzeblank!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
+    SMASH(Costume.RIESE, 3.3f, 1.25f, SuperFate.UP, Marken.RUF_SMASH, HeroPose.HULA, HeroPose.STOMP),
+    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, Marken.RUF_MACHT, HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
     WELLE(Costume.HAI, 3.4f, 0.35f, SuperFate.CARRY, "Haifisch-Welle!", HeroPose.KARATE),
     MUENZEN(Costume.GOLD, 3.4f, 1.3f, SuperFate.POP, "Goldregen!", HeroPose.JUBEL, HeroPose.DAB, spread = 0.6f),
     SPIEGEL(Costume.CHROM, 3.0f, 1.2f, SuperFate.OUT, "Spiegelblitz!", HeroPose.FLEX, HeroPose.JUBEL),
@@ -82,11 +83,11 @@ enum class SuperMove(
     FROST(Costume.EIS, 3.4f, 1.8f, SuperFate.POP, "Alles einfrieren!", HeroPose.WAVE, HeroPose.JUBEL, spread = 0.3f),
     FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.95f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.FALLRUECK, HeroPose.JUBEL, sweep = -1, sweepDur = 1.0f),
     PIROUETTE(Costume.BALLERINA, 3.4f, 1.8f, SuperFate.OUT, "Pirouette!", HeroPose.SPIN, heroX = 0.5f),
-    RAMMEN(Costume.SPINNE, 3.0f, 0.6f, SuperFate.PUSH, "Rumms!", HeroPose.NETZ, sweep = -1, sweepDur = 1.5f, heroX = 1.25f),
+    NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, Marken.RUF_NETZ, HeroPose.NETZ, HeroPose.JUBEL),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
-    GEHEUL(Costume.FLEDERMAUS, 3.4f, 1.3f, SuperFate.OUT, "Auuuuuu!", HeroPose.HEUL, HeroPose.HEUL, pitch = 0.85f),
-    FLEDERMAEUSE(Costume.TRAINER, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f, pitch = 0.85f),
+    FLEDERMAEUSE(Costume.FLEDERMAUS, 3.2f, 0.8f, SuperFate.PUSH, Marken.RUF_FLEDERMAEUSE, HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f),
+    FANGBALL(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, Marken.RUF_FANGBALL, HeroPose.KARATE, HeroPose.JUBEL),
     SCHWERELOS(Costume.ASTRONAUT, 3.6f, 1.0f, SuperFate.FLOAT, "Schwerkraft aus!", HeroPose.FLY, spread = 0.5f),
     WURFSTERNE(Costume.NINJA, 3.2f, 0.9f, SuperFate.POP, "Ninja-Sterne!", HeroPose.KARATE, spread = 1.0f),
     BRUELLER(Costume.DINO, 3.2f, 1.1f, SuperFate.OUT, "Roaaaar!", HeroPose.STOMP, pitch = 0.6f),
@@ -97,7 +98,13 @@ enum class SuperMove(
     SANDSTURM(Costume.PHARAO, 3.4f, 0.7f, SuperFate.PUSH, "Sandsturm!", HeroPose.WAVE, HeroPose.JUBEL, sweep = 1, sweepDur = 1.6f),
     EISLAWINE(Costume.EISCREME, 3.4f, 1.3f, SuperFate.POP, "Eiskugel-Lawine!", HeroPose.JUBEL, HeroPose.DANCE, spread = 0.6f),
     BLITZSCHNELL(Costume.BLITZ, 3.0f, 0.6f, SuperFate.POP, "Blitzschnell!", HeroPose.RUN, sweep = -1, sweepDur = 1.2f, heroX = 1.25f),
-    RAKETE(Costume.PILOT, 3.4f, 1.2f, SuperFate.UP, "Raketenstart!", HeroPose.FLY, heroX = 0.6f);
+    RAKETE(Costume.PILOT, 3.4f, 1.2f, SuperFate.UP, "Raketenstart!", HeroPose.FLY, heroX = 0.6f),
+    // 26.12.2026: die eigenen Figuren (in der Playstore-Version statt der Marken-Figuren oben)
+    BUMM(Costume.BROCKI, 3.3f, 1.25f, SuperFate.UP, "Brocki Bumm!", HeroPose.HULA, HeroPose.STOMP),
+    BLITZEBLANK(Costume.WHITE, 3.6f, 2.0f, SuperFate.OUT, "Blitzeblank!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
+    RAMMEN(Costume.NASHORN, 3.0f, 0.6f, SuperFate.PUSH, "Rumms!", HeroPose.HORN, sweep = -1, sweepDur = 1.5f, heroX = 1.25f),
+    GEHEUL(Costume.WERWOLF, 3.4f, 1.3f, SuperFate.OUT, "Auuuuuu!", HeroPose.HEUL, HeroPose.HEUL, pitch = 0.85f),
+    NACHTSCHWARM(Costume.ZAHNULA, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f, pitch = 0.85f);
 
     /** Welche Bewegung Bürsti zum Zeitpunkt [t] macht. */
     fun pose(t: Float): HeroPose = when (this) {
@@ -220,11 +227,11 @@ fun superHead(game: BrushGame, w: Float, h: Float, u: Float): Offset {
 /** Wo der Fangball schwebt und die Monster einsaugt. */
 fun ballSpot(w: Float, h: Float) = Offset(w * 0.45f, h * 0.3f)
 
-/** Wackeln des Bildes nach Brockis Aufprall, Rumms und Dino-Brüller. */
+/** Wackeln des Bildes nach dem Aufprall des Riesen (auch Brocki), Rumms und Dino-Brüller. */
 fun superShake(game: BrushGame, u: Float): Offset {
     val m = game.superMove
-    if (!game.superOn || (m != SuperMove.SMASH && m != SuperMove.BRUELLER && m != SuperMove.RAMMEN)) return Offset.Zero
-    val k = (game.superT - m.hit) / if (m == SuperMove.SMASH || m == SuperMove.RAMMEN) 0.5f else 1.0f
+    if (!game.superOn || (m != SuperMove.SMASH && m != SuperMove.BUMM && m != SuperMove.BRUELLER && m != SuperMove.RAMMEN)) return Offset.Zero
+    val k = (game.superT - m.hit) / if (m == SuperMove.BRUELLER) 1.0f else 0.5f
     if (k < 0f || k > 1f) return Offset.Zero
     val a = (1f - k) * 1.4f * u
     return Offset(sin(game.superT * 90f) * a, cos(game.superT * 70f) * a)
@@ -252,14 +259,13 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
     val a = fade(t, m.total)
     when (m) {
         SuperMove.SMASH -> {
-            drawRect(Color(0xFF5A6070), alpha = 0.22f * a)
+            drawRect(Color(0xFF28781E), alpha = 0.22f * a)
             if (t > m.hit) drawCracks(t - m.hit, u)
         }
         SuperMove.MACHT -> {
-            // White Bürsti: helles, kühles Glitzern statt dunkelroter Macht
-            drawRect(Color(0xFFBFF4FF), alpha = 0.22f * a)
-            drawVignette(Color(0xFF6FE0FF), 0.4f * a)
-            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFF8FE8FF))
+            drawRect(Color(0xFF0A0014), alpha = 0.38f * a)
+            drawVignette(Color(0xFFFF1432), 0.45f * a)
+            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFFFF283C))
         }
         SuperMove.WELLE -> if (t > m.hit) drawWave(t, u)
         SuperMove.MUENZEN -> drawVignette(Color(0xFFFFC700), 0.35f * a)
@@ -274,10 +280,32 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
             drawVignette(Color.White, 0.6f * a * min(1f, t / 1.0f))
         }
         SuperMove.PIROUETTE -> drawVignette(Color(0xFFFF8FC8), 0.4f * a)
-        SuperMove.RAMMEN -> drawRect(Color(0xFFC9A56A), alpha = 0.18f * a)
+        SuperMove.NETZ -> drawWeb(t, m.hit, u, a)
         SuperMove.GESCHENKE -> drawVignette(Color(0xFFE0262F), 0.3f * a)
         SuperMove.REGENBOGEN -> drawVignette(Color(0xFFFFB3F0), 0.4f * a)
         SuperMove.FLEDERMAEUSE -> {
+            drawRect(Color(0xFF0C0A20), alpha = 0.45f * a)
+            // Vollmond oben links
+            drawCircle(Color(0xFFFFF4C2), 7f * u, Offset(w * 0.14f, h * 0.18f), alpha = 0.9f * a)
+        }
+        SuperMove.FANGBALL -> if (t > 1.0f && t < 2.3f) {
+            // Lichtkegel, der die Monster in den Ball zieht
+            val c = ballSpot(w, h)
+            val k = ((t - 1.0f) / 0.2f).coerceAtMost(1f) * ((2.3f - t) / 0.3f).coerceIn(0f, 1f)
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f * k), Color(0x00FFFFFF)), c, w * 0.45f), w * 0.45f, c)
+        }
+        SuperMove.BUMM -> {
+            drawRect(Color(0xFF5A6070), alpha = 0.22f * a)
+            if (t > m.hit) drawCracks(t - m.hit, u)
+        }
+        SuperMove.BLITZEBLANK -> {
+            // White Bürsti: helles, kühles Glitzern
+            drawRect(Color(0xFFBFF4FF), alpha = 0.22f * a)
+            drawVignette(Color(0xFF6FE0FF), 0.4f * a)
+            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFF8FE8FF))
+        }
+        SuperMove.RAMMEN -> drawRect(Color(0xFFC9A56A), alpha = 0.18f * a)
+        SuperMove.NACHTSCHWARM -> {
             // Graf Zahnula: Mitternacht, dunkles Lila und ein Vollmond oben links
             drawRect(Color(0xFF1A0E2A), alpha = 0.42f * a)
             drawCircle(Color(0xFFFFF4C2), 7f * u, Offset(w * 0.14f, h * 0.18f), alpha = 0.9f * a)
@@ -329,15 +357,14 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
     when (m) {
         SuperMove.SMASH -> if (since > 0f) {
             if (since < 0.2f) drawRect(Color.White, alpha = 0.55f * (1f - since / 0.2f))
-            drawGroundRings(since, u, Color(0xFF9FE8FF))
+            drawGroundRings(since, u, Color(0xFFA0F078))
             drawDust(since, u)
-            if (since < 1.4f) drawComicWord(word("BUMM!", Color(0xFF6FD3FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+            if (since < 1.4f) drawComicWord(word("SMASH!", Color(0xFF7BDC5A)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.MACHT -> {
             val hand = superHand(game, w, h, u)
-            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFF6FE0FF))
-            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFFFFFF))
-            if (since > 0f && since < 1.4f) drawComicWord(word("BLITZEBLANK!", Color(0xFF6FE0FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFFFF3246))
+            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFF3C50))
         }
         SuperMove.WELLE -> Unit
         SuperMove.MUENZEN -> {
@@ -417,18 +444,14 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 )
             }
         }
-        SuperMove.RAMMEN -> {
-            // Rumms stürmt mit dem Horn voran durchs Bild, hinter ihm eine Staubwolke; das Horn schleudert die Monster weg
-            if (since > -0.3f && since < m.sweepDur + 0.4f) {
-                val f = m.sweepFront(t, w)
-                val al = if (since > m.sweepDur) (1f - (since - m.sweepDur) / 0.4f).coerceIn(0f, 1f) else 1f
-                for (i in 0 until 22) {
-                    val x = f + hash(i) * w * 0.22f
-                    val y = h * (0.15f + 0.8f * hash(i, 1)) + sin(t * 7f + i) * u
-                    drawCircle(Color(0xFFD9C29A), (3f + hash(i, 2) * 4f) * u, Offset(x, y), alpha = 0.55f * al)
-                }
+        SuperMove.NETZ -> {
+            // Aus der ausgestreckten Hand (der Arm zeigt nach links zum Netz)
+            val hand = m.hero(t, w, h, u).let { Offset(it.x - h * SuperMove.HeroHeight * 0.28f, it.y - h * SuperMove.HeroHeight * 0.52f) }
+            // Netzfäden schießen aus der Hand
+            if (t > 0.3f && t < 1.3f) for (i in 0 until 5) {
+                val k = (((t - 0.3f) % 0.5f) / 0.25f).coerceAtMost(1f)  // ein Schuss alle halbe Sekunde
+                drawLine(Color.White, hand, hand + (Offset(w * 0.45f, h * 0.4f) - hand) * k + Offset((i - 2) * 6f * u * k, (i - 2) * 3f * u * k), 0.35f * u, alpha = 0.9f)
             }
-            if (since > 0f && since < 1.4f) drawComicWord(word("RUMMS!", Color(0xFFE0262F)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.GESCHENKE -> {
             for (i in 0 until 16) {
@@ -459,6 +482,32 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 drawBat(Offset(x, y), (2.5f + hash(i, 2) * 2f) * u, sin(t * 30f + i * 1.7f))
             }
         }
+        SuperMove.FANGBALL -> drawCatchBall(game, t, w, h, u)
+        SuperMove.BUMM -> if (since > 0f) {
+            if (since < 0.2f) drawRect(Color.White, alpha = 0.55f * (1f - since / 0.2f))
+            drawGroundRings(since, u, Color(0xFF9FE8FF))
+            drawDust(since, u)
+            if (since < 1.4f) drawComicWord(word("BUMM!", Color(0xFF6FD3FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.BLITZEBLANK -> {
+            val hand = superHand(game, w, h, u)
+            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFF6FE0FF))
+            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFFFFFF))
+            if (since > 0f && since < 1.4f) drawComicWord(word("BLITZEBLANK!", Color(0xFF6FE0FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.RAMMEN -> {
+            // Rumms stürmt mit dem Horn voran durchs Bild, hinter ihm eine Staubwolke; das Horn schleudert die Monster weg
+            if (since > -0.3f && since < m.sweepDur + 0.4f) {
+                val f = m.sweepFront(t, w)
+                val al = if (since > m.sweepDur) (1f - (since - m.sweepDur) / 0.4f).coerceIn(0f, 1f) else 1f
+                for (i in 0 until 22) {
+                    val x = f + hash(i) * w * 0.22f
+                    val y = h * (0.15f + 0.8f * hash(i, 1)) + sin(t * 7f + i) * u
+                    drawCircle(Color(0xFFD9C29A), (3f + hash(i, 2) * 4f) * u, Offset(x, y), alpha = 0.55f * al)
+                }
+            }
+            if (since > 0f && since < 1.4f) drawComicWord(word("RUMMS!", Color(0xFFE0262F)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
         SuperMove.GEHEUL -> {
             // Schallwellen aus Wuffis Schnauze, die alle Monster wegpusten
             val mouth = m.hero(t, w, h, u).let { Offset(it.x, it.y - h * SuperMove.HeroHeight * 0.86f) }
@@ -467,6 +516,14 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 if (k in 0f..1f) ring(mouth, k, w * 0.8f, u, Color(0xFFFFF4C2))
             }
             if (since > 0f && since < 1.4f) drawComicWord(word("AUUUU!", Color(0xFFFFD23F)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.NACHTSCHWARM -> if (since > -0.3f) {
+            val f = m.sweepFront(t, w)
+            for (i in 0 until 26) {
+                val x = f + (hash(i) - 0.2f) * w * 0.35f
+                val y = h * (0.08f + 0.84f * hash(i, 1)) + sin(t * 9f + i) * 2f * u
+                drawCuteBat(Offset(x, y), (2.5f + hash(i, 2) * 2f) * u, sin(t * 30f + i * 1.7f))
+            }
         }
         SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since, u)
         SuperMove.WURFSTERNE -> {
@@ -795,6 +852,33 @@ private fun DrawScope.drawDisco(t: Float, u: Float, a: Float) {
     drawLine(Color(0xFF888888), Offset(ball.x, 0f), Offset(ball.x, ball.y - 4.5f * u), 0.3f * u, alpha = a)
 }
 
+private fun DrawScope.drawWeb(t: Float, hit: Float, u: Float, a: Float) {
+    val w = size.width
+    val h = size.height
+    if (t < 0.8f) return
+    val grow = ((t - 0.8f) / 0.5f).coerceAtMost(1f)
+    // Nach dem Treffer wird das Netz mit allen Monstern nach oben weggezogen
+    val lift = if (t > hit) (t - hit).let { it * it } * h * 2.2f else 0f
+    val c = Offset(w * 0.45f, h * 0.4f - lift)
+    val r = w * 0.6f * grow
+    val spokes = 12
+    for (i in 0 until spokes) {
+        val ang = i / spokes.toFloat() * TAU
+        drawLine(Color.White, c, c + Offset(cos(ang) * r, sin(ang) * r), 0.3f * u, alpha = 0.85f * a)
+    }
+    for (ring in 1..6) {
+        val rr = r * ring / 6f
+        val path = Path()
+        for (i in 0..spokes) {
+            val ang = i / spokes.toFloat() * TAU
+            val sag = if (i % 2 == 0) 1f else 0.94f
+            val p = c + Offset(cos(ang) * rr * sag, sin(ang) * rr * sag)
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        drawPath(path, Color.White, alpha = 0.8f * a, style = Stroke(0.25f * u))
+    }
+}
+
 private fun DrawScope.drawBall(c: Offset, r: Float, rot: Float, u: Float) {
     drawCircle(Color.White, r, c)
     rotate(rot, c) {
@@ -818,8 +902,26 @@ private fun DrawScope.drawPresent(c: Offset, s: Float, rot: Float, col: Color, u
     }
 }
 
-/** Kleine, freundliche Comic-Fledermaus (lila, große Augen, rosa Bäckchen), bewusst kein schwarzer Umriss wie ein Logo. */
 private fun DrawScope.drawBat(c: Offset, s: Float, flap: Float) {
+    val wing = s * (0.4f + 0.6f * abs(flap))
+    val bat = Path().apply {
+        moveTo(c.x, c.y)
+        quadraticBezierTo(c.x - s * 0.6f, c.y - wing, c.x - s * 1.4f, c.y - wing * 0.4f)
+        quadraticBezierTo(c.x - s * 0.9f, c.y + s * 0.1f, c.x - s * 0.3f, c.y + s * 0.35f)
+        lineTo(c.x, c.y + s * 0.2f)
+        lineTo(c.x + s * 0.3f, c.y + s * 0.35f)
+        quadraticBezierTo(c.x + s * 0.9f, c.y + s * 0.1f, c.x + s * 1.4f, c.y - wing * 0.4f)
+        quadraticBezierTo(c.x + s * 0.6f, c.y - wing, c.x, c.y)
+        close()
+    }
+    drawPath(bat, Color(0xFF1A1428))
+    drawCircle(Color(0xFF1A1428), s * 0.35f, c + Offset(0f, s * 0.05f))
+    drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(-s * 0.12f, 0f))
+    drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(s * 0.12f, 0f))
+}
+
+/** Kleine, freundliche Comic-Fledermaus (lila, große Augen, rosa Bäckchen), bewusst kein schwarzer Umriss wie ein Logo. */
+private fun DrawScope.drawCuteBat(c: Offset, s: Float, flap: Float) {
     val body = Color(0xFF7A4FC8)
     val wingC = Color(0xFF5A35A0)
     val wing = s * (0.3f + 0.7f * abs(flap))
@@ -882,6 +984,41 @@ private fun DrawScope.drawBolt(top: Offset, bottom: Offset, u: Float, a: Float) 
 }
 
 /** Fangball: fliegt von der Hand hoch, klappt auf, saugt alle ein, klappt zu, wackelt und funkelt. */
+private fun DrawScope.drawCatchBall(game: BrushGame, t: Float, w: Float, h: Float, u: Float) {
+    if (t < 0.4f || t > game.superMove!!.total - 0.2f) return
+    val hand = superHand(game, w, h, u)
+    val spot = ballSpot(w, h)
+    val k = ((t - 0.4f) / 0.6f).coerceAtMost(1f)
+    val c = Offset(hand.x + (spot.x - hand.x) * k, hand.y + (spot.y - hand.y) * k - sin(k * PI.toFloat()) * h * 0.2f)
+    val r = 4.5f * u
+    val open = when {
+        t < 1.0f -> 0f
+        t < 1.2f -> (t - 1.0f) / 0.2f
+        t < 2.1f -> 1f
+        t < 2.3f -> 1f - (t - 2.1f) / 0.2f
+        else -> 0f
+    }
+    val wobble = if (t > 2.4f && t < 3.0f) sin((t - 2.4f) * 25f) * 15f * (3.0f - t) / 0.6f else if (k < 1f) t * 720f else 0f
+    rotate(wobble, c) {
+        // Unten weiß, oben rot (klappt beim Öffnen hoch)
+        drawArc(Color.White, 0f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r))
+        drawArc(M.Ink, 0f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(0.4f * u))
+        rotate(-open * 70f, Offset(c.x - r, c.y)) {
+            drawArc(Color(0xFFFF3B30), 180f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r))
+            drawArc(M.Ink, 180f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(0.4f * u))
+        }
+        drawLine(M.Ink, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 0.5f * u)
+        drawCircle(Color.White, r * 0.3f, c)
+        drawCircle(M.Ink, r * 0.3f, c, style = Stroke(0.4f * u))
+    }
+    if (t > 3.0f) {
+        val s = ((t - 3.0f) / 0.4f).coerceAtMost(1f)
+        drawStar(c + Offset(0f, -r * 1.8f), 3f * u * s)
+        drawSparkle(c + Offset(r * 1.5f, -r), 2f * u * s, Color.White)
+        drawSparkle(c + Offset(-r * 1.5f, -r * 0.8f), 1.6f * u * s, Color.White)
+    }
+}
+
 /**
  * Großes Comic-Wort, schräg, poppt auf und federt zurück.
  * Bleibt zwischen Zahnkarte/Uhr links (bis ~23u) und Blitz-Leiste rechts (ab w−21u),

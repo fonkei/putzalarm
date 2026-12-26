@@ -310,7 +310,7 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         /** Englische Wörter, die mitten in deutschen Sätzen stehen, und wie die deutsche Stimme sie sprechen soll. */
         val Wortlaut = mapOf("White Bürsti" to "Weit Bürsti")
 
-        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "laserstrahl" to "Leeserstrahl!")
+        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "laserstrahl" to "Leeserstrahl!") + de.putzalarm.app.Marken.lautschrift
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
         private fun germanVoices(t: TextToSpeech) = runCatching {

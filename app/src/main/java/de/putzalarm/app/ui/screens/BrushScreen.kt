@@ -120,7 +120,8 @@ fun BrushScreen(
     val ownMove = SuperMove.of(de.putzalarm.app.ui.art.LocalOutfit.current.costume)
     // Im Testmodus geht es in der nächsten Runde dort weiter, wo die letzte aufgehört hat (auch nach einem Neustart)
     val testPrefs = LocalContext.current.getSharedPreferences("supermove_test", android.content.Context.MODE_PRIVATE)
-    val moveList = if (superTest) SuperMove.entries.let { all -> val i = testPrefs.getInt("next", 0).mod(all.size); all.drop(i) + all.take(i) }
+    val testMoves = SuperMove.entries.filter { it.costume in de.putzalarm.app.ui.art.Costume.Available }
+    val moveList = if (superTest) testMoves.let { all -> val i = testPrefs.getInt("next", 0).mod(all.size); all.drop(i) + all.take(i) }
     else if (superMoves) listOfNotNull(ownMove) else emptyList()
     val game = remember {
         BrushGame(child.brushSeconds, object : GameEvents {
@@ -150,7 +151,7 @@ fun BrushScreen(
                 voice.say("Boss besiegt! ${giant.name} ist weg! Du bist der Größte!")
             }
             override fun onSuper(move: SuperMove) {
-                if (superTest) testPrefs.edit().putInt("next", (move.ordinal + 1) % SuperMove.entries.size).apply()
+                if (superTest) testPrefs.edit().putInt("next", (testMoves.indexOf(move) + 1) % testMoves.size).apply()
                 sfx.superPower()
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 voice.say(move.shout, move.pitch)

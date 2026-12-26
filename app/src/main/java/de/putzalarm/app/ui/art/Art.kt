@@ -140,7 +140,7 @@ private fun MascotSprites(
         // (Tablet-Test 22.12.2026): dann lieber ohne Umhang
         if (shown != HeroPose.SPIN) Sprites.cape(shown, frame)?.let { put(it, capeTint) }
         put(Sprites.hero(look.costume, shown, frame, hat = look.gear.any { it.slot == GearSlot.HAT }))
-        val m = if (still || look.costume == Costume.DARTH) 0 else if (shown == HeroPose.JUBEL) 2 else mouth
+        val m = if (still || look.costume == Costume.DARTH || look.costume == Costume.WHITE) 0 else if (shown == HeroPose.JUBEL) 2 else mouth
         if (m > 0) Sprites.heroMouth(look.costume, shown, frame, m)?.let { crop ->
             val dst = put(crop)
             val ms = Sprites.mouthSize
@@ -154,7 +154,7 @@ private fun MascotSprites(
             }
         }
         // Ausrüstung über dem Körper: erst die Brille, dann der Hut (Darth Bürsti behält nur seinen Helm)
-        if (look.costume != Costume.DARTH) for (g in look.gear.sortedByDescending { it.slot.ordinal }) Sprites.gear(g, shown, frame)?.let { put(it) }
+        if (look.costume != Costume.DARTH && look.costume != Costume.WHITE) for (g in look.gear.sortedByDescending { it.slot.ordinal }) Sprites.gear(g, shown, frame)?.let { put(it) }
     }
 }
 

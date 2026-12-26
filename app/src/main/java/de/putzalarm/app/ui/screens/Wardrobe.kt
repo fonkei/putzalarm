@@ -130,7 +130,7 @@ fun WardrobeScreen(child: Child, onPick: (Child) -> Unit, onBack: () -> Unit, sa
                 Modifier.fillMaxWidth().softCard(2.4.u, 0.7.u).padding(1.2.u),
                 horizontalArrangement = Arrangement.spacedBy(1.2.u),
             ) {
-                items(Costume.entries.sortedBy { child.costumeStars(it) }) { c ->
+                items(Costume.Available.sortedBy { child.costumeStars(it) }) { c ->
                     val need = child.costumeStars(c)
                     Tile(
                         Modifier.fillParentMaxWidth(0.155f).aspectRatio(0.8f), need, child.stars, selected = outfit.costume == c,

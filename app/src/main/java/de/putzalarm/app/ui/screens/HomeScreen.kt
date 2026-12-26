@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.Marken
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -327,8 +328,13 @@ private object Greetings {
         "Was ist braun, klebrig und läuft durch die Wüste? Ein Karamel!",
     )
 
+
+
+
+
+    /** Sprüche der zwölf Kostüme vom 21.12.2026; dazu kommen die normalen Sprüche, damit er nicht nur davon redet. */
     /** White Bürsti (bis 26.12.2026 „Darth Bürsti“) spricht ein bisschen anders, seitdem ohne Star-Wars-Anspielungen. */
-    private fun darth(c: Child) = listOf(
+    private fun white(c: Child) = listOf(
         "Hallo ${c.name}, White Bürsti ist da! Heute wird alles strahlend weiß!",
         "Du und meine Zahnbürste, ${c.name}: Zusammen sind wir unschlagbar!",
         "Weiß wie Schnee, so sollen deine Zähne sein!",
@@ -351,7 +357,7 @@ private object Greetings {
     )
 
     /** Werwolf Wuffi (seit 26.12.2026 statt des Fledermaus-Helden): ein freundlicher, verspielter Wolf, der den Mond anheult. */
-    private fun fledermaus(c: Child): List<String> {
+    private fun werwolf(c: Child): List<String> {
         val n = c.name
         return listOf(
             "Auuuu! Hallo $n, ich bin Wuffi! Zeit für die Monsterjagd!",
@@ -378,7 +384,7 @@ private object Greetings {
     }
 
     /** Der Fels-Riese Brocki (bis 26.12.2026 der grüne Riese) redet wie ein Höhlenmensch und nennt sich selbst Brocki. */
-    private fun riese(c: Child): List<String> {
+    private fun brocki(c: Child): List<String> {
         val n = c.name
         return listOf(
             "Brocki ist da! Brocki muss Monster jagen!",
@@ -413,7 +419,7 @@ private object Greetings {
     }
 
     /** Graf Zahnula (seit 26.12.2026 statt des Monster-Trainers) ist ein freundlicher Vampir, der blitzblanke Zähne liebt. */
-    private fun trainer(c: Child): List<String> {
+    private fun zahnula(c: Child): List<String> {
         val n = c.name
         val count = c.stickers.size
         return buildList {
@@ -441,7 +447,6 @@ private object Greetings {
         }
     }
 
-    /** Sprüche der zwölf Kostüme vom 21.12.2026; dazu kommen die normalen Sprüche, damit er nicht nur davon redet. */
     private val KostuemeNeu = setOf(Costume.ASTRONAUT, Costume.NINJA, Costume.DINO, Costume.ROBOTER, Costume.RITTER, Costume.HAI,
         Costume.MAGIER, Costume.FEUERWEHR, Costume.PHARAO, Costume.EISCREME, Costume.BLITZ, Costume.PILOT)
 
@@ -550,20 +555,28 @@ private object Greetings {
 
     fun poke(c: Child, suit: Costume = Costume.GOLD): String = pickFresh(
         when (suit) {
-            Costume.FLEDERMAUS -> fledermaus(c)
-            Costume.RIESE -> riese(c)
-            Costume.TRAINER -> trainer(c)
+            Costume.FLEDERMAUS -> Marken.fledermaus(c)
+            Costume.RIESE -> Marken.riese(c)
+            Costume.TRAINER -> Marken.trainer(c)
+            Costume.WERWOLF -> werwolf(c)
+            Costume.BROCKI -> brocki(c)
+            Costume.ZAHNULA -> zahnula(c)
             in KostuemeNeu -> kostuem(c, suit) + kostuem(c, suit) + pokes(c)
-            else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) + (if (suit == Costume.DARTH) darth(c).drop(1) else emptyList())
+            else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) +
+                (if (suit == Costume.DARTH) Marken.darth(c).drop(1) else if (suit == Costume.WHITE) white(c).drop(1) else emptyList())
         },
     )
 
-    /** White Bürsti begrüßt immer mit seinem ersten Spruch; die Helden-Anzüge reden auf ihre Art. */
+    /** Darth Bürsti und White Bürsti begrüßen immer mit ihrem ersten Spruch; die Helden-Anzüge reden auf ihre Art. */
     fun next(c: Child, suit: Costume = Costume.GOLD): String = when (suit) {
-        Costume.DARTH -> darth(c).first()
-        Costume.FLEDERMAUS -> pickFresh(fledermaus(c))
-        Costume.RIESE -> pickFresh(riese(c))
-        Costume.TRAINER -> pickFresh(trainer(c))
+        Costume.DARTH -> Marken.darth(c).firstOrNull() ?: pickFresh(all(c))
+        Costume.FLEDERMAUS -> pickFresh(Marken.fledermaus(c).ifEmpty { all(c) })
+        Costume.RIESE -> pickFresh(Marken.riese(c).ifEmpty { all(c) })
+        Costume.TRAINER -> pickFresh(Marken.trainer(c).ifEmpty { all(c) })
+        Costume.WHITE -> white(c).first()
+        Costume.WERWOLF -> pickFresh(werwolf(c))
+        Costume.BROCKI -> pickFresh(brocki(c))
+        Costume.ZAHNULA -> pickFresh(zahnula(c))
         in KostuemeNeu -> pickFresh(kostuem(c, suit) + all(c))
         else -> pickFresh(all(c))
     }

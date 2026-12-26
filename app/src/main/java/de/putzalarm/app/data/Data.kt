@@ -225,6 +225,8 @@ data class Child(
     val rewardBase3: Int = -1,
     /** Sterne beim Update mit den zwölf neuen Kostümen (21.12.2026, Astronaut bis Weltraum-Pilot); -1 = noch nicht festgehalten. */
     val rewardBase4: Int = -1,
+    /** Sterne beim Update mit den fünf eigenen Figuren (26.12.2026, White Bürsti bis Graf Zahnula); -1 = noch nicht festgehalten. */
+    val rewardBase5: Int = -1,
     /** Farbe hinter dem Profilbild (Index in ProfileColors); -1 = einheitliche Standardfarbe (Dezember 2026). */
     val cardColor: Int = -1,
     /**
@@ -420,6 +422,7 @@ class ProfileStore(context: Context) {
             .let { if (it.rewardBase2 < 0) it.copy(rewardBase2 = it.stars) else it }
             .let { if (it.rewardBase3 < 0) it.copy(rewardBase3 = it.stars) else it }
             .let { if (it.rewardBase4 < 0) it.copy(rewardBase4 = it.stars) else it }
+            .let { if (it.rewardBase5 < 0) it.copy(rewardBase5 = it.stars) else it }
             .let { if (!hasValidOrder2(it)) chestOrder2For(it, others) else it }
             .let { if (it.chestBase2 < 0) it.copy(chestBase2 = it.chests) else it }
         val old = get(child.id)
@@ -523,6 +526,11 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = all[i].copy(rewardBase4 = all[i].stars)
         }
+        // Ebenso für die fünf eigenen Figuren (26.12.2026)
+        for (i in all.indices) if (all[i].rewardBase5 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(rewardBase5 = all[i].stars)
+        }
         // Zweite Runde Kisten-Schätze (21.12.2026): eigene Reihenfolge, und erst ab der nächsten Kiste
         for (i in all.indices) if (!hasValidOrder2(all[i])) {
             chestOrdersAdded = true
@@ -619,6 +627,7 @@ class ProfileStore(context: Context) {
                     rewardBase2 = o.optInt("rewardBase2", -1),
                     rewardBase3 = o.optInt("rewardBase3", -1),
                     rewardBase4 = o.optInt("rewardBase4", -1),
+                    rewardBase5 = o.optInt("rewardBase5", -1),
                     cardColor = o.optInt("cardColor", -1),
                     chestOrder2 = o.optJSONArray("chestOrder2").strings(),
                     chestBase2 = o.optInt("chestBase2", -1),
@@ -653,7 +662,7 @@ class ProfileStore(context: Context) {
                     .put("hat", c.hat).put("glasses", c.glasses).put("chestOrder", JSONArray(c.chestOrder))
                     .put("rewardSeed", c.rewardSeed).put("rewardBase", c.rewardBase)
                     .put("rewardBase2", c.rewardBase2).put("rewardBase3", c.rewardBase3)
-                    .put("rewardBase4", c.rewardBase4)
+                    .put("rewardBase4", c.rewardBase4).put("rewardBase5", c.rewardBase5)
                     .put("cardColor", c.cardColor)
                     .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2),
             )
