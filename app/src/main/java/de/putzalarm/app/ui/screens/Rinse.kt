@@ -202,7 +202,7 @@ fun RinseScreen(voice: Voice, sfx: Sfx, onDone: () -> Unit, onQuit: () -> Unit) 
         if (tapAt == null) return@LaunchedEffect
         sfx.plopp()
         delay(1500)
-        voice.say("Blubb, blubb, blubb! Die Monster werden ganz nass und wackeln an den Zähnen!")
+        voice.say("Die Monster werden ganz nass und wackeln an den Zähnen!")
         repeat(7) { sfx.plopp(); delay(420) }
         delay(160)
         sfx.plopp()
