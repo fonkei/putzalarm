@@ -57,6 +57,12 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.maxHeapSize = "6g" }
+        }
+    }
     lint {
         // Lint soll das Bauen nicht aufhalten (die App wird auf GitHub und auf dem PC gebaut)
         checkReleaseBuilds = false
@@ -96,4 +102,9 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
+    // Werbebilder für den Playstore: echte Bildschirme ohne Gerät rendern (nur Tests, nicht in der App)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -110,7 +110,8 @@ fun BrushScreen(
     val haptics = LocalHapticFeedback.current
     val finished by rememberUpdatedState(onFinished)
     var cameraOk by remember { mutableStateOf(cameraAllowed) }
-    val analyzer = remember { if (cameraAllowed) FaceMotionAnalyzer() else null }
+    val demo = LocalBrushDemo.current
+    val analyzer = remember { if (cameraAllowed && demo == null) FaceMotionAnalyzer() else null }
     DisposableEffect(Unit) { onDispose { analyzer?.close() } }
 
     // Signature-Move des Kostüms, das Bürsti gerade trägt (Konni, 21.12.2026).
@@ -229,7 +230,7 @@ fun BrushScreen(
                 if (paused || viewSize == Size.Zero) return@withFrameNanos
                 val w = viewSize.width
                 val h = viewSize.height
-                val r = analyzer?.latest?.get() ?: FaceReading()
+                val r = if (demo != null) demo.reading(w, h) else analyzer?.latest?.get() ?: FaceReading()
                 track.face = r
                 val fresh = System.currentTimeMillis() - r.timeMs < 1500
                 // Putzen zählt nur mit erkanntem Gesicht und deutlicher Bewegung am Mund,
@@ -264,7 +265,9 @@ fun BrushScreen(
     }
 
     Box(Modifier.fillMaxSize().background(M.Cream)) {
-        if (cameraOk && analyzer != null) {
+        if (demo != null) {
+            demo.backdrop()
+        } else if (cameraOk && analyzer != null) {
             CameraPreview(Modifier.fillMaxSize(), analyzer = analyzer, onError = { cameraOk = false })
         } else {
             DottedBackground(M.Cream) {
@@ -289,6 +292,20 @@ fun BrushScreen(
         if (paused) PauseOverlay(onResume = { paused = false }, onQuit = { voice.stop(); onQuit() })
     }
 }
+
+/**
+ * Nur für Werbebilder und Videos (Playstore): Statt des Kamerabilds zeigt der Putz-Bildschirm eine gezeichnete
+ * Platzhalter-Figur, die ständig schrubbt. Der Mund sitzt bei [mouth] (Anteil von Breite und Höhe des Bildschirms).
+ * In der App selbst ist das nie gesetzt.
+ */
+class BrushDemo(val mouth: Offset, val backdrop: @Composable () -> Unit) {
+    fun reading(w: Float, h: Float) = FaceReading(
+        hasFace = true, mouthX = 1f - mouth.x, mouthY = mouth.y, faceW = 0.3f, faceH = 0.4f,
+        motion = 0.6f, strength = 0.75f, imageW = w.toInt(), imageH = h.toInt(), timeMs = System.currentTimeMillis(),
+    )
+}
+
+val LocalBrushDemo = androidx.compose.runtime.staticCompositionLocalOf<BrushDemo?> { null }
 
 /** Wird pro Bild beschrieben und nur beim Zeichnen gelesen, damit nicht jedes Bild neu komponiert wird. */
 private class Tracking {
