@@ -173,7 +173,7 @@ fun Child.mitStart(start: Start): Child {
 }
 
 /** Das Kind ohne Fortschritt (Name, Alter, Foto bleiben): Grundlage für "Stand vom anderen Tablet übernehmen". */
-fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2)
+fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2, electric = electric)
 
 // ---------- JSON ----------
 

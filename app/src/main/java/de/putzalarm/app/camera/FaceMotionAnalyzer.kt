@@ -28,13 +28,18 @@ data class FaceReading(
     val imageW: Int = 640,
     val imageH: Int = 480,
     val timeMs: Long = 0L,
+    /** Nur mit elektrischer Zahnbürste: Gerade ist eine Hand am Mund (kurz gehalten, falls die Erkennung ein Bild verpasst). */
+    val handAtMouth: Boolean = false,
 )
 
 /**
  * Wertet jedes Kamerabild nur im Speicher aus und verwirft es sofort:
  * ML Kit findet Gesicht und Mund, ein einfacher Bildvergleich misst die Bewegung um den Mund.
  */
-class FaceMotionAnalyzer : ImageAnalysis.Analyzer {
+class FaceMotionAnalyzer(
+    /** Elektrische Zahnbürste: zusätzlich nach einer Hand am Mund suchen (sonst läuft die Handerkennung gar nicht). */
+    private val hands: HandDetector? = null,
+) : ImageAnalysis.Analyzer {
     val latest = AtomicReference(FaceReading())
 
     private val detector = FaceDetection.getClient(
@@ -68,7 +73,9 @@ class FaceMotionAnalyzer : ImageAnalysis.Analyzer {
         val now = System.currentTimeMillis()
         // Beim Putzen verdecken Hand und Bürste oft den Mund, dann verliert ML Kit das Gesicht kurz.
         // Deshalb gilt das zuletzt gesehene Gesicht noch 3 Sekunden weiter.
-        val hasFace = lastFaceMs > 0 && now - lastFaceMs < 3000
+        // Elektrisch: Ist die Hand noch am Mund, gilt das Gesicht bis zu 10 Sekunden weiter, auch wenn sie es verdeckt.
+        val handNow = hands != null && hands.lastAtMouthMs > 0 && now - hands.lastAtMouthMs < 1200
+        val hasFace = lastFaceMs > 0 && (now - lastFaceMs < 3000 || (handNow && now - lastFaceMs < 10000))
 
         // Ohne Gesicht gilt keine Bewegung als Putzen.
         if (hasFace) {
@@ -95,7 +102,9 @@ class FaceMotionAnalyzer : ImageAnalysis.Analyzer {
             motion *= 0.5f
             strength *= 0.5f
         }
-        latest.set(FaceReading(hasFace, mx, my, fw, fh, motion, strength, upW, upH, now))
+        latest.set(FaceReading(hasFace, mx, my, fw, fh, motion, strength, upW, upH, now, handNow && hasFace))
+        // Höchstens etwa viermal pro Sekunde und nur, wenn die letzte Suche fertig ist (das Tablet ist langsam)
+        if (hands != null && lastFaceMs > 0) hands.offer(image, rot, mx, my, fw, fh)
 
         detector.process(InputImage.fromMediaImage(media, rot))
             .addOnSuccessListener { faces ->
@@ -165,7 +174,10 @@ class FaceMotionAnalyzer : ImageAnalysis.Analyzer {
         return d / cur.size
     }
 
-    fun close() = detector.close()
+    fun close() {
+        detector.close()
+        hands?.close()
+    }
 
     private companion object {
         val Neighbours = listOf(0 to 0, 2 to 0, 0 to 2, 2 to 2)
