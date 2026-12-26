@@ -1044,8 +1044,9 @@ private fun DrawScope.drawComicWord(layouts: Pair<TextLayoutResult, TextLayoutRe
     val tl = Offset(center.x - fill.size.width / 2f, center.y - fill.size.height / 2f)
     rotate(-8f, center) {
         scale(sc, sc, center) {
-            drawText(outline, topLeft = tl)
-            drawText(fill, topLeft = tl)
+            // Farbe und Stift ausdrücklich setzen, sonst nimmt drawText, was der Stift zuletzt hatte (Android 8: Füllung blieb Kontur)
+            drawText(outline, color = outline.layoutInput.style.color, topLeft = tl, drawStyle = outline.layoutInput.style.drawStyle)
+            drawText(fill, color = fill.layoutInput.style.color, topLeft = tl, drawStyle = androidx.compose.ui.graphics.drawscope.Fill)
         }
     }
 }

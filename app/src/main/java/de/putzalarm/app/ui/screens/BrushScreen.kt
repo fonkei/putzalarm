@@ -311,6 +311,9 @@ private fun toView(r: FaceReading, w: Float, h: Float): Offset {
 @Composable
 private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter: de.putzalarm.app.data.Sensitivity?, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
+    // Kontur und Füllung getrennt messen: TextMeasurer legt Layouts, die sich nur in Farbe oder Stift unterscheiden,
+    // im Zwischenspeicher zusammen. Dann teilen sie sich den Stift, und auf dem Tablet kam die Füllung als Kontur heraus.
+    val outlineMeasurer = rememberTextMeasurer()
     val unit = LocalU.current
     val density = LocalDensity.current
     val bubbleStyle = TextStyle(fontFamily = Lilita, fontSize = with(density) { (unit * 2.1f).toSp() }, color = Color(0xFF2A1033))
@@ -333,10 +336,10 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 drawCircle(s.color, s.size * r * (1f - k * 0.6f), Offset(s.x + kotlin.math.cos(a) * d, s.y + sin(a) * d), alpha = 1f - k)
             }
             if (s.plopp) {
-                val layout = measurer.measure("PLOPP!", ploppOutline)
+                val layout = outlineMeasurer.measure("PLOPP!", ploppOutline)
                 val tl = Offset(s.x - layout.size.width / 2, s.y - layout.size.height / 2 - k * 2 * u)
-                drawText(layout, topLeft = tl, alpha = 1f - k)
-                drawText(measurer.measure("PLOPP!", ploppStyle), topLeft = tl, alpha = 1f - k)
+                drawText(layout, color = M.Ink, topLeft = tl, alpha = 1f - k, drawStyle = ploppOutline.drawStyle)
+                drawText(measurer.measure("PLOPP!", ploppStyle), color = M.Yellow, topLeft = tl, alpha = 1f - k, drawStyle = androidx.compose.ui.graphics.drawscope.Fill)
             }
         }
         drawSuperBack(game, u)
@@ -378,7 +381,7 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 drawText(layout, topLeft = tl + Offset(0.9f * u, 0.5f * u))
             }
         }
-        drawSuperFront(game, u) { w, c -> measurer.measure(w, superOutline) to measurer.measure(w, superStyle.copy(color = c)) }
+        drawSuperFront(game, u) { w, c -> outlineMeasurer.measure(w, superOutline) to measurer.measure(w, superStyle.copy(color = c)) }
         // Hinweis, wenn das Kind aufhört zu schrubben: eine wackelnde Bürste neben dem Mund
         // Nicht während des Signature-Moves: da lag sie sonst mitten auf Super Bürsti (Tablet-Test 22.12.2026)
         if (game.idle && game.phase == Phase.RUN && !game.superOn) {
