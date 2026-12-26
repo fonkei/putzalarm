@@ -205,7 +205,14 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
             val last = segs.lastOrNull()
             if (last != null && !last.clip) segs[segs.size - 1] = Seg(false, last.what + " " + t, last.text + " " + t) else segs += Seg(false, t, t)
         }
-        for (sen in sentences(text)) {
+        for (whole0 in sentences(text)) {
+            var sen = whole0
+            // „Psst“ würde die Gerätestimme buchstabieren (P, S, S, T): dafür ein echtes geflüstertes Psst abspielen (Konni, 26.12.2026)
+            Psst.find(sen)?.let { m ->
+                segs += Seg(true, PsstClip, m.value.trim())
+                sen = sen.substring(m.range.last + 1).trim()
+            }
+            if (norm(sen).isEmpty()) continue
             // Englisches wie „Six seven!“ spricht Bürstis eigene deutsche Stimme in Lautschrift (Konni, 21.12.2026)
             val de = Lautschrift[norm(sen)]
             if (de != null) { speak(de); continue }
@@ -299,6 +306,10 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
         private val ranking = compareBy<android.speech.tts.Voice> { it.quality }
             .thenBy { if (it.isNetworkConnectionRequired) 0 else 1 }
             .thenBy { if (it.locale.country == "DE") 1 else 0 }
+
+        /** „Psst“ (auch „Pssst“, „Pst“) am Satzanfang, mit Komma oder Punkt danach. */
+        val Psst = Regex("^\\s*Ps+t+(?![\\p{L}])[,.!]?\\s*", RegexOption.IGNORE_CASE)
+        const val PsstClip = "laute/psst.wav"
 
         /**
          * Englische Sätze (normalisiert) -> wie Bürstis deutsche Stimme sie aussprechen soll.
