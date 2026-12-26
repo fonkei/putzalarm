@@ -452,6 +452,36 @@ const saber=new THREE.Group();
   for(let r=0;r<3;r++)for(let c=0;c<2;c++){const t=cap(.026,.1,mat.bristleA);t.rotation.x=Math.PI/2;t.position.set(-.025+c*.05,.68+r*.055,.08);saber.add(t);}
   saber.rotation.x=1.05;}
 saber.rotation.set(Math.PI/2,0,0);saber.position.set(0,-.12,.02);B.hdR.add(saber);
+// 26.12.2026 (Vorschau): Darth Bürsti ohne Star-Wars-Anklang. ?darth=a: Lichtschwert wird eine große Chrom-Zahnbürste,
+// ?darth=b: dazu ein freundlicherer Helm (runde Augenlinsen, Lächel-Gitter, türkiser Kamm statt Visier-Band und Rippen-Mundschutz)
+{const PMd=(color,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color,roughness:.3,clearcoat:.6},o));const DV=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('darth'))||'';
+ if(DV){
+  saber.clear();
+  const chrome=new THREE.MeshPhysicalMaterial({color:0xe6ecf5,metalness:.9,roughness:.15});
+  const grip=PMd(0x3ee0b0,{roughness:.35});
+  const handle=cap(.055,.5,chrome);handle.position.y=.1;saber.add(handle);
+  const g0=cap(.062,.2,grip);g0.position.y=-.02;saber.add(g0);
+  const neck=cap(.035,.18,chrome);neck.position.y=.5;saber.add(neck);
+  const headB=roundBox(.15,.3,.07,.035,chrome);headB.position.set(0,.68,.0);saber.add(headB);
+  for(let r=0;r<5;r++)for(let c=0;c<3;c++){const t=cap(.024,.09,r%2?mat.bristleB:mat.bristleA);t.rotation.x=Math.PI/2;t.position.set(-.045+c*.045,.57+r*.055,.075);saber.add(t);}
+  const st=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?.022:.05;i?st.lineTo(Math.cos(a)*q,Math.sin(a)*q):st.moveTo(Math.cos(a)*q,Math.sin(a)*q);}
+  const star=slab(st,.012,.006,new THREE.MeshBasicMaterial({color:0x8fe8ff}));star.position.set(0,.18,.055);saber.add(star);saber.scale.setScalar(1.35);
+ }
+ if(DV==='b'){
+  // altes Visier-Band, Augenlichter und Rippen-Mundschutz weg, Helmschale, Ohren und Halsschutz bleiben
+  const keep=helmet.children.filter((o,i)=>i===0||i===1||(o.geometry&&o.geometry.type==='CylinderGeometry'));
+  helmet.clear();keep.forEach(o=>helmet.add(o));
+  helmet.children[1].material=PMd(0x3ee0b0,{roughness:.3});helmet.children[1].scale.set(1.4,1.6,1);
+  const dark=new THREE.MeshPhysicalMaterial({color:0x14151c,roughness:.08,clearcoat:1});
+  for(const sx of [-1,1]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.115,.03,12,36),PMd(0x3ee0b0,{roughness:.3}));rim.position.set(sx*.16,.12,.25);helmet.add(rim);
+    const lens=new THREE.Mesh(new THREE.CircleGeometry(.11,32),dark);lens.position.set(sx*.16,.12,.252);helmet.add(lens);
+    const lt=new THREE.Mesh(new THREE.CircleGeometry(.05,24),new THREE.MeshBasicMaterial({color:0x8fe8ff}));lt.position.set(sx*.16+.02,.14,.256);helmet.add(lt);}
+  // Lächel-Gitter: gebogene dunkle Platte mit drei runden Luftlöchern
+  const sm=new THREE.Shape();sm.moveTo(-.2,.04);sm.quadraticCurveTo(0,-.02,.2,.04);sm.quadraticCurveTo(.18,-.14,0,-.17);sm.quadraticCurveTo(-.18,-.14,-.2,.04);
+  const plate=slab(sm,.02,.015,dark);plate.position.set(0,-.17,.245);helmet.add(plate);
+  for(const x of [-.09,0,.09]){const h=ball(.022,PMd(0x3ee0b0,{roughness:.3}));h.scale.z=.4;h.position.set(x,-.25+Math.abs(x)*.35,.275);helmet.add(h);}
+ }}
+
 // --- Ausrüstung (neu im November 2026): Hüte und Helme auf dem Kopf, Brillen vor den Augen ---
 // Jedes Teil ist eine eigene Gruppe am Kopf; die App bekommt sie als eigene Bild-Ebene (acc_<name>_<pose>_<bild>).
 const ACC={};
@@ -1430,23 +1460,22 @@ const star5=(R,r)=>{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Mat
 { // leuchtender Stern auf der Brust mit goldenem Rand
   const g=new THREE.Group();g.position.set(0,.16,.335);g.rotation.x=-.08;
   g.add(slab(star5(.15,.065),.02,.012,gwGold));const in0=slab(star5(.1,.043),.02,.006,gwGlow);in0.position.z=.02;g.add(in0);
-  kpart('darth',B.chest,g);}
+  kpart('sternen',B.chest,g);}
 { // Sternen-Visier: durchscheinendes, leuchtendes Band über den Augen mit goldener Fassung und kleinem Stern an der Stirn
   const g=new THREE.Group();
   const vis=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.17,40,1,true,-1.05,2.1),gwGlow);vis.scale.set(1,1,.6);vis.position.set(0,.07,.0);vis.rotation.y=0;g.add(vis);
   for(const y of [-.015,.155]){const r=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,48,2.1),gwGold);r.rotation.set(Math.PI/2,0,Math.PI/2-1.05);r.scale.set(1,.6,1);r.position.y=y;g.add(r);}
   const st=slab(star5(.06,.026),.015,.008,gwGold);st.position.set(0,.28,.17);g.add(st);
-  kpart('darth',headG,g);}
+  kpart('sternen',headG,g);}
 for(const [k,s] of SIDES){ // goldene Schulterplatten mit Stern und Sternen-Armreifen
   const g=new THREE.Group();const pl=ball(.21,gwGold);pl.scale.set(1.1,.55,1.05);pl.position.set(s*.03,.08,0);g.add(pl);
   const st=slab(star5(.06,.026),.012,.006,gwGlow);st.position.set(s*.12,.12,.12);st.rotation.y=s*.7;g.add(st);
-  kpart('darth',B['ua'+k],g);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,28),gwGold);cuff.rotation.x=Math.PI/2;cuff.position.y=-.36;kpart('darth',B['fa'+k],cuff);
-  const bt=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,8,32),gwGold);bt.rotation.x=Math.PI/2;bt.position.y=-.36;kpart('darth',B['sn'+k],bt);}
+  kpart('sternen',B['ua'+k],g);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,28),gwGold);cuff.rotation.x=Math.PI/2;cuff.position.y=-.36;kpart('sternen',B['fa'+k],cuff);
+  const bt=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,8,32),gwGold);bt.rotation.x=Math.PI/2;bt.position.y=-.36;kpart('sternen',B['sn'+k],bt);}
 
 // Was die Kostüme an den Körper-Stoffen ändern: Bild je Teil oder eigene Farbe
 const KSKIN={
-  darth:{torso:gwTorso,arm:gwArm,leg:gwLeg,chest:GW.suit,elbow:GW.suit,knee:GW.suit,belt:false,emblem:false,cuffs:false,shaft:false,rough:.35},
   fussball:{torso:fbTorso,arm:fbArm,leg:fbLeg,chest:FB.red,elbow:FB.white,knee:FB.white,belt:false,emblem:false,cuffs:false,rough:.55},
   ballerina:{torso:balTorso,arm:balArm,leg:balLeg,chest:BAL.body,elbow:BAL.tights,knee:BAL.tights,belt:false,emblem:false,cuffs:false,shaft:false,rough:.35},
   spinne:{torso:spTorso,arm:spArm,leg:spLeg,chest:spChest,elbow:SP.suit,knee:SP.suit,belt:false,emblem:false,cuffs:false,rough:.3},
@@ -1476,7 +1505,7 @@ const COSTUMES={
   gold:{suit:0x2f6bff,suitM:.25,trim:0xffc928,cape:0xff3d7f,head:0x3ee0b0,boot:0xff3d7f,glove:0xffffff,b:'#2f6bff',neon:false},
   chrom:{suit:0xb9c4d6,suitM:.95,trim:0xff3d7f,cape:0x2f6bff,head:0x3ee0b0,boot:0x6c7a92,glove:0xd9e1ee,b:'#ff3d7f',neon:false},
   neon:{suit:0x3b1f7a,suitM:.3,trim:0x3ee0b0,cape:0xff3d7f,head:0xffd23f,boot:0x3ee0b0,glove:0x3ee0b0,b:'#3b1f7a',neon:true},
-  darth:{suit:0x1e2266,suitM:.3,trim:0xffc928,cape:0x5b2bb5,head:0x3ee0b0,boot:0x14174a,glove:0xffc928,b:'#ffc928',neon:false,mask:0x14174a,sheen:0x9fe8ff,noTop:true},
+  darth:{suit:0xf1f3f8,suitM:.15,trim:0x7d889c,cape:0xf1f3f8,head:0xe9eef6,boot:0xf6f8fc,glove:0x2a2b36,b:'#8a96aa',neon:false,mask:0xf6f8fc,darth:true},
   feuer:{suit:0xe8322b,suitM:.3,trim:0xffa41b,cape:0xffa41b,head:0x3ee0b0,boot:0x2a2b36,glove:0xffd23f,b:'#e8322b',neon:false},
   eis:{suit:0x9fdcff,suitM:.7,trim:0xffffff,cape:0x2f6bff,head:0x3ee0b0,boot:0x2f6bff,glove:0xffffff,b:'#2f6bff',neon:false},
   // Neu im Dezember 2026 (Teile und Muster siehe KP und KSKIN)
