@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.Marken
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,8 +73,8 @@ enum class SuperMove(
     val spread: Float = 0f,
     val heroX: Float = 0.74f,
 ) {
-    SMASH(Costume.RIESE, 3.3f, 1.25f, SuperFate.UP, "Hulk Smash!", HeroPose.HULA, HeroPose.STOMP),
-    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, "Spüre die Macht!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
+    SMASH(Costume.RIESE, 3.3f, 1.25f, SuperFate.UP, Marken.RUF_SMASH, HeroPose.HULA, HeroPose.STOMP),
+    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, Marken.RUF_MACHT, HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
     WELLE(Costume.HAI, 3.4f, 0.35f, SuperFate.CARRY, "Haifisch-Welle!", HeroPose.KARATE),
     MUENZEN(Costume.GOLD, 3.4f, 1.3f, SuperFate.POP, "Goldregen!", HeroPose.JUBEL, HeroPose.DAB, spread = 0.6f),
     SPIEGEL(Costume.CHROM, 3.0f, 1.2f, SuperFate.OUT, "Spiegelblitz!", HeroPose.FLEX, HeroPose.JUBEL),
@@ -82,11 +83,11 @@ enum class SuperMove(
     FROST(Costume.EIS, 3.4f, 1.8f, SuperFate.POP, "Alles einfrieren!", HeroPose.WAVE, HeroPose.JUBEL, spread = 0.3f),
     FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.95f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.FALLRUECK, HeroPose.JUBEL, sweep = -1, sweepDur = 1.0f),
     PIROUETTE(Costume.BALLERINA, 3.4f, 1.8f, SuperFate.OUT, "Pirouette!", HeroPose.SPIN, heroX = 0.5f),
-    NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, "Spinnennetz!", HeroPose.NETZ, HeroPose.JUBEL),
+    NETZ(Costume.SPINNE, 3.6f, 2.1f, SuperFate.UP, Marken.RUF_NETZ, HeroPose.NETZ, HeroPose.JUBEL),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
-    FLEDERMAEUSE(Costume.FLEDERMAUS, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f),
-    FANGBALL(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, "Pokéball, los!", HeroPose.KARATE, HeroPose.JUBEL),
+    FLEDERMAEUSE(Costume.FLEDERMAUS, 3.2f, 0.8f, SuperFate.PUSH, Marken.RUF_FLEDERMAEUSE, HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f),
+    FANGBALL(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, Marken.RUF_FANGBALL, HeroPose.KARATE, HeroPose.JUBEL),
     SCHWERELOS(Costume.ASTRONAUT, 3.6f, 1.0f, SuperFate.FLOAT, "Schwerkraft aus!", HeroPose.FLY, spread = 0.5f),
     WURFSTERNE(Costume.NINJA, 3.2f, 0.9f, SuperFate.POP, "Ninja-Sterne!", HeroPose.KARATE, spread = 1.0f),
     BRUELLER(Costume.DINO, 3.2f, 1.1f, SuperFate.OUT, "Roaaaar!", HeroPose.STOMP, pitch = 0.6f),
@@ -97,7 +98,13 @@ enum class SuperMove(
     SANDSTURM(Costume.PHARAO, 3.4f, 0.7f, SuperFate.PUSH, "Sandsturm!", HeroPose.WAVE, HeroPose.JUBEL, sweep = 1, sweepDur = 1.6f),
     EISLAWINE(Costume.EISCREME, 3.4f, 1.3f, SuperFate.POP, "Eiskugel-Lawine!", HeroPose.JUBEL, HeroPose.DANCE, spread = 0.6f),
     BLITZSCHNELL(Costume.BLITZ, 3.0f, 0.6f, SuperFate.POP, "Blitzschnell!", HeroPose.RUN, sweep = -1, sweepDur = 1.2f, heroX = 1.25f),
-    RAKETE(Costume.PILOT, 3.4f, 1.2f, SuperFate.UP, "Raketenstart!", HeroPose.FLY, heroX = 0.6f);
+    RAKETE(Costume.PILOT, 3.4f, 1.2f, SuperFate.UP, "Raketenstart!", HeroPose.FLY, heroX = 0.6f),
+    // 26.12.2026: die eigenen Figuren (in der Playstore-Version statt der Marken-Figuren oben)
+    BUMM(Costume.BROCKI, 3.3f, 1.25f, SuperFate.UP, "Brocki Bumm!", HeroPose.HULA, HeroPose.STOMP),
+    BLITZEBLANK(Costume.WHITE, 3.6f, 2.0f, SuperFate.OUT, "Blitzeblank!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
+    RAMMEN(Costume.NASHORN, 3.0f, 0.6f, SuperFate.PUSH, "Rumms!", HeroPose.HORN, sweep = -1, sweepDur = 1.5f, heroX = 1.25f),
+    GEHEUL(Costume.WERWOLF, 3.4f, 1.3f, SuperFate.OUT, "Auuuuuu!", HeroPose.HEUL, HeroPose.HEUL, pitch = 0.85f),
+    NACHTSCHWARM(Costume.ZAHNULA, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f, pitch = 0.85f);
 
     /** Welche Bewegung Bürsti zum Zeitpunkt [t] macht. */
     fun pose(t: Float): HeroPose = when (this) {
@@ -138,6 +145,8 @@ enum class SuperMove(
         WELLE -> { val x = waveFront(t, w) - w * 0.14f; Offset(x, waveSurface(x, t, w, h, u) + h * 0.43f) }
         // Rast von rechts nach links durchs Bild, genau an der Front
         BLITZSCHNELL -> Offset(if (t < hit) w * 1.3f else sweepFront(t, w), h * 0.98f)
+        // Rumms stürmt mit gesenktem Horn von rechts nach links, das Horn genau an der Front
+        RAMMEN -> Offset((if (t < hit) w * 1.3f else sweepFront(t, w)) + h * HeroHeight * 0.3f, h * 0.98f)
         // Steht kurz, dann hebt er ab wie eine Rakete
         RAKETE -> {
             val p = enterExit(t, total + 5f, w * heroX, w, h)
@@ -218,11 +227,11 @@ fun superHead(game: BrushGame, w: Float, h: Float, u: Float): Offset {
 /** Wo der Fangball schwebt und die Monster einsaugt. */
 fun ballSpot(w: Float, h: Float) = Offset(w * 0.45f, h * 0.3f)
 
-/** Wackeln des Bildes nach Hulk-Aufprall und Dino-Brüller. */
+/** Wackeln des Bildes nach dem Aufprall des Riesen (auch Brocki), Rumms und Dino-Brüller. */
 fun superShake(game: BrushGame, u: Float): Offset {
     val m = game.superMove
-    if (!game.superOn || (m != SuperMove.SMASH && m != SuperMove.BRUELLER)) return Offset.Zero
-    val k = (game.superT - m.hit) / if (m == SuperMove.SMASH) 0.5f else 1.0f
+    if (!game.superOn || (m != SuperMove.SMASH && m != SuperMove.BUMM && m != SuperMove.BRUELLER && m != SuperMove.RAMMEN)) return Offset.Zero
+    val k = (game.superT - m.hit) / if (m == SuperMove.BRUELLER) 1.0f else 0.5f
     if (k < 0f || k > 1f) return Offset.Zero
     val a = (1f - k) * 1.4f * u
     return Offset(sin(game.superT * 90f) * a, cos(game.superT * 70f) * a)
@@ -284,6 +293,29 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
             val c = ballSpot(w, h)
             val k = ((t - 1.0f) / 0.2f).coerceAtMost(1f) * ((2.3f - t) / 0.3f).coerceIn(0f, 1f)
             drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f * k), Color(0x00FFFFFF)), c, w * 0.45f), w * 0.45f, c)
+        }
+        SuperMove.BUMM -> {
+            drawRect(Color(0xFF5A6070), alpha = 0.22f * a)
+            if (t > m.hit) drawCracks(t - m.hit, u)
+        }
+        SuperMove.BLITZEBLANK -> {
+            // White Bürsti: helles, kühles Glitzern
+            drawRect(Color(0xFFBFF4FF), alpha = 0.22f * a)
+            drawVignette(Color(0xFF6FE0FF), 0.4f * a)
+            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFF8FE8FF))
+        }
+        SuperMove.RAMMEN -> drawRect(Color(0xFFC9A56A), alpha = 0.18f * a)
+        SuperMove.NACHTSCHWARM -> {
+            // Graf Zahnula: Mitternacht, dunkles Lila und ein Vollmond oben links
+            drawRect(Color(0xFF1A0E2A), alpha = 0.42f * a)
+            drawCircle(Color(0xFFFFF4C2), 7f * u, Offset(w * 0.14f, h * 0.18f), alpha = 0.9f * a)
+        }
+        SuperMove.GEHEUL -> {
+            // Werwolf Wuffi: Nacht mit großem Vollmond, zu dem er hochheult
+            drawRect(Color(0xFF0C1430), alpha = 0.45f * a)
+            drawCircle(Color(0xFFFFF4C2), 11f * u, Offset(w * 0.2f, h * 0.2f), alpha = 0.95f * a)
+            drawCircle(Color(0xFFEDE0A8), 2f * u, Offset(w * 0.2f - 3f * u, h * 0.2f - 2f * u), alpha = 0.8f * a)
+            drawCircle(Color(0xFFEDE0A8), 1.4f * u, Offset(w * 0.2f + 4f * u, h * 0.2f + 3f * u), alpha = 0.8f * a)
         }
         SuperMove.SCHWERELOS -> {
             drawRect(Color(0xFF050A28), alpha = 0.55f * a)
@@ -451,6 +483,48 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
             }
         }
         SuperMove.FANGBALL -> drawCatchBall(game, t, w, h, u)
+        SuperMove.BUMM -> if (since > 0f) {
+            if (since < 0.2f) drawRect(Color.White, alpha = 0.55f * (1f - since / 0.2f))
+            drawGroundRings(since, u, Color(0xFF9FE8FF))
+            drawDust(since, u)
+            if (since < 1.4f) drawComicWord(word("BUMM!", Color(0xFF6FD3FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.BLITZEBLANK -> {
+            val hand = superHand(game, w, h, u)
+            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFF6FE0FF))
+            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFFFFFF))
+            if (since > 0f && since < 1.4f) drawComicWord(word("BLITZEBLANK!", Color(0xFF6FE0FF)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.RAMMEN -> {
+            // Rumms stürmt mit dem Horn voran durchs Bild, hinter ihm eine Staubwolke; das Horn schleudert die Monster weg
+            if (since > -0.3f && since < m.sweepDur + 0.4f) {
+                val f = m.sweepFront(t, w)
+                val al = if (since > m.sweepDur) (1f - (since - m.sweepDur) / 0.4f).coerceIn(0f, 1f) else 1f
+                for (i in 0 until 22) {
+                    val x = f + hash(i) * w * 0.22f
+                    val y = h * (0.15f + 0.8f * hash(i, 1)) + sin(t * 7f + i) * u
+                    drawCircle(Color(0xFFD9C29A), (3f + hash(i, 2) * 4f) * u, Offset(x, y), alpha = 0.55f * al)
+                }
+            }
+            if (since > 0f && since < 1.4f) drawComicWord(word("RUMMS!", Color(0xFFE0262F)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.GEHEUL -> {
+            // Schallwellen aus Wuffis Schnauze, die alle Monster wegpusten
+            val mouth = m.hero(t, w, h, u).let { Offset(it.x, it.y - h * SuperMove.HeroHeight * 0.86f) }
+            if (t > m.hit - 0.4f) for (r in 0 until 4) {
+                val k = ((t - m.hit + 0.4f - r * 0.25f) / 1.1f)
+                if (k in 0f..1f) ring(mouth, k, w * 0.8f, u, Color(0xFFFFF4C2))
+            }
+            if (since > 0f && since < 1.4f) drawComicWord(word("AUUUU!", Color(0xFFFFD23F)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
+        SuperMove.NACHTSCHWARM -> if (since > -0.3f) {
+            val f = m.sweepFront(t, w)
+            for (i in 0 until 26) {
+                val x = f + (hash(i) - 0.2f) * w * 0.35f
+                val y = h * (0.08f + 0.84f * hash(i, 1)) + sin(t * 9f + i) * 2f * u
+                drawCuteBat(Offset(x, y), (2.5f + hash(i, 2) * 2f) * u, sin(t * 30f + i * 1.7f))
+            }
+        }
         SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since, u)
         SuperMove.WURFSTERNE -> {
             val hand = superHand(game, w, h, u)
@@ -844,6 +918,33 @@ private fun DrawScope.drawBat(c: Offset, s: Float, flap: Float) {
     drawCircle(Color(0xFF1A1428), s * 0.35f, c + Offset(0f, s * 0.05f))
     drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(-s * 0.12f, 0f))
     drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(s * 0.12f, 0f))
+}
+
+/** Kleine, freundliche Comic-Fledermaus (lila, große Augen, rosa Bäckchen), bewusst kein schwarzer Umriss wie ein Logo. */
+private fun DrawScope.drawCuteBat(c: Offset, s: Float, flap: Float) {
+    val body = Color(0xFF7A4FC8)
+    val wingC = Color(0xFF5A35A0)
+    val wing = s * (0.3f + 0.7f * abs(flap))
+    for (side in listOf(-1f, 1f)) {
+        val p = Path().apply {
+            moveTo(c.x + side * s * 0.25f, c.y - s * 0.1f)
+            quadraticBezierTo(c.x + side * s * 0.8f, c.y - wing, c.x + side * s * 1.3f, c.y - wing * 0.5f)
+            quadraticBezierTo(c.x + side * s * 1.1f, c.y + s * 0.15f, c.x + side * s * 0.85f, c.y + s * 0.05f)
+            quadraticBezierTo(c.x + side * s * 0.65f, c.y + s * 0.35f, c.x + side * s * 0.25f, c.y + s * 0.2f)
+            close()
+        }
+        drawPath(p, wingC)
+        // Öhrchen
+        drawCircle(body, s * 0.13f, c + Offset(side * s * 0.22f, -s * 0.38f))
+    }
+    drawCircle(body, s * 0.42f, c)
+    for (side in listOf(-1f, 1f)) {
+        drawCircle(Color.White, s * 0.13f, c + Offset(side * s * 0.15f, -s * 0.05f))
+        drawCircle(M.Ink, s * 0.065f, c + Offset(side * s * 0.14f, -s * 0.03f))
+        drawCircle(Color(0xFFFF8FC8), s * 0.07f, c + Offset(side * s * 0.27f, s * 0.15f), alpha = 0.8f)
+    }
+    drawCircle(Color.White, s * 0.05f, c + Offset(-s * 0.05f, s * 0.24f))
+    drawCircle(Color.White, s * 0.05f, c + Offset(s * 0.05f, s * 0.24f))
 }
 
 private fun DrawScope.drawShuriken(c: Offset, r: Float, rot: Float) {

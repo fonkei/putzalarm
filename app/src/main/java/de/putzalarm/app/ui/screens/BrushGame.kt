@@ -381,7 +381,7 @@ class BrushGame(
             }
             SuperFate.OUT -> {
                 g.blasted = true
-                val from = if (m == SuperMove.MACHT) superHand(this, lastW, lastH, u)
+                val from = if (m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) superHand(this, lastW, lastH, u)
                 else m.hero(superT, lastW, lastH, u) - Offset(0f, lastH * 0.3f)
                 val dx = g.x - from.x
                 val dy = g.y - from.y
@@ -470,11 +470,11 @@ class BrushGame(
                 // Hängt erschrocken in der Luft; bei Darth hebt die Macht alle langsam an
                 val k = (dt * 5f).coerceAtMost(1f)
                 var ty = g.ty
-                if (m == SuperMove.MACHT && superT > 0.45f) ty -= ((superT - 0.45f) / 1.2f).coerceAtMost(1f) * h * 0.12f
+                if ((m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) && superT > 0.45f) ty -= ((superT - 0.45f) / 1.2f).coerceAtMost(1f) * h * 0.12f
                 g.x += (g.tx - g.x) * k
                 g.y += (ty - g.y) * k
                 g.rot += sin(g.age * 3f + g.ph) * 20f * dt
-                if ((m == SuperMove.MACHT && superT > 0.45f) || (m == SuperMove.FROST && superT > 1.1f)) g.x += sin(g.age * 47f + g.ph) * 0.25f * u
+                if (((m == SuperMove.MACHT || m == SuperMove.BLITZEBLANK) && superT > 0.45f) || (m == SuperMove.FROST && superT > 1.1f)) g.x += sin(g.age * 47f + g.ph) * 0.25f * u
                 // Die Welle nimmt jeden mit, den ihre Vorderkante erreicht
                 if (m.fate == SuperFate.CARRY && superT > m.hit && g.x < waveFront(superT, w) + w * 0.02f) {
                     g.held = false
@@ -592,7 +592,6 @@ class BrushGame(
             "Tschüss, Zahn!" to "Tschüss, Zahn!",
             "Mein schönes Versteck!" to "Mein schönes Versteck!",
             "Zu sauber hier!" to "Zu sauber hier!",
-            "Oh! Haaland!" to "Oh! Haaland!",
             "Ihhhh Zahnpasta!\nDavon wird mir schlecht!\nNix wie weg hier!" to "Iiiiih, Zahnpasta! Davon wird mir schlecht! Nix wie weg hier!",
             "Wer hat das Licht angemacht?" to "Wer hat das Licht angemacht?",
             "Das ist nicht fair!" to "Das ist nicht fair!",
@@ -645,7 +644,7 @@ class BrushGame(
             // Neu am 21.12.2026: mit der normalen Monster-Stimme in Lautschrift, „Champa“ wie „Tschampa“
             "Six seven!" to "Sicks sewwen!",
             "Champa Krampa!" to "Tschampa Krampa!",
-        ).apply { putAll(XmasScreams) }
+        ).apply { putAll(XmasScreams); putAll(de.putzalarm.app.Marken.monsterRufe) }
         /** Konni, 2026-12-21: „Six seven“ (mit den Ärmchen) und „Champa Krampa“ kommen zufällig wie alle anderen Rufe. */
         const val SixSeven = "Six seven!"
         private val NormalScreams = Screams.keys.filter { it !in XmasScreams }

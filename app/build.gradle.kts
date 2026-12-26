@@ -50,6 +50,17 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    // Zwei Versionen (26.12.2026, Konnis Wunsch): Standard ist die Familienversion für die eigenen Tablets und die
+    // GitHub-Releases, mit allen Kostümen (auch Darth, Spinnen-Held, Fledermaus-Held, grüner Riese, Monster-Trainer).
+    // Die Playstore-Version baut man mit -Pplaystore (z. B. ./gradlew bundleRelease -Pplaystore): ohne diese Marken-Figuren,
+    // ihre Bilder, Sprüche und Attacken. Was nur in eine Version gehört, liegt in src/family bzw. src/store.
+    // Paketname, Schlüssel und Speicherformat sind in beiden gleich, die Familienversion bleibt also updatefähig.
+    val edition = if (project.hasProperty("playstore")) "store" else "family"
+    sourceSets.getByName("main") {
+        java.srcDir("src/$edition/java")
+        res.srcDir("src/$edition/res")
+        assets.srcDir("src/$edition/assets")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

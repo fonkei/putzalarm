@@ -1,5 +1,6 @@
 package de.putzalarm.app.ui.screens
 
+import de.putzalarm.app.Marken
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -327,131 +328,125 @@ private object Greetings {
         "Was ist braun, klebrig und läuft durch die Wüste? Ein Karamel!",
     )
 
-    /** Darth Bürsti spricht ein bisschen anders. */
-    private fun darth(c: Child) = listOf(
-        "Hallo ${c.name}, komm zu der strahlenden Seite der Macht!",
-        "Die Macht der Zahnbürste ist mit dir, ${c.name}!",
-        "Komm zur strahlenden Seite. Da sind die Zähne blitzblank!",
-        "Mein Lichtschwert putzt heller als tausend Sonnen!",
-        "Ich spüre eine Störung in der Macht. Da sind Monster in deinem Mund!",
-        "Gut gemacht, junger Padawan. Deine Zähne werden immer heller!",
-        "Hör zu, junger Padawan: Zwei Minuten putzen, dann gehört der Sieg uns!",
-        "Junger Padawan, nimm deine Bürste. Die Monster dürfen nicht entkommen!",
-        "Du lernst schnell, junger Padawan. Bald bist du ein Meister der Zahnbürste!",
-        "${c.name} … ich bin … dein Zahnputz-Partner!",
-        "Ich finde deinen Mangel an Zahnpasta beunruhigend.",
-        "Du unterschätzt die Macht der Zahnbürste!",
-        "Putzen oder nicht putzen. Ein Vielleicht gibt es nicht. Wir putzen!",
-        "Das sind nicht die Monster, die du suchst … Doch, genau die sind es! Schnapp sie!",
-        "Möge der Schaum mit dir sein, ${c.name}!",
-        "Die Macht ist stark in dir, ${c.name}. Und deine Zähne werden es auch!",
+
+
+
+
+    /** Sprüche der zwölf Kostüme vom 21.12.2026; dazu kommen die normalen Sprüche, damit er nicht nur davon redet. */
+    /** White Bürsti (bis 26.12.2026 „Darth Bürsti“) spricht ein bisschen anders, seitdem ohne Star-Wars-Anspielungen. */
+    private fun white(c: Child) = listOf(
+        "Hallo ${c.name}, White Bürsti ist da! Heute wird alles strahlend weiß!",
+        "Du und meine Zahnbürste, ${c.name}: Zusammen sind wir unschlagbar!",
+        "Weiß wie Schnee, so sollen deine Zähne sein!",
+        "Meine Super-Zahnbürste putzt heller als tausend Sonnen!",
+        "Ich spüre was! Da sind Monster in deinem Mund!",
+        "Gut gemacht, junger Putz-Held. Deine Zähne werden immer heller!",
+        "Hör zu, Putz-Partner: Zwei Minuten putzen, dann gehört der Sieg uns!",
+        "Schnell, nimm deine Bürste. Die Monster dürfen nicht entkommen!",
+        "Du lernst schnell, ${c.name}. Bald bist du ein Meister der Zahnbürste!",
+        "Rate mal, wer heute dein Zahnputz-Partner ist, ${c.name}? Ich!",
+        "Ohne Zahnpasta? Nicht mit mir! Erst mal eine Erbse Zahnpasta drauf.",
+        "Unterschätze nie die Kraft einer Zahnbürste!",
+        "Putzen oder nicht putzen? Gar keine Frage: Wir putzen!",
+        "Siehst du die Monster da? Genau die schnappen wir uns!",
+        "Viel Schaum und viel Glück, ${c.name}!",
+        "Du bist stark, ${c.name}. Und deine Zähne werden es auch!",
         "Ich habe ein gutes Gefühl dabei. Deine Zähne glänzen schon!",
-        "Kein Monster entkommt der Macht. Nicht in dieser Galaxis!",
-        "Hörst du mich atmen? Das ist mein Superhelm. Und jetzt wird geputzt!",
+        "Kein Monster entkommt mir. Nicht ein einziges!",
+        "Mein Superhelm glänzt. Gleich glänzen auch deine Zähne!",
     )
 
-    /** Der Fledermaus-Held spricht tief, kurz und geheimnisvoll. */
-    private fun fledermaus(c: Child): List<String> {
+    /** Werwolf Wuffi (seit 26.12.2026 statt des Fledermaus-Helden): ein freundlicher, verspielter Wolf, der den Mond anheult. */
+    private fun werwolf(c: Child): List<String> {
         val n = c.name
         return listOf(
-            "Ich bin die Nacht. Und in der Nacht putzen wir Zähne, $n.",
-            "Hallo $n. Die Zuckermonster zittern, wenn sie mein Zeichen sehen.",
-            "Das Fledermaus-Signal leuchtet! In deinem Mund sind Monster, $n.",
-            "Ich habe ein Geheimversteck. Darin liegen tausend Zahnbürsten.",
-            "Ein Held braucht keine Superkräfte, $n. Nur eine Zahnbürste und Mut.",
-            "In meinem Gürtel steckt alles, was ein Held braucht. Sogar Zahnpasta.",
-            "Kein Monster entkommt mir. Kein einziges.",
-            "Die Stadt schläft, $n. Aber vorher werden die Zähne geputzt.",
-            "Ich arbeite im Dunkeln. Aber deine Zähne sollen strahlen.",
-            "Gute Arbeit, $n. Du wärst ein guter Partner für mich.",
-            "Übrigens, ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
-            "Na na na na na na na na, Zahn-Held! Bereit, $n?",
-            "Ich bin nicht der Held, den die Monster wollen. Aber der, den deine Zähne brauchen.",
-            "Mein Umhang ist schwarz. Deine Zähne werden weiß. So gehört sich das.",
-            "Jede Nacht beschütze ich die Stadt. Heute beschütze ich deine Zähne, $n.",
-            "Die Monster fragen sich: Wer ist dieser dunkle Ritter mit der Zahnbürste?",
-            "Hast du das gehört, $n? Da kichert ein Karies-Monster. Nicht mehr lange.",
-            "Ich habe ein Fledermaus-Auto, ein Fledermaus-Flugzeug und eine Fledermaus-Zahnbürste.",
-            "Fledermäuse hängen kopfüber. Zahnmonster hängen bald gar nicht mehr.",
-            "Warum ich eine Maske trage? Damit die Monster nicht wissen, wer sie verjagt.",
-            "Der Schurke heute heißt Zucker-Joker. Wir schnappen ihn, $n.",
-            "Ein Held gibt niemals auf. Auch nicht bei den hintersten Backenzähnen.",
-            "Ich sehe alles, $n. Auch den Krümel zwischen deinen Zähnen.",
-            "Die Nacht ist dunkel. Dein Lächeln wird hell.",
-            "Zwei Minuten. Mehr brauche ich nicht. Mit dir an meiner Seite, $n.",
+            "Auuuu! Hallo $n, ich bin Wuffi! Zeit für die Monsterjagd!",
+            "Ich habe eine super Nase. Ich rieche jedes Zuckermonster, $n!",
+            "Wenn der Mond scheint, heule ich. Und dann putze ich meine Zähne!",
+            "Wölfe haben starke Zähne. Damit das so bleibt, putzen wir sie!",
+            "Wuff! Ich meine: Los geht's, $n!",
+            "Mein Fell ist flauschig, aber meine Zähne sind blitzblank.",
+            "Ich wedle mit dem Schwanz, wenn du gut putzt, $n!",
+            "Auuuu! Die Monster zittern, wenn sie mich heulen hören!",
+            "Ein Wolf ist nie allein. Du und ich, wir sind ein Rudel, $n!",
+            "Schnüffel, schnüffel. Da hinten am Backenzahn sitzt ein Monster!",
+            "Ich bin ein Werwolf, aber ein ganz lieber. Ich mag nur keine Karies!",
+            "Knochen kauen ist toll. Zähne putzen ist noch besser!",
+            "Mein Lieblingsessen? Alles, außer Zuckermonster!",
+            "Ich habe große Ohren. Ich höre die Monster kichern, $n!",
+            "Bei Vollmond werde ich ein Wolf. Beim Putzen werde ich ein Held!",
+            "Zwei Minuten putzen. Das schafft unser Rudel locker!",
+            "Kratz, kratz! Nein, nicht kratzen, schrubben, $n!",
+            "Auuuu! Saubere Zähne sind das Schönste für einen Wolf!",
+            "Mein Heulen pustet die Monster weg. Und deine Bürste holt den Rest!",
+            "Gute Arbeit, $n! Dafür gibt es ein ganz lautes Auuuu!",
         )
     }
 
-    /** Der grüne Riese redet wie ein Höhlenmensch und nennt sich selbst Hulk. */
-    private fun riese(c: Child): List<String> {
+    /** Der Fels-Riese Brocki (bis 26.12.2026 der grüne Riese) redet wie ein Höhlenmensch und nennt sich selbst Brocki. */
+    private fun brocki(c: Child): List<String> {
         val n = c.name
         return listOf(
-            "Hulk ist da! Hulk muss Monster jagen!",
-            "Hallo $n! Hulk und $n jagen Monster. Zusammen!",
-            "Hulk stark! $n auch stark! Monster nicht stark!",
-            "Hulk hassen Zuckermonster! Hulk zerschmettern!",
-            "Hulk wütend! Monster in Zahn von $n! Grrr!",
-            "Hulk putzen! Schrubb, schrubb, schrubb!",
-            "$n Bürste nehmen. Hulk Monster hauen.",
-            "Hulk mögen saubere Zähne. Hulk nicht mögen Karies!",
-            "Grrr! Hulk riechen Monster hinten bei Backenzahn!",
-            "Hulk haben große Fäuste. $n haben große Zahnbürste!",
-            "Hulk nicht kitzeln! Hulk sonst lachen! Hahaha!",
-            "Hulk froh. $n gut putzen. Hulk stolz!",
-            "Monster rennen weg! Hulk und $n gewinnen!",
-            "Hulk müde. Aber erst Zähne putzen. Dann Hulk schlafen.",
-            "Hulk Hunger! Aber Hulk nicht essen Zucker. Zucker macht Monster!",
-            "Hulk zählen Zähne. Eins, zwei, viele! Alle sauber machen!",
-            "Hulk nicht mögen Sockenmonster. Hulk nicht mögen Zahnmonster. Hulk mögen $n!",
-            "Hulk ganz groß. Monster ganz klein. Hahaha!",
-            "Hulk hören Monster lachen. Hulk nicht lachen. Hulk putzen!",
-            "Bürste klein. Hulk groß. Trotzdem Hulk Bürste lieb!",
-            "Hulk Zahnpasta essen? Nein! Zahnpasta für Zähne! Hulk lernen.",
-            "Grün ist gut. Grüne Zähne nicht gut. Weiße Zähne gut!",
-            "Hulk hauen Boss-Monster! Bumm! Boss weg!",
-            "Hulk Freund von $n. Freunde putzen zusammen!",
-            "Wer stärkster Putzer? $n stärkster Putzer! Hulk sagen das!",
-            "Hulk Hose kaputt. Egal! Zähne wichtiger!",
-            "Hulk brüllen: Raaah! Monster weglaufen!",
-            "Erst oben putzen. Dann unten putzen. Hulk schlau!",
+            "Brocki ist da! Brocki muss Monster jagen!",
+            "Hallo $n! Brocki und $n jagen Monster. Zusammen!",
+            "Brocki stark! $n auch stark! Monster nicht stark!",
+            "Brocki hassen Zuckermonster! Brocki machen Monster zu Kieselstein!",
+            "Brocki brummig! Monster in Zahn von $n! Grrr!",
+            "Brocki putzen! Schrubb, schrubb, schrubb!",
+            "$n Bürste nehmen. Brocki Monster hauen.",
+            "Brocki mögen saubere Zähne. Brocki nicht mögen Karies!",
+            "Grrr! Brocki riechen Monster hinten bei Backenzahn!",
+            "Brocki haben große Fäuste. $n haben große Zahnbürste!",
+            "Brocki nicht kitzeln! Brocki sonst lachen! Hahaha!",
+            "Brocki froh. $n gut putzen. Brocki stolz!",
+            "Monster rennen weg! Brocki und $n gewinnen!",
+            "Brocki müde. Aber erst Zähne putzen. Dann Brocki schlafen.",
+            "Brocki Hunger! Aber Brocki nicht essen Zucker. Zucker macht Monster!",
+            "Brocki zählen Zähne. Eins, zwei, viele! Alle sauber machen!",
+            "Brocki nicht mögen Sockenmonster. Brocki nicht mögen Zahnmonster. Brocki mögen $n!",
+            "Brocki ganz groß. Monster ganz klein. Hahaha!",
+            "Brocki hören Monster lachen. Brocki nicht lachen. Brocki putzen!",
+            "Bürste klein. Brocki groß. Trotzdem Brocki Bürste lieb!",
+            "Brocki Zahnpasta essen? Nein! Zahnpasta für Zähne! Brocki lernen.",
+            "Brocki aus Stein. Stein ist hart. Zähne auch hart. Brocki passen auf Zähne auf!",
+            "Brocki hauen Boss-Monster! Bumm! Boss weg!",
+            "Brocki Freund von $n. Freunde putzen zusammen!",
+            "Wer stärkster Putzer? $n stärkster Putzer! Brocki sagen das!",
+            "Brocki Kristall leuchten! Kristall sagen: Zähne putzen!",
+            "Brocki brüllen: Raaah! Monster weglaufen!",
+            "Erst oben putzen. Dann unten putzen. Brocki schlau!",
         )
     }
 
-    /** Der Monster-Trainer will alle Zahn-Monster fangen und sammelt sie im Album. */
-    private fun trainer(c: Child): List<String> {
+    /** Graf Zahnula (seit 26.12.2026 statt des Monster-Trainers) ist ein freundlicher Vampir, der blitzblanke Zähne liebt. */
+    private fun zahnula(c: Child): List<String> {
         val n = c.name
         val count = c.stickers.size
         return buildList {
-            add("Hallo $n! Wir schnappen sie alle! Alle Zahn-Monster!")
-            add("Ich will der allerbeste Monster-Trainer werden! Und du, $n?")
-            add("Ein wildes Zuckermonster erscheint! $n, ich wähle dich!")
-            add("Zahnbürste, ich wähle dich! Los, $n, Schrubb-Attacke!")
-            add("Unser Abenteuer beginnt, $n! Auf zur Monsterjagd!")
-            add("Fangball bereit! Heute schnappen wir uns ein seltenes Monster!")
-            add("Es ist sehr effektiv! Dein Putzen haut die Monster um!")
-            add("Ein echter Monster-Trainer putzt morgens und abends, $n!")
-            add("Schnapp sie dir alle, $n! Jedes einzelne Zahn-Monster!")
-            add("Im hohen Gras hinter den Backenzähnen verstecken sich Monster!")
-            add("$n, du bist schon ein richtiger Monster-Meister!")
-            add("Mein Fangball wackelt. Da steckt bestimmt ein Monster drin!")
-            add("Zuckermonster benutzt Klebe-Attacke! Wir kontern mit Schaum-Strahl!")
-            add("Das Karies-Monster ist verwirrt! Jetzt, $n, schrubb es weg!")
-            add("Ein Riesen-Boss! Das wird ein harter Kampf. Bleib stark, $n!")
-            add("Deine Zahnbürste entwickelt sich! Sie wird zur Super-Zahnbürste!")
-            add("Ich trage meine Kappe immer verkehrt herum, wenn es ernst wird!")
-            add("Wir sind ein Team, $n! Du und ich und die Zahnbürste!")
-            add("Unser Ziel: jeden Morgen und jeden Abend Monster schnappen!")
-            add("Wildes Monster flieht! Das war knapp, $n. Gleich nochmal!")
-            add("Ich habe von einem ganz seltenen goldenen Monster gehört. Finden wir es?")
-            add("Ein guter Trainer kümmert sich um seine Zähne. Wie du, $n!")
-            add("Erst das Abenteuer, dann das Schlafen. Aber vorher Zähne putzen!")
-            add("Wir sind die Besten, wie keiner vor uns war!")
-            add("Monster-Arena eröffnet! $n gegen die Zuckerbande. Los!")
-            if (count > 0) add("Schon $count Monster im Album, $n! Wir schnappen sie alle!")
+            add("Guten Abend, $n! Ich bin Graf Zahnula, und ich liebe blitzblanke Zähne!")
+            add("Siehst du meine zwei Zähnchen? Die glänzen, weil ich jeden Abend putze.")
+            add("Ich putze nur bei Mondschein. Und heute putzt du mit mir, $n!")
+            add("Knoblauch mag ich nicht. Zuckermonster mag ich noch weniger!")
+            add("Mein Umhang ist rot wie Erdbeeren. Aber Zucker? Nein danke!")
+            add("Ich schlafe den ganzen Tag. Aber vorher putze ich meine Zähne!")
+            add("Muhahaha! Keine Sorge, das ist nur mein freundliches Lachen.")
+            add("Ein Graf braucht ein strahlendes Lächeln. Zeig mir deins, $n!")
+            add("Ich wittere Monster! Sie verstecken sich hinter deinem Backenzahn!")
+            add("Mein Schloss hat hundert Zimmer. Und in jedem liegt eine Zahnbürste.")
+            add("Fledermäuse sind meine Freunde. Zuckermonster sind es nicht!")
+            add("Mitternacht ist Putzzeit. Na gut, jetzt gerade ist auch Putzzeit!")
+            add("Ich trinke nur Tomatensaft. Und danach putze ich die Zähne!")
+            add("Zwei Minuten putzen, $n. Für einen Grafen ist das Ehrensache.")
+            add("Ich habe kein Spiegelbild, $n. Sag du mir, ob meine Zähne glänzen!")
+            add("Bitte nicht so viel Süßes! Davon bekommen sogar Vampire Löcher in den Zähnen.")
+            add("Huii, ich flattere los! Zusammen verjagen wir die Monster, $n!")
+            add("Ein echter Graf putzt oben, unten, vorne und hinten.")
+            add("Gute Nacht, Monster! Hallo, saubere Zähne!")
+            add("Mein Umhang wirbelt die Monster weg. Und deine Bürste schrubbt den Rest!")
+            if (count > 0) add("Schon $count Monster im Album, $n! In meinem Schloss ist noch viel Platz.")
         }
     }
 
-    /** Sprüche der zwölf Kostüme vom 21.12.2026; dazu kommen die normalen Sprüche, damit er nicht nur davon redet. */
     private val KostuemeNeu = setOf(Costume.ASTRONAUT, Costume.NINJA, Costume.DINO, Costume.ROBOTER, Costume.RITTER, Costume.HAI,
         Costume.MAGIER, Costume.FEUERWEHR, Costume.PHARAO, Costume.EISCREME, Costume.BLITZ, Costume.PILOT)
 
@@ -560,20 +555,28 @@ private object Greetings {
 
     fun poke(c: Child, suit: Costume = Costume.GOLD): String = pickFresh(
         when (suit) {
-            Costume.FLEDERMAUS -> fledermaus(c)
-            Costume.RIESE -> riese(c)
-            Costume.TRAINER -> trainer(c)
+            Costume.FLEDERMAUS -> Marken.fledermaus(c)
+            Costume.RIESE -> Marken.riese(c)
+            Costume.TRAINER -> Marken.trainer(c)
+            Costume.WERWOLF -> werwolf(c)
+            Costume.BROCKI -> brocki(c)
+            Costume.ZAHNULA -> zahnula(c)
             in KostuemeNeu -> kostuem(c, suit) + kostuem(c, suit) + pokes(c)
-            else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) + (if (suit == Costume.DARTH) darth(c).drop(1) else emptyList())
+            else -> pokes(c) + (if (c.hasJokes) Jokes + Jokes else emptyList()) +
+                (if (suit == Costume.DARTH) Marken.darth(c).drop(1) else if (suit == Costume.WHITE) white(c).drop(1) else emptyList())
         },
     )
 
-    /** Darth Bürsti begrüßt immer mit seinem Spruch von der strahlenden Seite der Macht; die Helden-Anzüge reden auf ihre Art. */
+    /** Darth Bürsti und White Bürsti begrüßen immer mit ihrem ersten Spruch; die Helden-Anzüge reden auf ihre Art. */
     fun next(c: Child, suit: Costume = Costume.GOLD): String = when (suit) {
-        Costume.DARTH -> darth(c).first()
-        Costume.FLEDERMAUS -> pickFresh(fledermaus(c))
-        Costume.RIESE -> pickFresh(riese(c))
-        Costume.TRAINER -> pickFresh(trainer(c))
+        Costume.DARTH -> Marken.darth(c).firstOrNull() ?: pickFresh(all(c))
+        Costume.FLEDERMAUS -> pickFresh(Marken.fledermaus(c).ifEmpty { all(c) })
+        Costume.RIESE -> pickFresh(Marken.riese(c).ifEmpty { all(c) })
+        Costume.TRAINER -> pickFresh(Marken.trainer(c).ifEmpty { all(c) })
+        Costume.WHITE -> white(c).first()
+        Costume.WERWOLF -> pickFresh(werwolf(c))
+        Costume.BROCKI -> pickFresh(brocki(c))
+        Costume.ZAHNULA -> pickFresh(zahnula(c))
         in KostuemeNeu -> pickFresh(kostuem(c, suit) + all(c))
         else -> pickFresh(all(c))
     }

@@ -54,6 +54,9 @@ object M {
 
 val Lilita = FontFamily(Font(R.font.lilita_one))
 
+/** Comic-Schrift nur für die Rufe der Signature-Moves (RUMMS!, BUMM! …), Konnis Wahl vom 26.12.2026. */
+val Bangers = FontFamily(Font(R.font.bangers))
+
 @OptIn(ExperimentalTextApi::class)
 val Nunito = FontFamily(
     Font(R.font.nunito, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),

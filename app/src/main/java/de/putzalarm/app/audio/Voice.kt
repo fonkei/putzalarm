@@ -196,7 +196,9 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
      * Ansage. Unterbricht, was gerade läuft. [role] wählt die aufgenommene Stimme ("buersti" oder "darth");
      * [pitch] gilt für die Teile, die die Gerätestimme spricht.
      */
-    fun say(text: String, pitch: Float = 1f, role: String = "buersti") {
+    fun say(shown: String, pitch: Float = 1f, role: String = "buersti") {
+        // Englische Wörter mitten im Satz in Lautschrift, z. B. „White Bürsti“ (26.12.2026) wie „Weit Bürsti“
+        val text = Wortlaut.entries.fold(shown) { s, (en, de) -> s.replace(en, de) }
         halt()
         sayPitch = pitch
         val rec = recorded[role].orEmpty()
@@ -305,8 +307,10 @@ class Voice(context: Context) : TextToSpeech.OnInitListener {
          * Tablet-Test 22.12.2026 (Spracherkennung): „Hallk Smesch“ klang wie „Hikesmesh“, „Halk Smäsch“ wird als „Halk Smash“ erkannt.
          * „Leeser-Disko“ klang wie „Lisa Disko“; normal geschrieben spricht die Stimme „Laser-Disco“ richtig, deshalb kein Eintrag mehr.
          */
-        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "hulk smash" to "Halk Smäsch!", "pokéball los" to "Pohkebal, los!",
-            "laserstrahl" to "Leeserstrahl!")
+        /** Englische Wörter, die mitten in deutschen Sätzen stehen, und wie die deutsche Stimme sie sprechen soll. */
+        val Wortlaut = mapOf("White Bürsti" to "Weit Bürsti")
+
+        val Lautschrift = mapOf("six seven" to "Sicks sewwen!", "laserstrahl" to "Leeserstrahl!") + de.putzalarm.app.Marken.lautschrift
 
         /** Installierte deutsche Stimmen einer Sprachausgabe. */
         private fun germanVoices(t: TextToSpeech) = runCatching {
