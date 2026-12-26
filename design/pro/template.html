@@ -842,9 +842,9 @@ for(const [k,s] of SIDES){ // Fell-Stulpen an Händen und Füßen
   const h=new THREE.Mesh(new THREE.TorusGeometry(.12,.05,10,28),new THREE.MeshStandardMaterial({color:WW.light,roughness:1}));h.rotation.x=Math.PI/2;h.position.y=-.38;kpart('fledermaus',B['fa'+k],h);
   const sh=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.05,.18,8),PM(0x5a5045,{roughness:.8}));c.position.set(s*(.12+i*.02),.12-i*.04,-.06+i*.05);c.rotation.z=-s*(.9+i*.15);sh.add(c);}kpart('fledermaus',B['ua'+k],sh);
   const f=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,10,28),new THREE.MeshStandardMaterial({color:WW.light,roughness:1}));f.rotation.x=Math.PI/2;f.position.y=-.3;kpart('fledermaus',B['sn'+k],f);}
-{ // flauschiger Schwanz, schaut seitlich unter dem Umhang hervor
+{ // flauschiger Schwanz, biegt sich hinter dem Rücken nach oben (nicht seitlich auf Hüfthöhe)
   const g=new THREE.Group();const m=PM(WW.fur,{roughness:.8});const tip=PM(WW.light,{roughness:.9});
-  const pts=[V3(0,0,-.25),V3(.25,-.12,-.4),V3(.5,-.05,-.35),V3(.62,.15,-.2)];const c=new THREE.CatmullRomCurve3(pts);
+  const pts=[V3(0,-.02,-.24),V3(.14,-.2,-.48),V3(.32,-.02,-.62),V3(.4,.3,-.58)];const c=new THREE.CatmullRomCurve3(pts);
   for(let i=0;i<9;i++){const t=i/8,p=c.getPointAt(t);const b=ball(.09+.05*Math.sin(t*Math.PI),i>6?tip:m);b.position.copy(p);g.add(b);}
   kpart('fledermaus',B.hips,g);}
 
