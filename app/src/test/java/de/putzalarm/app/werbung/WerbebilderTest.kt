@@ -73,12 +73,12 @@ class WerbebilderTest {
     private fun sample(name: String = "Lena", costume: String = "gold") = Child(
         id = "werbung", name = name, age = 5,
         avatar = 0, stickers = (0 until 40).toList() + listOf(64, 66), monsters = 1480,
-        sessions = (0 until 30).map { System.currentTimeMillis() - it * day / 2 }, stars = 900, costume = costume, cape = 0,
+        sessions = (0 until 30).map { System.currentTimeMillis() - it * day / 2 }, stars = System.getenv("WERBE_STERNE")?.toIntOrNull() ?: 900, costume = costume, cape = 0,
         bossWins = listOf(0, 1, 2), giantWins = listOf(0, 1, 2, 3, 8, 9), mapSteps = 14,
         chases = (0 until 20).associateWith { it * 2 },
     )
 
-    private fun brushing(child: Child, giant: de.putzalarm.app.data.Giant? = null, prefix: String, every: Long, total: Long, keep: (Int) -> Boolean = { true }) {
+    private fun brushing(child: Child, giant: de.putzalarm.app.data.Giant? = null, prefix: String, every: Long, total: Long, keep: (de.putzalarm.app.ui.screens.SuperMove) -> Boolean = { true }) {
         val prefs = ctx.getSharedPreferences("supermove_test", android.content.Context.MODE_PRIVATE)
         System.getenv("WERBE_START")?.toIntOrNull()?.let { prefs.edit().putInt("next", it).commit() }
         show(child.outfit) {
@@ -90,8 +90,9 @@ class WerbebilderTest {
         var t = 0L
         while (t < total) {
             advance(every); t += every
-            val move = (prefs.getInt("next", 0) - 1).mod(de.putzalarm.app.ui.screens.SuperMove.entries.size)
-            if (keep(move)) shot("%s_%02d_%06d".format(prefix, move, t))
+            val all = de.putzalarm.app.ui.screens.SuperMove.entries.filter { it.costume in de.putzalarm.app.ui.art.Costume.Available }
+            val move = all[(prefs.getInt("next", 0) - 1).mod(all.size)]
+            if (keep(move)) shot("%s_%s_%06d".format(prefix, move.costume.key, t))
         }
     }
 
@@ -99,12 +100,10 @@ class WerbebilderTest {
 
     @Test fun riesenboss() = brushing(sample(), de.putzalarm.app.data.Giants[8], prefix = "riesenboss", every = 1000, total = 90000)
 
-    /** Testprofil „Test“ zeigt alle Signature-Moves nacheinander; Markenfiguren werden ausgelassen. */
+    /** Testprofil „Test“ zeigt alle Signature-Moves nacheinander (in der Playstore-Version ohne Marken-Figuren: -Pplaystore). */
     @Test fun attacken() {
-        val brands = setOf("riese", "darth", "spinne", "fledermaus", "trainer")
-        val moves = de.putzalarm.app.ui.screens.SuperMove.entries
         brushing(sample("Test"), prefix = "attacke", every = (System.getenv("WERBE_TAKT") ?: "400").toLong(), total = (System.getenv("WERBE_DAUER") ?: "118000").toLong(),
-            keep = { m -> m >= 0 && moves[m % moves.size].costume.key !in brands })
+            keep = { m -> m.costume in de.putzalarm.app.ui.art.Costume.Available })
     }
 
     @Test fun start() {
