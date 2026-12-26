@@ -133,7 +133,7 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="c-spinne" aria-pressed="false">Nashorn Rumms</button>
         <button type="button" id="c-weihnacht" aria-pressed="false">Weihnachtsmann</button>
         <button type="button" id="c-einhorn" aria-pressed="false">Einhorn</button>
-        <button type="button" id="c-fledermaus" aria-pressed="false">Fledermaus-Held</button>
+        <button type="button" id="c-fledermaus" aria-pressed="false">Werwolf Wuffi</button>
         <button type="button" id="c-riese" aria-pressed="false">Fels-Riese Brocki</button>
         <button type="button" id="c-trainer" aria-pressed="false">Graf Zahnula</button>
         <button type="button" id="c-astronaut" aria-pressed="false">Astronaut <b class="neu">NEU</b></button>
@@ -1063,42 +1063,41 @@ for(const [k,s] of SIDES){ // goldene Hufkante
 // =====================================================================
 // NOCH MEHR KOSTÜME (Dezember 2026, zweite Runde): Fledermaus-Held, grüner Muskel-Riese, Monster-Trainer
 // =====================================================================
-// ---------- Fledermaus-Held: dunkler Anzug, Maske mit spitzen Ohren, gelbes Brustzeichen mit Fledermaus, Gürtel mit Taschen
-const FM={suit:0x30333d,dark:0x121318,yellow:0xffd23f};
-const fmTorso=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);
-  // feine Panzer-Nähte
-  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=4;for(const u of [.12,.38,.62,.88]){x.beginPath();x.moveTo(u*512,rowOf(vOf(torsoPts,1.5)));x.lineTo(u*512,rowOf(vOf(torsoPts,2.4)));x.stroke();}
-  band(x,torsoPts,1.08,1.5,hex(FM.dark));band(x,torsoPts,2.55,2.95,hex(FM.dark));});
-const fmArm=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,armPts,-.96,-.5,hex(FM.dark));});
-const fmLeg=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,legPts,-.3,.12,hex(FM.dark));});
-const batShape=(()=>{ // Fledermaus mit ausgebreiteten Flügeln (rechte Hälfte, dann gespiegelt)
-  const R=[[0,.16],[.07,.17],[.11,.38],[.15,.13],[.3,.12],[.55,.2],[.8,.33],[1,.42],[.95,.16],[.86,.04],[.78,-.06],[.68,0],[.58,-.06],[.48,-.18],[.36,-.1],[.24,-.18],[.14,-.3],[.06,-.46],[0,-.38]];
-  const s=new THREE.Shape();s.moveTo(0,R[0][1]);for(const [x,y] of R)s.lineTo(x,y);for(let i=R.length-2;i>=1;i--)s.lineTo(-R[i][0],R[i][1]);s.lineTo(0,R[0][1]);return s;})();
-{ // Brustzeichen: gelbes Oval mit schwarzer Fledermaus
-  const g=new THREE.Group();g.position.set(0,.14,.335);g.rotation.x=-.08;
-  const ov=new THREE.Shape();ov.absellipse(0,0,.2,.12,0,Math.PI*2,false,0);
-  const o=slab(ov,.02,.015,PM(FM.yellow,{roughness:.25,clearcoat:1}));g.add(o);
-  const bat=slab(batShape,.02,.008,PM(FM.dark,{roughness:.35}));bat.scale.set(.17,.17,1);bat.position.z=.025;g.add(bat);
-  kpart('fledermaus',B.chest,g);}
-{ // Gürtel mit Taschen und Schnalle
-  const g=new THREE.Group();const y=PM(FM.yellow,{metalness:.5,roughness:.3});
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.05,12,56),y);belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=.06;g.add(belt);
-  for(const a of [-1.15,-.65,.65,1.15,2.2,-2.2]){const p=roundBox(.1,.12,.07,.025,y);p.position.set(Math.sin(a)*.385,.04,Math.cos(a)*.205);p.rotation.y=a;g.add(p);}
-  const buckle=roundBox(.16,.13,.05,.03,PM(0xfff1a8,{metalness:.9,roughness:.15}));buckle.position.set(0,.06,.215);g.add(buckle);
-  const bb=slab(batShape,.01,.005,PM(FM.dark));bb.scale.set(.06,.06,1);bb.position.set(0,.06,.245);g.add(bb);
-  kpart('fledermaus',B.spine,g);}
-{ // Maske: deckt Stirn und Seiten ab, Mund und Kinn bleiben frei, zwei spitze Ohren
-  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35,clearcoat:.8});
-  const top=roundBox(.7,.58,.35,.16,m);top.position.set(0,.21,0);g.add(top);
-  for(const s of [-1,1]){const side=roundBox(.14,.6,.35,.06,m);side.position.set(s*.285,-.06,0);g.add(side);
-    const ear=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,LO?12:20),m);ear.scale.z=.55;ear.position.set(s*.22,.58,-.01);ear.rotation.z=-s*.08;g.add(ear);}
-  // Nasenstück zwischen den Augen
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,4),m);nose.rotation.set(Math.PI,0,0);nose.scale.z=.5;nose.position.set(0,-.07,.155);g.add(nose);
-  kpart('fledermaus',headG,g);}
-for(const [k,s] of SIDES){ // Armschienen mit drei Zacken außen
-  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35});
-  for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,8),m);f.position.set(s*.1,-.12-i*.08,-.01);f.rotation.z=s*-(Math.PI/2+.5);g.add(f);}
-  kpart('fledermaus',B['fa'+k],g);}
+const rndS=(seed)=>{let s=seed;return()=>{s=(s*9301+49297)%233280;return s/233280;};};
+// ---------- Werwolf Wuffi (seit 26.12.2026 statt des Fledermaus-Helden, Schlüssel fledermaus bleibt): freundlich, graubraunes Fell mit hellem Bauch, Wolfs-Kapuze mit Schnauze und Ohren, flauschiger Schwanz
+const WW={fur:0x7d7468,light:0xe8e2d8,dark:0x4e463d};
+const wwTex=(belly)=>tex(x=>{x.fillStyle=hex(WW.fur);x.fillRect(0,0,512,512);const r=rndS(21);
+  if(belly){const r0=rowOf(vOf(torsoPts,2.6)),r1=rowOf(vOf(torsoPts,1.3));x.fillStyle=hex(WW.light);x.beginPath();x.ellipse(0,(r0+r1)/2,90,(r1-r0)/2,0,0,7);x.fill();x.beginPath();x.ellipse(512,(r0+r1)/2,90,(r1-r0)/2,0,0,7);x.fill();}
+  x.strokeStyle='rgba(40,30,20,.35)';x.lineWidth=3;for(let i=0;i<220;i++){const px=r()*512,py=r()*512;x.beginPath();x.moveTo(px,py);x.lineTo(px+3,py+11);x.stroke();}});
+const wwTorso=wwTex(true),wwArm=wwTex(),wwLeg=wwTex();
+{ const g=new THREE.Group();const m=PM(WW.fur,{roughness:.8,clearcoat:.1}),inner=PM(WW.light,{roughness:.9});
+  const top=roundBox(.72,.42,.38,.17,m);top.position.set(0,.3,-.02);g.add(top);
+  for(const s of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,4),m);ear.rotation.y=Math.PI/4;ear.scale.z=.5;ear.position.set(s*.27,.62,-.06);ear.rotation.z=-s*.45;g.add(ear);
+    const ein=new THREE.Mesh(new THREE.ConeGeometry(.065,.17,4),inner);ein.rotation.y=Math.PI/4;ein.scale.z=.3;ein.position.set(s*.265,.6,-.01);ein.rotation.z=-s*.45;g.add(ein);
+    const side=roundBox(.12,.5,.36,.05,m);side.position.set(s*.31,0,-.02);g.add(side);
+    // flauschige Wangen-Büschel
+    const tuft=ball(.09,inner);tuft.scale.set(.6,1,.6);tuft.position.set(s*.36,-.12,.08);g.add(tuft);}
+  const sn=roundBox(.3,.2,.3,.09,m);sn.position.set(0,.43,.2);g.add(sn);
+  const snl=roundBox(.22,.08,.2,.04,inner);snl.position.set(0,.35,.25);g.add(snl);
+  const nose=ball(.05,PM(0x16161c,{clearcoat:1,roughness:.1}));nose.scale.set(1.2,.8,.8);nose.position.set(0,.48,.42);g.add(nose);
+  const tongue=ball(.035,PM(0xff7fa0));tongue.scale.set(1,.5,.6);tongue.position.set(0,.31,.33);g.add(tongue);
+  const sp=PM(0x5a5045,{roughness:.8});for(let i=0;i<9;i++){const a=-1.25+i*(2.5/8);const c=new THREE.Mesh(new THREE.ConeGeometry(.05,.17,8),sp);
+    c.position.set(Math.sin(a)*.36,.1+Math.cos(a)*.42,-.02);c.rotation.z=-a;g.add(c);}
+  kpart('fledermaus',headG,g,true);
+  const col=new THREE.Mesh(new THREE.TorusGeometry(.2,.09,12,40),new THREE.MeshStandardMaterial({color:WW.light,roughness:1}));col.rotation.x=Math.PI/2;col.scale.set(1.3,.9,1);col.position.y=.6;kpart('fledermaus',B.chest,col);
+  // Mond-Pfote auf der Brust: gelbe Pfote
+  const pw=new THREE.Group();pw.position.set(0,.12,.37);const yl=PM(0xffd23f,{clearcoat:1,roughness:.2});
+  const palm=ball(.06,yl);palm.scale.set(1.2,1,.35);pw.add(palm);for(let i=0;i<4;i++){const a=-.9+i*.6,t=ball(.028,yl);t.scale.z=.4;t.position.set(Math.sin(a)*.09,Math.cos(a)*.085,0);pw.add(t);}
+  kpart('fledermaus',B.chest,pw);}
+for(const [k,s] of SIDES){ // Fell-Stulpen an Händen und Füßen
+  const h=new THREE.Mesh(new THREE.TorusGeometry(.12,.05,10,28),new THREE.MeshStandardMaterial({color:WW.light,roughness:1}));h.rotation.x=Math.PI/2;h.position.y=-.38;kpart('fledermaus',B['fa'+k],h);
+  const sh=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.05,.18,8),PM(0x5a5045,{roughness:.8}));c.position.set(s*(.12+i*.02),.12-i*.04,-.06+i*.05);c.rotation.z=-s*(.9+i*.15);sh.add(c);}kpart('fledermaus',B['ua'+k],sh);
+  const f=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,10,28),new THREE.MeshStandardMaterial({color:WW.light,roughness:1}));f.rotation.x=Math.PI/2;f.position.y=-.3;kpart('fledermaus',B['sn'+k],f);}
+{ // flauschiger Schwanz, schaut seitlich unter dem Umhang hervor
+  const g=new THREE.Group();const m=PM(WW.fur,{roughness:.8});const tip=PM(WW.light,{roughness:.9});
+  const pts=[V3(0,0,-.25),V3(.25,-.12,-.4),V3(.5,-.05,-.35),V3(.62,.15,-.2)];const c=new THREE.CatmullRomCurve3(pts);
+  for(let i=0;i<9;i++){const t=i/8,p=c.getPointAt(t);const b=ball(.09+.05*Math.sin(t*Math.PI),i>6?tip:m);b.position.copy(p);g.add(b);}
+  kpart('fledermaus',B.hips,g);}
 
 // ---------- Fels-Riese Brocki (seit 26.12.2026 statt des grünen Muskel-Riesen, eigene Figur): Haut aus blaugrauem Stein mit
 // Moos-Flecken, leuchtende blaue Kristalle auf Kopf und Schultern, braune Leder-Shorts mit Naht, Seil-Gürtel, große Stein-Fäuste
@@ -1612,7 +1611,7 @@ const KSKIN={
   spinne:{torso:nhTorso,arm:nhArm,leg:nhLeg,chest:NH.skin,elbow:NH.skin,knee:NH.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.45},
   weihnacht:{chest:SANTA.red,belt:false,emblem:false,cuffs:false,rough:.7},
   einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
-  fledermaus:{torso:fmTorso,arm:fmArm,leg:fmLeg,chest:FM.suit,elbow:FM.dark,knee:FM.suit,belt:false,emblem:false,cuffs:false,rough:.45},
+  fledermaus:{torso:wwTorso,arm:wwArm,leg:wwLeg,chest:WW.fur,elbow:WW.fur,knee:WW.fur,belt:false,emblem:false,cuffs:false,shaft:false,rough:.8},
   riese:{torso:grTorso,arm:grArm,leg:grLeg,chest:GR.skin,elbow:GR.skin,knee:GR.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
   trainer:{torso:vpTorso,arm:vpArm,leg:vpLeg,chest:VP.coat,elbow:VP.coat,knee:0x16161c,belt:false,emblem:false,cuffs:false,shaft:false,rough:.45},
   // 21.12.2026
@@ -1646,7 +1645,7 @@ const COSTUMES={
   weihnacht:{suit:0xc8102e,suitM:.02,trim:0xffc928,cape:0x1e8a3c,head:0x3ee0b0,boot:0x16161c,glove:0xffffff,b:'#c8102e',neon:false},
   einhorn:{suit:0xfbf7ff,suitM:.1,trim:0xc49bff,cape:0xffa8d2,head:0x3ee0b0,boot:0xc49bff,glove:0xffffff,b:'#a98bff',neon:false},
   // Zweite Runde Dezember 2026
-  fledermaus:{suit:0x30333d,suitM:.15,trim:0xffd23f,cape:0x15161c,head:0x3ee0b0,boot:0x15161c,glove:0x15161c,b:'#30333d',neon:false,mask:0x0c0d11,nomask:true,browZ:.205,noTop:true,sheen:0x6a7080},
+  fledermaus:{suit:0x7d7468,suitM:.02,trim:0xffe0c4,cape:0x2f6bff,head:0x3ee0b0,boot:0x4e463d,glove:0x7d7468,b:"#7d7468",neon:false,nomask:true,noTop:true,browZ:.205,sheen:0xffd0a0},
   riese:{suit:0x8e939e,suitM:.02,trim:0x6a707c,cape:0x2f8ac8,head:0x8e939e,boot:0x8e939e,glove:0x8e939e,b:'#8e939e',neon:false,mask:0x6a707c,nomask:true,big:1.95,noTop:true,sheen:0x9fe8ff},
   trainer:{suit:0x23202e,suitM:.05,trim:0xd7262b,cape:0xd7262b,head:0x3ee0b0,boot:0x16161c,glove:0xffffff,b:'#d7262b',neon:false,nomask:true,noTop:true,sheen:0xff9090},
   // 21.12.2026: zwölf neue Kostüme

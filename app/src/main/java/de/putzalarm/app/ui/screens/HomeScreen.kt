@@ -350,35 +350,30 @@ private object Greetings {
         "Mein Superhelm glänzt. Gleich glänzen auch deine Zähne!",
     )
 
-    /** Der Fledermaus-Held spricht tief, kurz und geheimnisvoll. */
+    /** Werwolf Wuffi (seit 26.12.2026 statt des Fledermaus-Helden): ein freundlicher, verspielter Wolf, der den Mond anheult. */
     private fun fledermaus(c: Child): List<String> {
         val n = c.name
         return listOf(
-            "Ich bin die Nacht. Und in der Nacht putzen wir Zähne, $n.",
-            "Hallo $n. Die Zuckermonster zittern, wenn sie mein Zeichen sehen.",
-            "Das Fledermaus-Signal leuchtet! In deinem Mund sind Monster, $n.",
-            "Ich habe ein Geheimversteck. Darin liegen tausend Zahnbürsten.",
-            "Ein Held braucht keine Superkräfte, $n. Nur eine Zahnbürste und Mut.",
-            "In meinem Gürtel steckt alles, was ein Held braucht. Sogar Zahnpasta.",
-            "Kein Monster entkommt mir. Kein einziges.",
-            "Die Stadt schläft, $n. Aber vorher werden die Zähne geputzt.",
-            "Ich arbeite im Dunkeln. Aber deine Zähne sollen strahlen.",
-            "Gute Arbeit, $n. Du wärst ein guter Partner für mich.",
-            "Übrigens, ich habe ein Karies-Monster hinter deinem Backenzahn entdeckt.",
-            "Na na na na na na na na, Zahn-Held! Bereit, $n?",
-            "Ich bin nicht der Held, den die Monster wollen. Aber der, den deine Zähne brauchen.",
-            "Mein Umhang ist schwarz. Deine Zähne werden weiß. So gehört sich das.",
-            "Jede Nacht beschütze ich die Stadt. Heute beschütze ich deine Zähne, $n.",
-            "Die Monster fragen sich: Wer ist dieser dunkle Ritter mit der Zahnbürste?",
-            "Hast du das gehört, $n? Da kichert ein Karies-Monster. Nicht mehr lange.",
-            "Ich habe ein Fledermaus-Auto, ein Fledermaus-Flugzeug und eine Fledermaus-Zahnbürste.",
-            "Fledermäuse hängen kopfüber. Zahnmonster hängen bald gar nicht mehr.",
-            "Warum ich eine Maske trage? Damit die Monster nicht wissen, wer sie verjagt.",
-            "Der Schurke heute heißt Zucker-Joker. Wir schnappen ihn, $n.",
-            "Ein Held gibt niemals auf. Auch nicht bei den hintersten Backenzähnen.",
-            "Ich sehe alles, $n. Auch den Krümel zwischen deinen Zähnen.",
-            "Die Nacht ist dunkel. Dein Lächeln wird hell.",
-            "Zwei Minuten. Mehr brauche ich nicht. Mit dir an meiner Seite, $n.",
+            "Ahuuu! Hallo $n, ich bin Wuffi! Zeit für die Monsterjagd!",
+            "Ich habe eine super Nase. Ich rieche jedes Zuckermonster, $n!",
+            "Wenn der Mond scheint, heule ich. Und dann putze ich meine Zähne!",
+            "Wölfe haben starke Zähne. Damit das so bleibt, putzen wir sie!",
+            "Wuff! Ich meine: Los geht's, $n!",
+            "Mein Fell ist flauschig, aber meine Zähne sind blitzblank.",
+            "Ich wedle mit dem Schwanz, wenn du gut putzt, $n!",
+            "Ahuuu! Die Monster zittern, wenn sie mich heulen hören!",
+            "Ein Wolf ist nie allein. Du und ich, wir sind ein Rudel, $n!",
+            "Schnüffel, schnüffel. Da hinten am Backenzahn sitzt ein Monster!",
+            "Ich bin ein Werwolf, aber ein ganz lieber. Ich mag nur keine Karies!",
+            "Knochen kauen ist toll. Zähne putzen ist noch besser!",
+            "Mein Lieblingsessen? Alles, außer Zuckermonster!",
+            "Ich habe große Ohren. Ich höre die Monster kichern, $n!",
+            "Bei Vollmond werde ich ein Wolf. Beim Putzen werde ich ein Held!",
+            "Zwei Minuten putzen. Das schafft unser Rudel locker!",
+            "Kratz, kratz! Nein, nicht kratzen, schrubben, $n!",
+            "Ahuuu! Saubere Zähne sind das Schönste für einen Wolf!",
+            "Mein Heulen pustet die Monster weg. Und deine Bürste holt den Rest!",
+            "Gute Arbeit, $n! Dafür gibt es ein ganz lautes Ahuuu!",
         )
     }
 

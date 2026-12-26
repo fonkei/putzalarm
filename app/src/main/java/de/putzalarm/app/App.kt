@@ -126,10 +126,10 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
     LaunchedEffect(costume, gear) { withContext(Dispatchers.Default) { Sprites.preload(costume, gear) } }
 
     // Darth Bürsti spricht mit tiefer Stimme (eigene Aufnahmen, sonst tiefe Gerätestimme),
-    // der Fledermaus-Held tief und rau, Brocki brummig, Graf Zahnula etwas tiefer
+    // Werwolf Wuffi etwas tiefer, Brocki brummig, Graf Zahnula etwas tiefer
     fun sayAs(suit: Costume, text: String) = when (suit) {
         Costume.DARTH -> voice.say(text, 0.62f, "darth")
-        Costume.FLEDERMAUS -> voice.say(text, 0.55f, "fledermaus")
+        Costume.FLEDERMAUS -> voice.say(text, 0.85f, "fledermaus")
         Costume.RIESE -> voice.say(text, 0.7f, "riese")
         Costume.TRAINER -> voice.say(text, 0.85f, "trainer")
         else -> voice.say(text)

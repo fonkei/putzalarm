@@ -85,8 +85,8 @@ enum class SuperMove(
     RAMMEN(Costume.SPINNE, 3.2f, 1.0f, SuperFate.PUSH, "Rumms!", HeroPose.RUN, HeroPose.STOMP, sweep = -1, sweepDur = 1.2f),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
-    FLEDERMAEUSE(Costume.FLEDERMAUS, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f),
-    UMHANG(Costume.TRAINER, 3.6f, 1.4f, SuperFate.SUCK, "Mitternachts-Wirbel!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.85f),
+    GEHEUL(Costume.FLEDERMAUS, 3.4f, 1.3f, SuperFate.OUT, "Ahuuuuu!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.85f),
+    FLEDERMAEUSE(Costume.TRAINER, 3.2f, 0.8f, SuperFate.PUSH, "Fledermaus-Schwarm!", HeroPose.JUBEL, sweep = -1, sweepDur = 1.4f, pitch = 0.85f),
     SCHWERELOS(Costume.ASTRONAUT, 3.6f, 1.0f, SuperFate.FLOAT, "Schwerkraft aus!", HeroPose.FLY, spread = 0.5f),
     WURFSTERNE(Costume.NINJA, 3.2f, 0.9f, SuperFate.POP, "Ninja-Sterne!", HeroPose.KARATE, spread = 1.0f),
     BRUELLER(Costume.DINO, 3.2f, 1.1f, SuperFate.OUT, "Roaaaar!", HeroPose.STOMP, pitch = 0.6f),
@@ -276,14 +276,16 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
         SuperMove.GESCHENKE -> drawVignette(Color(0xFFE0262F), 0.3f * a)
         SuperMove.REGENBOGEN -> drawVignette(Color(0xFFFFB3F0), 0.4f * a)
         SuperMove.FLEDERMAEUSE -> {
-            drawRect(Color(0xFF0C0A20), alpha = 0.45f * a)
-            // Vollmond oben links
-            drawCircle(Color(0xFFFFF4C2), 7f * u, Offset(w * 0.14f, h * 0.18f), alpha = 0.9f * a)
-        }
-        SuperMove.UMHANG -> {
-            // Mitternacht: dunkles Lila und ein Vollmond oben links
+            // Graf Zahnula: Mitternacht, dunkles Lila und ein Vollmond oben links
             drawRect(Color(0xFF1A0E2A), alpha = 0.42f * a)
             drawCircle(Color(0xFFFFF4C2), 7f * u, Offset(w * 0.14f, h * 0.18f), alpha = 0.9f * a)
+        }
+        SuperMove.GEHEUL -> {
+            // Werwolf Wuffi: Nacht mit großem Vollmond, zu dem er hochheult
+            drawRect(Color(0xFF0C1430), alpha = 0.45f * a)
+            drawCircle(Color(0xFFFFF4C2), 11f * u, Offset(w * 0.2f, h * 0.2f), alpha = 0.95f * a)
+            drawCircle(Color(0xFFEDE0A8), 2f * u, Offset(w * 0.2f - 3f * u, h * 0.2f - 2f * u), alpha = 0.8f * a)
+            drawCircle(Color(0xFFEDE0A8), 1.4f * u, Offset(w * 0.2f + 4f * u, h * 0.2f + 3f * u), alpha = 0.8f * a)
         }
         SuperMove.SCHWERELOS -> {
             drawRect(Color(0xFF050A28), alpha = 0.55f * a)
@@ -456,7 +458,15 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                 drawBat(Offset(x, y), (2.5f + hash(i, 2) * 2f) * u, sin(t * 30f + i * 1.7f))
             }
         }
-        SuperMove.UMHANG -> drawCapeVortex(t, w, h, u)
+        SuperMove.GEHEUL -> {
+            // Schallwellen aus Wuffis Schnauze, die alle Monster wegpusten
+            val mouth = m.hero(t, w, h, u).let { Offset(it.x, it.y - h * SuperMove.HeroHeight * 0.86f) }
+            if (t > m.hit - 0.4f) for (r in 0 until 4) {
+                val k = ((t - m.hit + 0.4f - r * 0.25f) / 1.1f)
+                if (k in 0f..1f) ring(mouth, k, w * 0.8f, u, Color(0xFFFFF4C2))
+            }
+            if (since > 0f && since < 1.4f) drawComicWord(word("AHUUU!", Color(0xFFFFD23F)), Offset(w * 0.5f, h * 0.24f), since, u)
+        }
         SuperMove.SCHWERELOS -> if (since > 0f && since < 1.4f) drawComicWord(word("SCHWEBEN!", Color(0xFF5AC8FA)), Offset(w * 0.45f, h * 0.2f), since, u)
         SuperMove.WURFSTERNE -> {
             val hand = superHand(game, w, h, u)
@@ -807,22 +817,31 @@ private fun DrawScope.drawPresent(c: Offset, s: Float, rot: Float, col: Color, u
     }
 }
 
+/** Kleine, freundliche Comic-Fledermaus (lila, große Augen, rosa Bäckchen), bewusst kein schwarzer Umriss wie ein Logo. */
 private fun DrawScope.drawBat(c: Offset, s: Float, flap: Float) {
-    val wing = s * (0.4f + 0.6f * abs(flap))
-    val bat = Path().apply {
-        moveTo(c.x, c.y)
-        quadraticBezierTo(c.x - s * 0.6f, c.y - wing, c.x - s * 1.4f, c.y - wing * 0.4f)
-        quadraticBezierTo(c.x - s * 0.9f, c.y + s * 0.1f, c.x - s * 0.3f, c.y + s * 0.35f)
-        lineTo(c.x, c.y + s * 0.2f)
-        lineTo(c.x + s * 0.3f, c.y + s * 0.35f)
-        quadraticBezierTo(c.x + s * 0.9f, c.y + s * 0.1f, c.x + s * 1.4f, c.y - wing * 0.4f)
-        quadraticBezierTo(c.x + s * 0.6f, c.y - wing, c.x, c.y)
-        close()
+    val body = Color(0xFF7A4FC8)
+    val wingC = Color(0xFF5A35A0)
+    val wing = s * (0.3f + 0.7f * abs(flap))
+    for (side in listOf(-1f, 1f)) {
+        val p = Path().apply {
+            moveTo(c.x + side * s * 0.25f, c.y - s * 0.1f)
+            quadraticBezierTo(c.x + side * s * 0.8f, c.y - wing, c.x + side * s * 1.3f, c.y - wing * 0.5f)
+            quadraticBezierTo(c.x + side * s * 1.1f, c.y + s * 0.15f, c.x + side * s * 0.85f, c.y + s * 0.05f)
+            quadraticBezierTo(c.x + side * s * 0.65f, c.y + s * 0.35f, c.x + side * s * 0.25f, c.y + s * 0.2f)
+            close()
+        }
+        drawPath(p, wingC)
+        // Öhrchen
+        drawCircle(body, s * 0.13f, c + Offset(side * s * 0.22f, -s * 0.38f))
     }
-    drawPath(bat, Color(0xFF1A1428))
-    drawCircle(Color(0xFF1A1428), s * 0.35f, c + Offset(0f, s * 0.05f))
-    drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(-s * 0.12f, 0f))
-    drawCircle(Color(0xFFFFD23F), s * 0.07f, c + Offset(s * 0.12f, 0f))
+    drawCircle(body, s * 0.42f, c)
+    for (side in listOf(-1f, 1f)) {
+        drawCircle(Color.White, s * 0.13f, c + Offset(side * s * 0.15f, -s * 0.05f))
+        drawCircle(M.Ink, s * 0.065f, c + Offset(side * s * 0.14f, -s * 0.03f))
+        drawCircle(Color(0xFFFF8FC8), s * 0.07f, c + Offset(side * s * 0.27f, s * 0.15f), alpha = 0.8f)
+    }
+    drawCircle(Color.White, s * 0.05f, c + Offset(-s * 0.05f, s * 0.24f))
+    drawCircle(Color.White, s * 0.05f, c + Offset(s * 0.05f, s * 0.24f))
 }
 
 private fun DrawScope.drawShuriken(c: Offset, r: Float, rot: Float) {
@@ -862,35 +881,6 @@ private fun DrawScope.drawBolt(top: Offset, bottom: Offset, u: Float, a: Float) 
 }
 
 /** Fangball: fliegt von der Hand hoch, klappt auf, saugt alle ein, klappt zu, wackelt und funkelt. */
-/** Graf Zahnula (26.12.2026, vorher Fangball): ein Umhang-Wirbel in Rot und Schwarz saugt alle Monster ein und verpufft mit Sternen. */
-private fun DrawScope.drawCapeVortex(t: Float, w: Float, h: Float, u: Float) {
-    if (t < 0.6f || t > 3.2f) return
-    val c = ballSpot(w, h)
-    val open = when {
-        t < 1.0f -> (t - 0.6f) / 0.4f
-        t < 2.3f -> 1f
-        t < 2.6f -> 1f - (t - 2.3f) / 0.3f
-        else -> 0f
-    }
-    val r = w * 0.16f * open
-    if (r > 0f) for (arm in 0 until 6) {
-        val path = Path()
-        for (i in 0..30) {
-            val k = i / 30f
-            val ang = arm / 6f * TAU + k * 4.2f - t * 7f
-            val p = c + Offset(cos(ang) * r * k, sin(ang) * r * k * 0.7f)
-            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
-        }
-        drawPath(path, if (arm % 2 == 0) Color(0xFFD7262B) else Color(0xFF23202E), alpha = 0.9f, style = Stroke((1.6f - (arm % 3) * 0.3f) * u, cap = StrokeCap.Round))
-    }
-    if (t > 2.6f) {
-        val s = ((t - 2.6f) / 0.4f).coerceAtMost(1f)
-        drawStar(c + Offset(0f, -3f * u), 3f * u * s)
-        drawSparkle(c + Offset(5f * u, -2f * u), 2f * u * s, Color.White)
-        drawSparkle(c + Offset(-5f * u, -1.5f * u), 1.6f * u * s, Color.White)
-    }
-}
-
 /**
  * Großes Comic-Wort, schräg, poppt auf und federt zurück.
  * Bleibt zwischen Zahnkarte/Uhr links (bis ~23u) und Blitz-Leiste rechts (ab w−21u),

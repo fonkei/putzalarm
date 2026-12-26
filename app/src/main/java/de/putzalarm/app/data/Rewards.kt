@@ -165,7 +165,7 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(720, Costume.EINHORN, "das Einhorn-Kostüm"),
     CostumeReward(960, Costume.WEIHNACHT, "das Weihnachtsmann-Kostüm"),
     // Zweite Runde Dezember 2026: drei Helden-Anzüge (nicht gemischt; wer beim Update schon mehr Sterne hatte, siehe placeHeroes)
-    CostumeReward(610, Costume.FLEDERMAUS, "der Fledermaus-Held-Anzug"),
+    CostumeReward(610, Costume.FLEDERMAUS, "Werwolf Wuffi"),
     CostumeReward(790, Costume.RIESE, "der Fels-Riese Brocki"),
     CostumeReward(1000, Costume.TRAINER, "Graf Zahnula, der freundliche Vampir"),
     // 21.12.2026: zwölf gemusterte Umhänge (nicht gemischt; Reihenfolge je Kind und Einreihen über den Stand beim Update,
