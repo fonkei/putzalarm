@@ -24,7 +24,7 @@ enum class HeroPose(val key: String, val frames: Int, val frameMs: Int) {
     SIXSEVEN("sixseven", 4, 188),
     // 21.12.2026: Fallrückzieher, nur für den Signature-Move im Fußball-Anzug (Bilder nur für dieses Kostüm)
     FALLRUECK("fallrueck", 8, 190),
-    // 21.12.2026: Netz-Schuss mit ausgestrecktem Arm, nur für den Signature-Move im Spinnen-Anzug
+    // 21.12.2026: nur für den Signature-Move im Spinnen-Anzug; seit 26.12.2026 Horn-Angriff von Nashorn Rumms (Name bleibt wegen der Bilder)
     NETZ("netz", 4, 300);
 
     companion object {

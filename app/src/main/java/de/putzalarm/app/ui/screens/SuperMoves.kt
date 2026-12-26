@@ -82,7 +82,7 @@ enum class SuperMove(
     FROST(Costume.EIS, 3.4f, 1.8f, SuperFate.POP, "Alles einfrieren!", HeroPose.WAVE, HeroPose.JUBEL, spread = 0.3f),
     FALLRUECKZIEHER(Costume.FUSSBALL, 3.2f, 0.95f, SuperFate.PUSH, "Fallrückzieher!", HeroPose.FALLRUECK, HeroPose.JUBEL, sweep = -1, sweepDur = 1.0f),
     PIROUETTE(Costume.BALLERINA, 3.4f, 1.8f, SuperFate.OUT, "Pirouette!", HeroPose.SPIN, heroX = 0.5f),
-    RAMMEN(Costume.SPINNE, 3.2f, 1.0f, SuperFate.PUSH, "Rumms!", HeroPose.RUN, HeroPose.STOMP, sweep = -1, sweepDur = 1.2f),
+    RAMMEN(Costume.SPINNE, 3.0f, 0.6f, SuperFate.PUSH, "Rumms!", HeroPose.NETZ, sweep = -1, sweepDur = 1.5f, heroX = 1.25f),
     GESCHENKE(Costume.WEIHNACHT, 3.4f, 1.5f, SuperFate.POP, "Ho ho ho! Geschenke-Regen!", HeroPose.JUBEL, HeroPose.WAVE, spread = 0.7f),
     REGENBOGEN(Costume.EINHORN, 3.4f, 1.0f, SuperFate.POP, "Regenbogen-Strahl!", HeroPose.WAVE, sweep = -1, sweepDur = 1.3f),
     GEHEUL(Costume.FLEDERMAUS, 3.4f, 1.3f, SuperFate.OUT, "Ahuuuuu!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.85f),
@@ -138,6 +138,8 @@ enum class SuperMove(
         WELLE -> { val x = waveFront(t, w) - w * 0.14f; Offset(x, waveSurface(x, t, w, h, u) + h * 0.43f) }
         // Rast von rechts nach links durchs Bild, genau an der Front
         BLITZSCHNELL -> Offset(if (t < hit) w * 1.3f else sweepFront(t, w), h * 0.98f)
+        // Rumms stürmt mit gesenktem Horn von rechts nach links, das Horn genau an der Front
+        RAMMEN -> Offset((if (t < hit) w * 1.3f else sweepFront(t, w)) + h * HeroHeight * 0.3f, h * 0.98f)
         // Steht kurz, dann hebt er ab wie eine Rakete
         RAKETE -> {
             val p = enterExit(t, total + 5f, w * heroX, w, h)
@@ -416,7 +418,7 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
             }
         }
         SuperMove.RAMMEN -> {
-            // Rumms rennt los: eine Staubwolke rollt quer durchs Bild und schiebt die Monster weg
+            // Rumms stürmt mit dem Horn voran durchs Bild, hinter ihm eine Staubwolke; das Horn schleudert die Monster weg
             if (since > -0.3f && since < m.sweepDur + 0.4f) {
                 val f = m.sweepFront(t, w)
                 val al = if (since > m.sweepDur) (1f - (since - m.sweepDur) / 0.4f).coerceIn(0f, 1f) else 1f
@@ -426,7 +428,6 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
                     drawCircle(Color(0xFFD9C29A), (3f + hash(i, 2) * 4f) * u, Offset(x, y), alpha = 0.55f * al)
                 }
             }
-            if (since > 0f) drawGroundRings(since, u, Color(0xFFFFC928))
             if (since > 0f && since < 1.4f) drawComicWord(word("RUMMS!", Color(0xFFE0262F)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.GESCHENKE -> {
