@@ -242,6 +242,9 @@ class BrushGame(
                     closeZone()
                     secondsLeft = 0
                     idle = false
+                    // Was am Ende noch fliegt, zählt mit (so bleibt die Zahl wie bisher)
+                    monsters += germs.size
+                    countOpen = false
                     phase = Phase.DONE
                     events.onFinish()
                 }
@@ -353,7 +356,9 @@ class BrushGame(
         superOn = false
         superCharge = 0f
         superPose = de.putzalarm.app.ui.art.HeroPose.BRUSH
+        val left = germs.count { it.held || it.carried || it.sucked }
         germs.removeAll { it.held || it.carried || it.sucked }
+        if (countOpen) monsters += left
         superCount++
         if (superMoves.isNotEmpty()) superMove = superMoves[superCount % superMoves.size]
     }
@@ -438,8 +443,15 @@ class BrushGame(
         )
         germs += germ
         if (pick != null) chased[pick.id] = (chased[pick.id] ?: 0) + 1
-        monsters++
         return germ
+    }
+
+    /** Der Zähler zählt ein Monster erst, wenn es weg ist: beim Plopp, aus dem Bild geflogen oder bei der Super-Attacke kaputt (Konni, 26.12.2026). */
+    private var countOpen = true
+
+    private fun gone(iter: MutableIterator<FlyingGerm>) {
+        iter.remove()
+        if (countOpen) monsters++
     }
 
     private fun animate(dt: Float, u: Float, w: Float, h: Float) {
@@ -473,7 +485,7 @@ class BrushGame(
                 val s = Splat(g.x, g.y, g.color, g.size * g.z * 1.2f, plopp = Random.nextFloat() < 0.25f)
                 splats += s
                 if (s.plopp) events.onPlopp()
-                iter.remove()
+                gone(iter)
                 continue
             }
             if (g.sucked) {
@@ -485,14 +497,14 @@ class BrushGame(
                 g.y = g.sy + (spot.y - g.sy) * k * k
                 g.z = 1f - 0.9f * k
                 g.rot += 900f * dt
-                if (k >= 1f) iter.remove()
+                if (k >= 1f) gone(iter)
                 continue
             }
             if (g.carried) {
                 g.x = waveFront(superT, w) - g.off
                 g.y = waveSurface(g.x, superT, w, h, u) - g.size * 0.3f - g.dy + sin(g.age * 8f) * u
                 g.rot += 200f * dt
-                if (g.x > w + g.size || !superOn) iter.remove()
+                if (g.x > w + g.size || !superOn) gone(iter)
                 continue
             }
             if (g.blasted) {
@@ -500,7 +512,7 @@ class BrushGame(
                 g.y += g.vy * dt
                 g.rot += g.spin * dt
                 val sz = g.size * g.z
-                if (g.x < -sz || g.x > w + sz || g.y < -sz || g.y > h + sz) iter.remove()
+                if (g.x < -sz || g.x > w + sz || g.y < -sz || g.y > h + sz) gone(iter)
                 continue
             }
             g.x += g.vx * dt
@@ -519,13 +531,13 @@ class BrushGame(
                 // Klatscht direkt vor der Kamera an die Scheibe
                 splats += Splat(g.x, g.y, g.color, sz.coerceAtMost(22f * u), plopp = true)
                 events.onPlopp()
-                iter.remove()
-            } else if (gone) iter.remove()
+                gone(iter)
+            } else if (gone) gone(iter)
             else if (g.age >= g.life) {
                 val s = Splat(g.x, g.y, g.color, g.size * g.z, plopp = Random.nextFloat() < 0.4f)
                 splats += s
                 if (s.plopp) events.onPlopp()
-                iter.remove()
+                gone(iter)
             }
         }
         splats.forEach { s -> s.age += dt }
