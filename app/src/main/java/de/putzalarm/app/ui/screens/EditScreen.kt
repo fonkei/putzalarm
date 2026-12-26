@@ -83,6 +83,7 @@ fun EditChildScreen(
     var photo by remember { mutableStateOf(initial?.photo) }
     var avatar by remember { mutableStateOf(initial?.avatar ?: 0) }
     var cardColor by remember { mutableStateOf(initial?.cardColor ?: -1) }
+    var electric by remember { mutableStateOf(initial?.electric ?: false) }
     var capturing by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
 
@@ -194,19 +195,35 @@ fun EditChildScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(1.2.u))
+                // Elektrische Zahnbürste: dann zählt die Hand am Mund statt Schrubben (jederzeit umstellbar)
+                BasicText("Zahnbürste", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
+                    listOf(false to "Handzahnbürste", true to "Elektrisch").forEach { (value, label) ->
+                        val sel = electric == value
+                        BasicText(
+                            label,
+                            style = lilita(2.4, Color.White),
+                            modifier = Modifier
+                                .background(if (sel) M.Blue else Color.White.copy(alpha = 0.12f), RoundedCornerShape(3.u))
+                                .clickable { electric = value }
+                                .padding(horizontal = 2.u, vertical = 1.u),
+                        )
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(2.u), verticalAlignment = Alignment.CenterVertically) {
                     if (initial != null) {
                         RoundIconButton(Icon.TRASH, { askDelete = true }, bg = if (askDelete) M.Pink else Color.White, tint = if (askDelete) Color.White else M.Ink)
                         ComicButton(
-                            onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor)) },
+                            onClick = { onShare(initial.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor, electric = electric)) },
                             bg = Color.White,
                         ) { BasicText("Teilen", style = lilita(3.6, M.Ink, TextAlign.Center)) }
                     }
                     ComicButton(
                         onClick = {
                             val base = initial ?: Child()
-                            onSave(base.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor))
+                            onSave(base.copy(name = name.trim().ifEmpty { "Kind" }, age = age, photo = photo, avatar = avatar, cardColor = cardColor, electric = electric))
                         },
                         modifier = Modifier.weight(1f),
                     ) { BasicText("Speichern", style = lilita(3.6, Color.White, TextAlign.Center)) }

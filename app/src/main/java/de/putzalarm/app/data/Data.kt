@@ -235,6 +235,11 @@ data class Child(
      */
     val chestOrder2: List<String> = emptyList(),
     val chestBase2: Int = -1,
+    /**
+     * Putzt mit einer elektrischen Zahnbürste (26.12.2026). Dann wird nicht geschrubbt: Es zählt als Putzen, solange
+     * eine Hand am Mund ist. Standard false = Handzahnbürste, wie bisher.
+     */
+    val electric: Boolean = false,
 ) {
     /** Geöffnete Schatzkisten und das Feld auf der aktuellen Karte (0 bis MapLen - 1). */
     val chests: Int get() = mapSteps / MapLen
@@ -631,6 +636,7 @@ class ProfileStore(context: Context) {
                     cardColor = o.optInt("cardColor", -1),
                     chestOrder2 = o.optJSONArray("chestOrder2").strings(),
                     chestBase2 = o.optInt("chestBase2", -1),
+                    electric = o.optBoolean("elektrisch", false),
                 )
             }
         }
@@ -664,7 +670,8 @@ class ProfileStore(context: Context) {
                     .put("rewardBase2", c.rewardBase2).put("rewardBase3", c.rewardBase3)
                     .put("rewardBase4", c.rewardBase4).put("rewardBase5", c.rewardBase5)
                     .put("cardColor", c.cardColor)
-                    .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2),
+                    .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2)
+                    .put("elektrisch", c.electric),
             )
         }
         // Tages-Sicherung vor der ersten Änderung des Tages (auch wenn die App über Nacht offen war)

@@ -68,6 +68,10 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // Das Handmodell muss unkomprimiert in der APK liegen
+        noCompress += "task"
+    }
     lint {
         // Lint soll das Bauen nicht aufhalten (die App wird auf GitHub und auf dem PC gebaut)
         checkReleaseBuilds = false
@@ -102,6 +106,10 @@ dependencies {
 
     // Gesichtserkennung läuft komplett auf dem Gerät (gebündeltes Modell, kein Netz nötig).
     implementation("com.google.mlkit:face-detection:16.1.7")
+
+    // Handerkennung für die elektrische Zahnbürste (Hand am Mund), läuft komplett auf dem Gerät.
+    // Das Modell liegt in assets/hand_landmarker.task (von storage.googleapis.com/mediapipe-models).
+    implementation("com.google.mediapipe:tasks-vision:0.10.35")
 
     // QR-Code zum Koppeln zweier Tablets (Elternbereich: Teilen), läuft komplett auf dem Gerät.
     implementation("com.google.zxing:core:3.5.3")

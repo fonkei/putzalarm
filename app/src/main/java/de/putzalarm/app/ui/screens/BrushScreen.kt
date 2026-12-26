@@ -110,7 +110,12 @@ fun BrushScreen(
     val haptics = LocalHapticFeedback.current
     val finished by rememberUpdatedState(onFinished)
     var cameraOk by remember { mutableStateOf(cameraAllowed) }
-    val analyzer = remember { if (cameraAllowed) FaceMotionAnalyzer() else null }
+    // Elektrische Zahnbürste: zusätzlich die Handerkennung (nur dann, sonst bleibt alles wie bisher)
+    val appContext = LocalContext.current.applicationContext
+    val analyzer = remember {
+        if (!cameraAllowed) null
+        else FaceMotionAnalyzer(if (child.electric) de.putzalarm.app.camera.HandDetector(appContext) else null)
+    }
     DisposableEffect(Unit) { onDispose { analyzer?.close() } }
 
     // Signature-Move des Kostüms, das Bürsti gerade trägt (Konni, 21.12.2026).
@@ -236,8 +241,10 @@ fun BrushScreen(
                 // Putzen zählt nur mit erkanntem Gesicht und deutlicher Bewegung am Mund,
                 // die kurz anhält. So fliegt nichts, wenn das Kind nur still in die Kamera schaut.
                 val face = cameraOk && fresh && r.hasFace
-                onTime = if (face && r.motion > sensitivity.on) onTime + dt else 0f
-                offTime = if (!face || r.motion < sensitivity.off) offTime + dt else 0f
+                // Elektrische Zahnbürste: Eine Hand am Mund zählt wie kräftiges Schrubben (Schrubben zählt auch weiter)
+                val hand = child.electric && face && r.handAtMouth
+                onTime = if (face && (hand || r.motion > sensitivity.on)) onTime + dt else 0f
+                offTime = if (!face || (!hand && r.motion < sensitivity.off)) offTime + dt else 0f
                 active = when {
                     !cameraOk -> true
                     !active -> onTime > 0.25f
@@ -247,7 +254,9 @@ fun BrushScreen(
                 val target = if (cameraOk && fresh && r.hasFace) toView(r, w, h) else Offset(w / 2, h * 0.55f)
                 val m = track.mouth
                 track.mouth = if (m == Offset.Zero) target else m + (target - m) * 0.35f
-                val intensity = if (!cameraOk) 0.5f else if (face) r.strength else 0f
+                // Elektrisch gleichmäßig mittelstark: so viele Monster wie bei ordentlichem Schrubben, und die
+                // Attacken-Leiste lädt in voller Geschwindigkeit (BrushGame.chargeSuper), solange die Hand am Mund ist
+                val intensity = if (!cameraOk) 0.5f else if (hand) max(ElectricIntensity, r.strength) else if (face) r.strength else 0f
                 game.step(dt, active, intensity, track.mouth, unitPx, w, h)
                 if (game.phase == Phase.RUN) sleigh?.step(game.elapsed)
             }
@@ -290,6 +299,9 @@ fun BrushScreen(
         if (paused) PauseOverlay(onResume = { paused = false }, onQuit = { voice.stop(); onQuit() })
     }
 }
+
+/** Wie stark eine Hand am Mund mit elektrischer Zahnbürste zählt (0 bis 1, wie [FaceReading.strength]). */
+private const val ElectricIntensity = 0.5f
 
 /** Wird pro Bild beschrieben und nur beim Zeichnen gelesen, damit nicht jedes Bild neu komponiert wird. */
 private class Tracking {
@@ -403,6 +415,8 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
             val ty = top + bh * (1f - meter.on)
             drawLine(Color.White, Offset(bx - 0.6f * u, ty), Offset(bx + bwid + 0.6f * u, ty), 0.35f * u)
             drawCircle(if (face.hasFace) M.Mint else Color.Red, 0.9f * u, Offset(bx + bwid / 2, top - 1.6f * u))
+            // Elektrische Zahnbürste: gelber Punkt unten = Hand am Mund erkannt
+            if (face.handAtMouth) drawCircle(M.Yellow, 0.9f * u, Offset(bx + bwid / 2, top + bh + 1.6f * u))
         }
         // Comic-Rahmen
         val bw = 1.6f * u
