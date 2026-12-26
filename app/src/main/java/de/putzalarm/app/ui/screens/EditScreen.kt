@@ -147,23 +147,34 @@ fun EditChildScreen(
             }
             Spacer(Modifier.width(5.u))
             // Rechts: Formular
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(1.u)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            // Eng gesetzt, damit alles auch mit der Zahnbürsten-Wahl in die Höhe passt (1 u ≈ 1/64 der Höhe)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                val label = nunito(1.8, Color.White.copy(alpha = 0.7f))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    BasicText("Name", style = label, modifier = Modifier.weight(1f))
                     BasicText("Elternbereich", style = nunito(1.9, M.Ink), modifier = Modifier.background(M.Yellow, RoundedCornerShape(3.u)).padding(horizontal = 1.6.u, vertical = 0.4.u))
                 }
-                Spacer(Modifier.height(2.u))
-                BasicText("Name", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                Spacer(Modifier.height(0.6.u))
                 BasicTextField(
                     value = name,
                     onValueChange = { name = it.take(16) },
                     singleLine = true,
-                    textStyle = lilita(4.4),
+                    textStyle = lilita(4.0),
                     cursorBrush = SolidColor(M.Pink),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(2.u)).padding(horizontal = 2.u, vertical = 1.2.u),
+                    modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(2.u)).padding(horizontal = 2.u, vertical = 0.9.u),
                 )
                 Spacer(Modifier.height(1.6.u))
-                BasicText("Alter", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                // Putzdauer rechts neben „Alter“ in derselben Zeile (spart eine Zeile Höhe)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    BasicText("Alter", style = label)
+                    Spacer(Modifier.width(2.u))
+                    BasicText(
+                        if (age <= 3) "Putzdauer: 90 Sekunden" else "Putzdauer: 2 Minuten",
+                        style = nunito(1.6, Color.White.copy(alpha = 0.85f), weight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+                    )
+                }
+                Spacer(Modifier.height(0.6.u))
                 Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
                     for (a in 3..9) {
                         val sel = age == a
@@ -176,13 +187,10 @@ fun EditChildScreen(
                         ) { BasicText(if (a == 9) "9+" else "$a", style = lilita(2.8, Color.White)) }
                     }
                 }
-                BasicText(
-                    if (age <= 3) "Putzdauer: 90 Sekunden" else "Putzdauer: 2 Minuten",
-                    style = nunito(1.6, Color.White.copy(alpha = 0.85f), weight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
-                )
-                Spacer(Modifier.height(1.2.u))
+                Spacer(Modifier.height(1.6.u))
                 // Farbe hinter dem Profilbild in der Profilauswahl; die erste ist die einheitliche Standardfarbe
-                BasicText("Farbe hinter dem Bild", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
+                BasicText("Farbe hinter dem Bild", style = label)
+                Spacer(Modifier.height(0.6.u))
                 Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
                     (listOf(-1) + ProfileColors.indices).forEach { i ->
                         val sel = cardColor == i
@@ -195,20 +203,25 @@ fun EditChildScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(1.2.u))
-                // Elektrische Zahnbürste: dann zählt die Hand am Mund statt Schrubben (jederzeit umstellbar)
-                BasicText("Zahnbürste", style = nunito(1.8, Color.White.copy(alpha = 0.7f)))
-                Row(horizontalArrangement = Arrangement.spacedBy(1.u)) {
-                    listOf(false to "Handzahnbürste", true to "Elektrisch").forEach { (value, label) ->
+                Spacer(Modifier.height(1.6.u))
+                // Elektrische Zahnbürste: dann zählt die Hand am Mund statt Schrubben (jederzeit umstellbar).
+                // Zwei große Knöpfe, die Auswahl ist blau mit weißem Rand und Haken.
+                BasicText("Zahnbürste", style = label)
+                Spacer(Modifier.height(0.6.u))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.4.u)) {
+                    listOf(false to "Handzahnbürste", true to "Elektrisch").forEach { (value, text) ->
                         val sel = electric == value
-                        BasicText(
-                            label,
-                            style = lilita(2.4, Color.White),
-                            modifier = Modifier
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(6.u)
+                                .border(if (sel) 0.5.u else 0.u, if (sel) Color.White else Color.Transparent, RoundedCornerShape(3.u))
                                 .background(if (sel) M.Blue else Color.White.copy(alpha = 0.12f), RoundedCornerShape(3.u))
-                                .clickable { electric = value }
-                                .padding(horizontal = 2.u, vertical = 1.u),
-                        )
+                                .clickable { electric = value },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BasicText(if (sel) "✓ $text" else text, style = lilita(2.5, Color.White.copy(alpha = if (sel) 1f else 0.75f), TextAlign.Center), maxLines = 1)
+                        }
                     }
                 }
                 Spacer(Modifier.weight(1f))
