@@ -327,27 +327,27 @@ private object Greetings {
         "Was ist braun, klebrig und läuft durch die Wüste? Ein Karamel!",
     )
 
-    /** Darth Bürsti spricht ein bisschen anders. */
+    /** White Bürsti (bis 26.12.2026 „Darth Bürsti“) spricht ein bisschen anders, seitdem ohne Star-Wars-Anspielungen. */
     private fun darth(c: Child) = listOf(
-        "Hallo ${c.name}, komm zu der strahlenden Seite der Macht!",
-        "Die Macht der Zahnbürste ist mit dir, ${c.name}!",
-        "Komm zur strahlenden Seite. Da sind die Zähne blitzblank!",
-        "Mein Lichtschwert putzt heller als tausend Sonnen!",
-        "Ich spüre eine Störung in der Macht. Da sind Monster in deinem Mund!",
-        "Gut gemacht, junger Padawan. Deine Zähne werden immer heller!",
-        "Hör zu, junger Padawan: Zwei Minuten putzen, dann gehört der Sieg uns!",
-        "Junger Padawan, nimm deine Bürste. Die Monster dürfen nicht entkommen!",
-        "Du lernst schnell, junger Padawan. Bald bist du ein Meister der Zahnbürste!",
-        "${c.name} … ich bin … dein Zahnputz-Partner!",
-        "Ich finde deinen Mangel an Zahnpasta beunruhigend.",
-        "Du unterschätzt die Macht der Zahnbürste!",
-        "Putzen oder nicht putzen. Ein Vielleicht gibt es nicht. Wir putzen!",
-        "Das sind nicht die Monster, die du suchst … Doch, genau die sind es! Schnapp sie!",
-        "Möge der Schaum mit dir sein, ${c.name}!",
-        "Die Macht ist stark in dir, ${c.name}. Und deine Zähne werden es auch!",
+        "Hallo ${c.name}, White Bürsti ist da! Heute wird alles strahlend weiß!",
+        "Du und meine Zahnbürste, ${c.name}: Zusammen sind wir unschlagbar!",
+        "Weiß wie Schnee, so sollen deine Zähne sein!",
+        "Meine Super-Zahnbürste putzt heller als tausend Sonnen!",
+        "Ich spüre was! Da sind Monster in deinem Mund!",
+        "Gut gemacht, junger Putz-Held. Deine Zähne werden immer heller!",
+        "Hör zu, Putz-Partner: Zwei Minuten putzen, dann gehört der Sieg uns!",
+        "Schnell, nimm deine Bürste. Die Monster dürfen nicht entkommen!",
+        "Du lernst schnell, ${c.name}. Bald bist du ein Meister der Zahnbürste!",
+        "Rate mal, wer heute dein Zahnputz-Partner ist, ${c.name}? Ich!",
+        "Ohne Zahnpasta? Nicht mit mir! Erst mal eine Erbse Zahnpasta drauf.",
+        "Unterschätze nie die Kraft einer Zahnbürste!",
+        "Putzen oder nicht putzen? Gar keine Frage: Wir putzen!",
+        "Siehst du die Monster da? Genau die schnappen wir uns!",
+        "Viel Schaum und viel Glück, ${c.name}!",
+        "Du bist stark, ${c.name}. Und deine Zähne werden es auch!",
         "Ich habe ein gutes Gefühl dabei. Deine Zähne glänzen schon!",
-        "Kein Monster entkommt der Macht. Nicht in dieser Galaxis!",
-        "Hörst du mich atmen? Das ist mein Superhelm. Und jetzt wird geputzt!",
+        "Kein Monster entkommt mir. Nicht ein einziges!",
+        "Mein Superhelm glänzt. Gleich glänzen auch deine Zähne!",
     )
 
     /** Der Fledermaus-Held spricht tief, kurz und geheimnisvoll. */
@@ -568,7 +568,7 @@ private object Greetings {
         },
     )
 
-    /** Darth Bürsti begrüßt immer mit seinem Spruch von der strahlenden Seite der Macht; die Helden-Anzüge reden auf ihre Art. */
+    /** White Bürsti begrüßt immer mit seinem ersten Spruch; die Helden-Anzüge reden auf ihre Art. */
     fun next(c: Child, suit: Costume = Costume.GOLD): String = when (suit) {
         Costume.DARTH -> darth(c).first()
         Costume.FLEDERMAUS -> pickFresh(fledermaus(c))

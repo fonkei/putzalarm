@@ -130,7 +130,7 @@ private val RewardDecl: List<Reward> = listOf(
     BackdropReward(330, Backdrop.SPACE),
     JokesReward(360),
     EffectReward(380, Effect.CONFETTI),
-    CostumeReward(400, Costume.DARTH, "Darth Bürsti mit Lichtschwert-Zahnbürste"),
+    CostumeReward(400, Costume.DARTH, "White Bürsti mit Super-Zahnbürste"),
     BackdropReward(440, Backdrop.SEA),
     EffectReward(480, Effect.BUBBLES),
     CapeReward(520, 6),

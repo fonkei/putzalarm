@@ -73,7 +73,7 @@ enum class SuperMove(
     val heroX: Float = 0.74f,
 ) {
     SMASH(Costume.RIESE, 3.3f, 1.25f, SuperFate.UP, "Hulk Smash!", HeroPose.HULA, HeroPose.STOMP),
-    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, "Spüre die Macht!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
+    MACHT(Costume.DARTH, 3.6f, 2.0f, SuperFate.OUT, "Blitzeblank!", HeroPose.WAVE, HeroPose.JUBEL, pitch = 0.7f),
     WELLE(Costume.HAI, 3.4f, 0.35f, SuperFate.CARRY, "Haifisch-Welle!", HeroPose.KARATE),
     MUENZEN(Costume.GOLD, 3.4f, 1.3f, SuperFate.POP, "Goldregen!", HeroPose.JUBEL, HeroPose.DAB, spread = 0.6f),
     SPIEGEL(Costume.CHROM, 3.0f, 1.2f, SuperFate.OUT, "Spiegelblitz!", HeroPose.FLEX, HeroPose.JUBEL),
@@ -254,9 +254,10 @@ fun DrawScope.drawSuperBack(game: BrushGame, u: Float) {
             if (t > m.hit) drawCracks(t - m.hit, u)
         }
         SuperMove.MACHT -> {
-            drawRect(Color(0xFF0A0014), alpha = 0.38f * a)
-            drawVignette(Color(0xFFFF1432), 0.45f * a)
-            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFFFF283C))
+            // White Bürsti: helles, kühles Glitzern statt dunkelroter Macht
+            drawRect(Color(0xFFBFF4FF), alpha = 0.22f * a)
+            drawVignette(Color(0xFF6FE0FF), 0.4f * a)
+            if (t < m.hit) for (g in game.germs) if (g.held) glow(g, Color(0xFF8FE8FF))
         }
         SuperMove.WELLE -> if (t > m.hit) drawWave(t, u)
         SuperMove.MUENZEN -> drawVignette(Color(0xFFFFC700), 0.35f * a)
@@ -331,8 +332,9 @@ fun DrawScope.drawSuperFront(game: BrushGame, u: Float, word: (String, Color) ->
         }
         SuperMove.MACHT -> {
             val hand = superHand(game, w, h, u)
-            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFFFF3246))
-            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFF3C50))
+            if (t > 0.45f && since < 0f) for (g in game.germs) if (g.held) drawZap(hand, Offset(g.x, g.y), t, g.ph, u, Color(0xFF6FE0FF))
+            if (since > 0f) ring(hand, since / 0.7f, w * 0.7f, u, Color(0xFFFFFFFF))
+            if (since > 0f && since < 1.4f) drawComicWord(word("BLITZEBLANK!", Color(0xFF6FE0FF)), Offset(w * 0.5f, h * 0.24f), since, u)
         }
         SuperMove.WELLE -> Unit
         SuperMove.MUENZEN -> {

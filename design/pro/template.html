@@ -125,17 +125,17 @@ details[open] summary{margin-bottom:10px}
         <button type="button" id="c-gold" aria-pressed="true">Goldglanz</button>
         <button type="button" id="c-chrom" aria-pressed="false">Chrom</button>
         <button type="button" id="c-neon" aria-pressed="false">Neon</button>
-        <button type="button" id="c-darth" aria-pressed="false">Sternen-Wächter</button>
+        <button type="button" id="c-darth" aria-pressed="false">White Bürsti</button>
         <button type="button" id="c-feuer" aria-pressed="false">Feuer</button>
         <button type="button" id="c-eis" aria-pressed="false">Eis</button>
         <button type="button" id="c-fussball" aria-pressed="false">Fußball</button>
         <button type="button" id="c-ballerina" aria-pressed="false">Ballerina</button>
-        <button type="button" id="c-spinne" aria-pressed="false">Gecko-Held</button>
+        <button type="button" id="c-spinne" aria-pressed="false">Spinnen-Held</button>
         <button type="button" id="c-weihnacht" aria-pressed="false">Weihnachtsmann</button>
         <button type="button" id="c-einhorn" aria-pressed="false">Einhorn</button>
-        <button type="button" id="c-fledermaus" aria-pressed="false">Nacht-Eule</button>
-        <button type="button" id="c-riese" aria-pressed="false">Fels-Riese</button>
-        <button type="button" id="c-trainer" aria-pressed="false">Monster-Forscher</button>
+        <button type="button" id="c-fledermaus" aria-pressed="false">Fledermaus-Held</button>
+        <button type="button" id="c-riese" aria-pressed="false">Grüner Riese</button>
+        <button type="button" id="c-trainer" aria-pressed="false">Monster-Trainer</button>
         <button type="button" id="c-astronaut" aria-pressed="false">Astronaut <b class="neu">NEU</b></button>
         <button type="button" id="c-ninja" aria-pressed="false">Ninja <b class="neu">NEU</b></button>
         <button type="button" id="c-dino" aria-pressed="false">Dino <b class="neu">NEU</b></button>
@@ -557,9 +557,9 @@ function clothStep(dt,t){
 
 /*@@HELMET@@*/
 saber.rotation.set(Math.PI/2,0,0);saber.position.set(0,-.12,.02);B.hdR.add(saber);
-// 26.12.2026 (Vorschau): Darth Bürsti ohne Star-Wars-Anklang. ?darth=a: Lichtschwert wird eine große Chrom-Zahnbürste,
-// ?darth=b: dazu ein freundlicherer Helm (runde Augenlinsen, Lächel-Gitter, türkiser Kamm statt Visier-Band und Rippen-Mundschutz)
-{const PMd=(color,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color,roughness:.3,clearcoat:.6},o));const DV=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('darth'))||'';
+// 26.12.2026: White Bürsti (früher Darth Bürsti, Konni wählte Variante A): Lichtschwert ist jetzt eine große Chrom-Zahnbürste, Helm bleibt.
+// Nur zum Vergleich zeigt ?darth=b die verworfene Helm-Variante (runde Augenlinsen, Lächel-Gitter, türkiser Kamm statt Visier-Band und Rippen-Mundschutz)
+{const PMd=(color,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color,roughness:.3,clearcoat:.6},o));const DV=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('darth'))||'a';
  if(DV){
   saber.clear();
   const chrome=new THREE.MeshPhysicalMaterial({color:0xe6ecf5,metalness:.9,roughness:.15});
@@ -586,7 +586,6 @@ saber.rotation.set(Math.PI/2,0,0);saber.position.set(0,-.12,.02);B.hdR.add(saber
   const plate=slab(sm,.02,.015,dark);plate.position.set(0,-.17,.245);helmet.add(plate);
   for(const x of [-.09,0,.09]){const h=ball(.022,PMd(0x3ee0b0,{roughness:.3}));h.scale.z=.4;h.position.set(x,-.25+Math.abs(x)*.35,.275);helmet.add(h);}
  }}
-
 /*@@ACC@@*/
 
 // Kleine Zahnbürste für die Putz-Bewegung
@@ -712,38 +711,28 @@ for(const [k,s] of SIDES){const g=new THREE.Group();const rib=PM(0xff5fa8,{sheen
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.115,.016,8,28),rib);ring.rotation.x=Math.PI/2;ring.position.y=.02;g.add(ring);
   const bow=ball(.03,rib);bow.position.set(0,.02,.12);g.add(bow);kpart('ballerina',B['ft'+k],g);}
 
-// ---------- Gecko-Held (seit 26.12.2026 statt des Spinnen-Helden, eigene Figur ohne Marken-Vorbild):
-// limettengrüner Anzug mit orangen und gelben Tupfen, heller Bauch mit Rillen, orange Augenmaske, weicher Rückenkamm,
-// Klebe-Kanone mit grünem Schleim am Handgelenk, Haft-Zehen an den Füßen und ein Gecko-Fußabdruck auf der Brust
-const SP={suit:0x7ad13a,dark:0x3f8a1f,accent:0xff8a1e,belly:'#f3efa6',goo:0x9cff5a};
-const geckoTex=(n,belly)=>tex(x=>{x.fillStyle=hex(SP.suit);x.fillRect(0,0,512,512);
-  let s=11;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
-  for(let i=0;i<n;i++){const cx=rnd()*512,cy=rnd()*512,r=7+rnd()*15;x.fillStyle=i%3?'#ff8a1e':'#ffd23f';x.beginPath();x.ellipse(cx,cy,r,r*.8,rnd()*3,0,7);x.fill();}
-  if(belly){const r0=rowOf(vOf(torsoPts,2.55)),r1=rowOf(vOf(torsoPts,1.12));x.fillStyle=SP.belly;x.fillRect(0,r0,70,r1-r0);x.fillRect(442,r0,70,r1-r0);
-    x.strokeStyle='rgba(150,140,40,.45)';x.lineWidth=4;for(let y=r0+18;y<r1;y+=22){x.beginPath();x.moveTo(0,y);x.lineTo(70,y);x.moveTo(442,y);x.lineTo(512,y);x.stroke();}}});
-const spTorso=geckoTex(70,true),spArm=geckoTex(30),spLeg=geckoTex(30),spChest=geckoTex(14);
-{ // Brustzeichen: gelber Kreis mit grünem Gecko-Fußabdruck (Ballen und fünf runde Zehen)
-  const g=new THREE.Group();g.position.set(0,.17,.335);g.rotation.x=-.08;
-  const disc=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.025,40),PM(0xffd23f,{clearcoat:1,roughness:.2}));disc.rotation.x=Math.PI/2;g.add(disc);
-  const gm=PM(SP.dark,{clearcoat:1,roughness:.25});const palm=ball(.045,gm);palm.scale.set(1.1,1,.35);palm.position.set(0,-.035,.02);g.add(palm);
-  for(let i=0;i<5;i++){const a=-1.05+i*.525,toe=ball(.022,gm);toe.scale.z=.4;toe.position.set(Math.sin(a)*.085,-.02+Math.cos(a)*.085,.02);g.add(toe);
-    const st=cap(.008,.04,gm);st.position.set(Math.sin(a)*.06,-.025+Math.cos(a)*.06,.018);st.rotation.z=-a;g.add(st);}
+// ---------- Spinnen-Held: nachtblauer Anzug mit silbernem Netz, rote Spinne auf der Brust, Netz-Schleudern an den Handgelenken
+const SP={suit:0x1d2a78,web:'rgba(220,235,255,.85)',accent:0xe8323c};
+const webTex=(base,lines,scale=1)=>tex(x=>{x.fillStyle=base;x.fillRect(0,0,512,512);x.strokeStyle=lines;x.lineWidth=3;
+  const n=Math.round(16*scale),dx=512/n,dy=dx*.9;
+  for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*dx,0);x.lineTo(i*dx,512);x.stroke();}
+  for(let y=dy/2;y<512+dy;y+=dy)for(let i=0;i<n;i++){x.beginPath();x.moveTo(i*dx,y);x.quadraticCurveTo(i*dx+dx/2,y+dy*.35,i*dx+dx,y);x.stroke();}});
+const spTorso=webTex(hex(SP.suit),SP.web,1.2),spArm=webTex(hex(SP.suit),SP.web,.7),spLeg=webTex(hex(SP.suit),SP.web,.7),spChest=webTex(hex(SP.suit),SP.web,.5);
+{ // rote Spinne mit acht Beinen
+  const g=new THREE.Group();g.position.set(0,.16,.335);g.rotation.x=-.08;const red=PM(SP.accent,{clearcoat:1,roughness:.2});
+  const body=ball(.06,red);body.scale.set(.8,1.25,.4);body.position.y=-.03;g.add(body);
+  const head=ball(.04,red);head.scale.z=.45;head.position.y=.06;g.add(head);
+  for(const s of [-1,1])for(let i=0;i<4;i++){const a=(-.75+i*.5);
+    const c=new THREE.CatmullRomCurve3([V3(s*.03,.02-i*.025,0),V3(s*(.1+.02*Math.abs(1.5-i)),.05+a*-.06,.01),V3(s*.15,(a)*-.14,0)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c,12,.009,6,false),red));}
   kpart('spinne',B.chest,g);}
-{ // weicher oranger Rückenkamm über den Kopf
-  const g=new THREE.Group();const m=PM(SP.accent,{roughness:.4,clearcoat:.6});
-  for(let i=0;i<6;i++){const t=i/5,c=new THREE.Mesh(new THREE.ConeGeometry(.055-.012*Math.abs(t-.4),.16-.05*t,12),m);c.scale.z=.45;
-    c.position.set(0,headTop-.02-t*.32,.1-t*.32);c.rotation.x=-.25-t*1.2;g.add(c);}
-  kpart('spinne',headG,g,true);}
-for(const [k,s] of SIDES){ // Klebe-Kanone am Handgelenk mit grünem Schleim-Tank
+for(const [k,s] of SIDES){ // Netz-Schleuder am Handgelenk
   const g=new THREE.Group();g.position.y=-.36;
-  const band2=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.07,24),PM(SP.accent,{roughness:.35}));g.add(band2);
-  const tank=ball(.05,PM(SP.goo,{roughness:.05,transmission:.3,clearcoat:1}));tank.position.set(s*.09,.02,.02);g.add(tank);
-  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.06,12),PM(SP.dark));nozzle.rotation.x=Math.PI/2;nozzle.position.z=.11;g.add(nozzle);
+  const band2=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.07,24),PM(0xc9d3e6,{metalness:.9,roughness:.2}));g.add(band2);
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.06,12),PM(SP.accent));nozzle.rotation.x=Math.PI/2;nozzle.position.z=.11;g.add(nozzle);
   kpart('spinne',B['fa'+k],g);}
-for(const [k,s] of SIDES){ // Haft-Zehen vorn am Stiefel
-  const g=new THREE.Group();const pad=PM(SP.accent,{roughness:.4});
-  for(const x of [-.08,0,.08]){const p=ball(.045,pad);p.scale.set(1,.7,1);p.position.set(x,-.12,.24+(x?-.015:0));g.add(p);}
-  kpart('spinne',B['ft'+k],g);}
+for(const [k,s] of SIDES){const g=new THREE.Group(); // rote Streifen an den Stiefeln
+  const st=new THREE.Mesh(new THREE.TorusGeometry(.143,.018,8,32),PM(SP.accent));st.rotation.x=Math.PI/2;st.position.y=-.36;g.add(st);kpart('spinne',B['sn'+k],g);}
 
 // ---------- Weihnachtsmann: roter Samt-Anzug mit weißem Fell, schwarzer Gürtel mit Goldschnalle, Zipfelmütze mit Bommel
 const SANTA={red:0xc8102e};
@@ -804,171 +793,168 @@ for(const [k,s] of SIDES){ // goldene Hufkante
 // =====================================================================
 // NOCH MEHR KOSTÜME (Dezember 2026, zweite Runde): Fledermaus-Held, grüner Muskel-Riese, Monster-Trainer
 // =====================================================================
-// ---------- Nacht-Eule (seit 26.12.2026 statt des Fledermaus-Helden, eigene Figur): nachtblauer Anzug mit Federbauch,
-// Eulen-Maske mit großen goldenen Augenringen, Federohren und kleinem Schnabel, goldener Mond auf der Brust, Feder-Armschienen
-const FM={suit:0x2a3170,dark:0x171b45,yellow:0xffc928,feather:0x8a5a3a,cream:'#f1e2c4'};
+// ---------- Fledermaus-Held: dunkler Anzug, Maske mit spitzen Ohren, gelbes Brustzeichen mit Fledermaus, Gürtel mit Taschen
+const FM={suit:0x30333d,dark:0x121318,yellow:0xffd23f};
 const fmTorso=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);
-  // Federbauch vorn: helle Fläche mit braunen Feder-Bögen
-  const r0=rowOf(vOf(torsoPts,2.5)),r1=rowOf(vOf(torsoPts,1.5));x.fillStyle=FM.cream;x.fillRect(0,r0,84,r1-r0);x.fillRect(428,r0,84,r1-r0);
-  x.strokeStyle='rgba(138,90,58,.75)';x.lineWidth=4;
-  for(let y=r0+16,row=0;y<r1;y+=24,row++)for(let u=(row%2?-12:0);u<180;u+=26){const xx=(u<90?u:u+332);x.beginPath();x.arc(xx,y,10,.2,Math.PI-.2);x.stroke();}
-  band(x,torsoPts,1.08,1.5,hex(FM.dark));});
+  // feine Panzer-Nähte
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=4;for(const u of [.12,.38,.62,.88]){x.beginPath();x.moveTo(u*512,rowOf(vOf(torsoPts,1.5)));x.lineTo(u*512,rowOf(vOf(torsoPts,2.4)));x.stroke();}
+  band(x,torsoPts,1.08,1.5,hex(FM.dark));band(x,torsoPts,2.55,2.95,hex(FM.dark));});
 const fmArm=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,armPts,-.96,-.5,hex(FM.dark));});
 const fmLeg=tex(x=>{x.fillStyle=hex(FM.suit);x.fillRect(0,0,512,512);band(x,legPts,-.3,.12,hex(FM.dark));});
-{ // Brustzeichen: goldene Mondsichel mit kleinem Stern
-  const g=new THREE.Group();g.position.set(0,.16,.335);g.rotation.x=-.08;const gold=PM(FM.yellow,{metalness:.6,roughness:.25,clearcoat:1});
-  const moon=new THREE.Shape();moon.absarc(0,0,.13,0,Math.PI*2,false);const hole=new THREE.Path();hole.absarc(.06,.04,.11,0,Math.PI*2,true);moon.holes.push(hole);
-  g.add(slab(moon,.02,.01,gold));
-  const star=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.018:.045;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
-  const st=slab(star,.015,.006,gold);st.position.set(.07,.06,.005);g.add(st);
+const batShape=(()=>{ // Fledermaus mit ausgebreiteten Flügeln (rechte Hälfte, dann gespiegelt)
+  const R=[[0,.16],[.07,.17],[.11,.38],[.15,.13],[.3,.12],[.55,.2],[.8,.33],[1,.42],[.95,.16],[.86,.04],[.78,-.06],[.68,0],[.58,-.06],[.48,-.18],[.36,-.1],[.24,-.18],[.14,-.3],[.06,-.46],[0,-.38]];
+  const s=new THREE.Shape();s.moveTo(0,R[0][1]);for(const [x,y] of R)s.lineTo(x,y);for(let i=R.length-2;i>=1;i--)s.lineTo(-R[i][0],R[i][1]);s.lineTo(0,R[0][1]);return s;})();
+{ // Brustzeichen: gelbes Oval mit schwarzer Fledermaus
+  const g=new THREE.Group();g.position.set(0,.14,.335);g.rotation.x=-.08;
+  const ov=new THREE.Shape();ov.absellipse(0,0,.2,.12,0,Math.PI*2,false,0);
+  const o=slab(ov,.02,.015,PM(FM.yellow,{roughness:.25,clearcoat:1}));g.add(o);
+  const bat=slab(batShape,.02,.008,PM(FM.dark,{roughness:.35}));bat.scale.set(.17,.17,1);bat.position.z=.025;g.add(bat);
   kpart('fledermaus',B.chest,g);}
-{ // brauner Ledergürtel mit zwei Taschen und Mond-Schnalle
-  const g=new THREE.Group();const br=PM(FM.feather,{roughness:.55});
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.045,12,56),br);belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=.06;g.add(belt);
-  for(const a of [-1.1,1.1]){const p=roundBox(.11,.12,.07,.025,br);p.position.set(Math.sin(a)*.385,.04,Math.cos(a)*.205);p.rotation.y=a;g.add(p);}
-  const buckle=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.03,28),PM(FM.yellow,{metalness:.9,roughness:.15}));buckle.rotation.x=Math.PI/2;buckle.position.set(0,.06,.215);g.add(buckle);
+{ // Gürtel mit Taschen und Schnalle
+  const g=new THREE.Group();const y=PM(FM.yellow,{metalness:.5,roughness:.3});
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.05,12,56),y);belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=.06;g.add(belt);
+  for(const a of [-1.15,-.65,.65,1.15,2.2,-2.2]){const p=roundBox(.1,.12,.07,.025,y);p.position.set(Math.sin(a)*.385,.04,Math.cos(a)*.205);p.rotation.y=a;g.add(p);}
+  const buckle=roundBox(.16,.13,.05,.03,PM(0xfff1a8,{metalness:.9,roughness:.15}));buckle.position.set(0,.06,.215);g.add(buckle);
+  const bb=slab(batShape,.01,.005,PM(FM.dark));bb.scale.set(.06,.06,1);bb.position.set(0,.06,.245);g.add(bb);
   kpart('fledermaus',B.spine,g);}
-{ // Eulen-Maske: große goldene Ringe um die Augen, Federohren, Schnabel
-  const g=new THREE.Group();const gold=PM(FM.yellow,{metalness:.4,roughness:.3,clearcoat:1});
-  for(const s of [-1,1]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.115,.03,12,40),gold);ring.position.set(s*.13,.06,.2);ring.scale.set(.95,1.05,.6);g.add(ring);
-    // Federohren: drei Federn, schräg nach außen gefächert, braun mit heller Spitze
-    const ear=new THREE.Group();ear.position.set(s*.25,headTop-.04,.02);ear.rotation.z=-s*.75;g.add(ear);
-    for(let i=0;i<3;i++){const f=ball(.055,PM(i===1?FM.feather:0x6e4528,{roughness:.6}));f.scale.set(.55,1.9-.3*Math.abs(i-1),.4);f.position.set((i-1)*.045,.08,0);f.rotation.z=(i-1)*-.25;ear.add(f);
-      const tip=ball(.025,PM(0xf1e2c4,{roughness:.6}));tip.scale.set(.8,1.3,.6);tip.position.set((i-1)*.06,.19-.03*Math.abs(i-1),0);ear.add(tip);}}
-  const beak=new THREE.Mesh(new THREE.ConeGeometry(.04,.11,4),PM(0xff9a2a,{roughness:.35,clearcoat:.8}));beak.rotation.x=Math.PI+.35;beak.scale.z=.6;beak.position.set(0,-.06,.2);g.add(beak);
-  kpart('fledermaus',headG,g,true);}
-for(const [k,s] of SIDES){ // Feder-Armschienen: drei braune Federn außen am Unterarm
-  const g=new THREE.Group();
-  for(let i=0;i<3;i++){const f=ball(.05,PM(i%2?FM.feather:0x6e4528,{roughness:.6}));f.scale.set(.4,1.7,.9);f.position.set(s*.11,-.14-i*.08,-.02);f.rotation.z=s*.5;g.add(f);}
+{ // Maske: deckt Stirn und Seiten ab, Mund und Kinn bleiben frei, zwei spitze Ohren
+  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35,clearcoat:.8});
+  const top=roundBox(.7,.58,.35,.16,m);top.position.set(0,.21,0);g.add(top);
+  for(const s of [-1,1]){const side=roundBox(.14,.6,.35,.06,m);side.position.set(s*.285,-.06,0);g.add(side);
+    const ear=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,LO?12:20),m);ear.scale.z=.55;ear.position.set(s*.22,.58,-.01);ear.rotation.z=-s*.08;g.add(ear);}
+  // Nasenstück zwischen den Augen
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,4),m);nose.rotation.set(Math.PI,0,0);nose.scale.z=.5;nose.position.set(0,-.07,.155);g.add(nose);
+  kpart('fledermaus',headG,g);}
+for(const [k,s] of SIDES){ // Armschienen mit drei Zacken außen
+  const g=new THREE.Group();const m=PM(FM.dark,{roughness:.35});
+  for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,8),m);f.position.set(s*.1,-.12-i*.08,-.01);f.rotation.z=s*-(Math.PI/2+.5);g.add(f);}
   kpart('fledermaus',B['fa'+k],g);}
 
-// ---------- Fels-Riese Brocki (seit 26.12.2026 statt des grünen Muskel-Riesen, eigene Figur): Haut aus blaugrauem Stein mit
-// Moos-Flecken, leuchtende blaue Kristalle auf Kopf und Schultern, braune Leder-Shorts mit Naht, Seil-Gürtel, große Stein-Fäuste
-const GR={skin:0x8a909c,dark:0x6a707c,pants:0x9a5a2c,hair:0x5fd3ff};
-const grSkin=PM(GR.skin,{roughness:.9,clearcoat:.05}),grPants=PM(GR.pants,{roughness:.75,clearcoat:.1});
-const crystal=PM(GR.hair,{roughness:.08,clearcoat:1,metalness:.1,emissive:new THREE.Color(0x1a6fa8),emissiveIntensity:.6});
-const moss=PM(0x5c9a3a,{roughness:1,clearcoat:0});
-const stoneTex=(base)=>tex(x=>{x.fillStyle=hex(base);x.fillRect(0,0,512,512);let s=5;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
-  for(let i=0;i<90;i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)';x.beginPath();x.arc(rnd()*512,rnd()*512,6+rnd()*22,0,7);x.fill();}
-  x.strokeStyle='rgba(40,45,60,.45)';x.lineWidth=3;for(let i=0;i<14;i++){let px=rnd()*512,py=rnd()*512;x.beginPath();x.moveTo(px,py);for(let j=0;j<4;j++){px+=rnd()*50-25;py+=rnd()*40-10;x.lineTo(px,py);}x.stroke();}});
-const grTorso=stoneTex(GR.skin);grSkin.map=stoneTex(0xffffff);grSkin.color.setHex(GR.skin);
-{const c=grTorso.image.getContext('2d');c.save();c.scale(TEXN/512,TEXN/512);band(c,torsoPts,1.08,1.46,hex(GR.pants));band(c,torsoPts,1.42,1.48,'#6b3c1a');c.restore();grTorso.needsUpdate=true;}
-const grArm=stoneTex(GR.skin);
+// ---------- Grüner Muskel-Riese: grüne Haut mit dicken Muskeln, zerrissene lila Hose, struppige Haare, große Fäuste
+const GR={skin:0x5fae3c,dark:0x3f7f26,pants:0x6c34a8,hair:0x1a1d18};
+const grSkin=PM(GR.skin,{roughness:.55,clearcoat:.25}),grPants=PM(GR.pants,{roughness:.8,clearcoat:.1});
+const tornEdge=(x,pts,y,col,deep=.06)=>{ // zackige, zerrissene Kante
+  x.fillStyle=col;x.beginPath();x.moveTo(0,0);const r=rowOf(vOf(pts,y)),rd=rowOf(vOf(pts,y-deep))-r;
+  for(let u=0;u<=16;u++){const xx=u*32;x.lineTo(xx,r+(u%2?rd:rd*.2)+(u%3===0?rd*.5:0));}x.lineTo(512,0);x.closePath();x.fill();};
+const grTorso=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);
+  // Bauchmuskeln angedeutet
+  x.strokeStyle='rgba(30,70,20,.35)';x.lineWidth=6;x.beginPath();x.moveTo(0,rowOf(vOf(torsoPts,1.6)));x.lineTo(0,rowOf(vOf(torsoPts,2.0)));x.stroke();
+  band(x,torsoPts,1.08,1.46,hex(GR.pants));band(x,torsoPts,1.42,1.48,'#4a2178');});
+const grArm=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);});
 const grLeg=tex(x=>{x.fillStyle=hex(GR.skin);x.fillRect(0,0,512,512);
-  // Leder-Shorts bis übers Knie mit gerader Kante und Naht
-  const bot=rowOf(vOf(legPts,-.42));x.fillStyle=hex(GR.pants);x.fillRect(0,0,512,bot);
-  x.strokeStyle='rgba(255,220,170,.7)';x.lineWidth=3;x.setLineDash([9,7]);x.beginPath();x.moveTo(0,bot-14);x.lineTo(512,bot-14);x.stroke();x.setLineDash([]);
-  x.fillStyle='#6b3c1a';x.fillRect(0,bot-6,512,6);});
-for(const [k,s] of SIDES){ // dicke Stein-Muskeln, Moos und Kristalle auf der Schulter
+  // lila Hose bis übers Knie, unten ausgefranst
+  const top=rowOf(vOf(legPts,.12)),bot=rowOf(vOf(legPts,-.5));x.fillStyle=hex(GR.pants);x.fillRect(0,0,512,bot);
+  x.beginPath();x.moveTo(0,bot);for(let u=0;u<=20;u++)x.lineTo(u*25.6,bot+(u%2?26:4)+(u%3===0?12:0));x.lineTo(512,bot);x.fill();
+  x.strokeStyle='rgba(40,10,70,.5)';x.lineWidth=4;x.beginPath();x.moveTo(140,bot-60);x.lineTo(170,bot-10);x.moveTo(380,bot-90);x.lineTo(360,bot-30);x.stroke();});
+for(const [k,s] of SIDES){ // dicke Muskeln an Schultern, Oberarmen und Unterarmen
   const g=new THREE.Group();
   const delt=ball(.22,grSkin);delt.scale.set(1.08,.95,1.08);delt.position.set(s*.04,-.01,0);g.add(delt);
   const bi=ball(.175,grSkin);bi.scale.set(1,1.3,1);bi.position.set(0,-.23,.07);g.add(bi);
   const tri=ball(.16,grSkin);tri.scale.set(1,1.35,.95);tri.position.set(0,-.22,-.06);g.add(tri);
-  const ms=ball(.12,moss);ms.scale.set(1.2,.35,1);ms.position.set(s*.03,.17,-.02);g.add(ms);
-  for(const [dx,dz,h,r] of [[0,0,.34,-.2],[s*.09,-.05,.25,s*.45],[-s*.07,.06,.22,-s*.4]]){const c=new THREE.Mesh(new THREE.ConeGeometry(.05,h,6),crystal);c.position.set(s*.02+dx,.2+h/2-.03,dz);c.rotation.set(r*.5,0,r);g.add(c);}
   kpart('riese',B['ua'+k],g);
   const f=new THREE.Group();const fo=ball(.17,grSkin);fo.scale.set(1.05,1.45,1.05);fo.position.set(0,-.15,.01);f.add(fo);
   kpart('riese',B['fa'+k],f);
   const t=new THREE.Group();const q=ball(.22,grPants);q.scale.set(1,1.45,1);q.position.set(0,-.21,.03);t.add(q);kpart('riese',B['th'+k],t);
   const c=new THREE.Group();const cf=ball(.155,grSkin);cf.scale.set(1,1.4,1);cf.position.set(0,-.2,-.04);c.add(cf);kpart('riese',B['sn'+k],c);}
-{ // breite Stein-Brust und Bauch
+{ // breite Brust, Nacken und Bauchmuskeln
   const g=new THREE.Group();
   for(const s of [-1,1]){const pec=new THREE.Mesh(pecGeo(s),grSkin);pec.scale.set(1.4,1.3,1.75);pec.position.set(s*.23,.15,.22);pec.rotation.z=-s*.06;g.add(pec);}
   const traps=ball(.24,grSkin);traps.scale.set(2.3,1,1.15);traps.position.set(0,.5,-.06);g.add(traps);
-  for(const s of [-1,1]){const lat=ball(.2,grSkin);lat.scale.set(.85,1.5,1.1);lat.position.set(s*.33,.02,-.02);g.add(lat);}
-  // leuchtender Kristall mitten auf der Brust
-  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.07),crystal);gem.scale.set(1,1.3,.5);gem.position.set(0,.2,.4);g.add(gem);
+  for(const s of [-1,1]){const lat=ball(.2,grSkin);lat.scale.set(.85,1.5,1.1);lat.position.set(s*.33,.02,-.02);g.add(lat);
+    const ser=ball(.14,grSkin);ser.scale.set(.8,1.2,1);ser.position.set(s*.3,.0,.12);g.add(ser);}
   kpart('riese',B.chest,g);
   const a=new THREE.Group();
-  for(let r=0;r<2;r++)for(const s of [-1,1]){const p=ball(.09,grSkin);p.scale.set(1.2,.8,.5);p.position.set(s*.09,.33-r*.15,.215-r*.012);a.add(p);}
+  for(let r=0;r<3;r++)for(const s of [-1,1]){const p=ball(.072,grSkin);p.scale.set(1.15,.85,.55);p.position.set(s*.08,.37-r*.12,.215-r*.012);a.add(p);}
   kpart('riese',B.spine,a);
-  const rope=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0xc9a56a,{roughness:.9}));rope.rotation.x=Math.PI/2;rope.scale.set(1.45*.27/.262,.84,1);rope.position.y=-.06;
+  // Strick als Gürtel
+  const rope=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0x4a2178,{roughness:.8}));rope.rotation.x=Math.PI/2;rope.scale.set(1.45*.27/.262,.84,1);rope.position.y=-.06;
   kpart('riese',B.spine,rope);}
-{ // Kristall-Krone statt Haaren
-  const g=new THREE.Group();
-  const n=LO?5:7;for(let i=0;i<n;i++){const t=i/(n-1),x=(t-.5)*.5,h=.22+(1-Math.abs(t-.5)*2)*.14;
-    const c=new THREE.Mesh(new THREE.ConeGeometry(.06,h,6),crystal);c.position.set(x,headTop+h/2-.04,.02-Math.abs(t-.5)*.08);c.rotation.set(Math.sin(i*1.9)*.2,i*.7,(t-.5)*-.8);g.add(c);}
-  const ms=ball(.2,moss);ms.scale.set(1.6,.25,.8);ms.position.set(0,headTop-.02,-.02);g.add(ms);
+{ // struppige Haare oben auf dem Kopf
+  const g=new THREE.Group();const m=PM(GR.hair,{roughness:.6,clearcoat:.3});
+  const n=LO?9:13;for(let i=0;i<n;i++){const t=i/(n-1),x=(t-.5)*.6,z=.12-Math.abs(t-.5)*.1;
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(.07,.2+Math.sin(i*2.3)*.04,8),m);sp.position.set(x,headTop+.06,z);sp.rotation.set(.5+Math.sin(i)*.2,0,(t-.5)*-1.2);g.add(sp);}
+  const cap0=roundBox(.68,.12,.34,.05,m);cap0.position.set(0,headTop-.02,0);g.add(cap0);
   kpart('riese',headG,g,true);}
 
-// ---------- Monster-Forscher (seit 26.12.2026 statt des Monster-Trainers, eigene Figur): Tropenhelm, Weste mit Taschen,
-// grünes Hemd, Cargo-Hose, Wanderstiefel; am Gürtel Lupe und Fangglas
-const TR2={skin:0x3ee0b0,vest:0xc8a96a,shirt:0x3f8a4f,jeans:0x6d6a3e,red:0xe0262f,white:0xffffff,green:0x2f7a3f,yellow:0xffd23f,brown:0x7a4a26};
+// ---------- Monster-Trainer: rot-weiße Kappe, blaue Weste über schwarzem Shirt, grüne Handschuhe, Jeans, Turnschuhe, Fangball am Gürtel
+const TR2={skin:0x3ee0b0,vest:0x2f6fd8,shirt:0x1d1e25,jeans:0x3c5f9f,red:0xe0262f,white:0xffffff,green:0x2fae4f,yellow:0xffd23f};
 const trTorso=tex(x=>{x.fillStyle=hex(TR2.vest);x.fillRect(0,0,512,512);
+  // offene Weste vorn: schwarzes Shirt in der Mitte, weiße Kante
   const r0=rowOf(vOf(torsoPts,2.95)),r1=rowOf(vOf(torsoPts,1.5));
-  x.fillStyle=hex(TR2.shirt);x.fillRect(0,r0,40,r1-r0);x.fillRect(472,r0,40,r1-r0);
-  // Brusttaschen mit Klappe
-  for(const xx of [60,392]){const y=rowOf(vOf(torsoPts,2.35));x.fillStyle='#b39256';x.fillRect(xx,y,60,52);x.fillStyle='#9c7c44';x.fillRect(xx,y,60,14);}
-  for(const xx of [56,396]){const y=rowOf(vOf(torsoPts,1.85));x.fillStyle='#b39256';x.fillRect(xx,y,64,48);}
-  band(x,torsoPts,2.62,2.95,hex(TR2.skin));
-  band(x,torsoPts,1.08,1.5,hex(TR2.jeans));});
-const trArm=tex(x=>{x.fillStyle=hex(TR2.skin);x.fillRect(0,0,512,512);band(x,armPts,-.3,.2,hex(TR2.shirt));band(x,armPts,-.34,-.26,'#2e6a3b');});
+  x.fillStyle=hex(TR2.shirt);x.fillRect(0,r0,46,r1-r0);x.fillRect(466,r0,46,r1-r0);
+  x.fillStyle='#fff';x.fillRect(46,r0,12,r1-r0);x.fillRect(454,r0,12,r1-r0);
+  band(x,torsoPts,2.5,2.62,'#fff');band(x,torsoPts,2.62,2.95,hex(TR2.skin));   // Kragen und Hals
+  band(x,torsoPts,1.5,1.6,hex(TR2.yellow));                                      // gelber Saum
+  band(x,torsoPts,1.08,1.5,hex(TR2.jeans));                                      // Jeans
+  x.strokeStyle='rgba(255,220,150,.6)';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.moveTo(0,rowOf(vOf(torsoPts,1.45)));x.lineTo(512,rowOf(vOf(torsoPts,1.45)));x.stroke();x.setLineDash([]);});
+const trArm=tex(x=>{x.fillStyle=hex(TR2.skin);x.fillRect(0,0,512,512);
+  band(x,armPts,-.28,.2,'#fff');band(x,armPts,-.3,-.24,hex(TR2.vest));});
 const trLeg=tex(x=>{x.fillStyle=hex(TR2.jeans);x.fillRect(0,0,512,512);
-  // Seitentaschen der Cargo-Hose
-  const y=rowOf(vOf(legPts,-.15));x.fillStyle='#5c5a33';for(const u of [.2,.7])x.fillRect(u*512,y,70,60);
-  band(x,legPts,-.98,-.84,'#4e4c2a');});
-{ // Tropenhelm: heller Kuppelhelm mit grünem Band und rundum Krempe
-  const g=new THREE.Group();g.position.set(0,headTop-.13,0);
-  const kh=PM(0xe9d7a6,{roughness:.6,clearcoat:.2});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(.36,LO?28:44,LO?12:20,0,Math.PI*2,0,Math.PI/2),kh);dome.scale.set(1.02,.85,.66);g.add(dome);
-  const bandG=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.07,LO?28:44,1,true),PM(TR2.green,{roughness:.5}));bandG.scale.set(1.02,1,.67);bandG.position.y=.04;g.add(bandG);
-  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.5,.52,.03,LO?28:48),kh);brim.scale.set(1,1,.62);brim.position.y=.0;g.add(brim);
-  const top=ball(.035,kh);top.position.y=.31;g.add(top);
+  // Jeans-Nähte und Saum
+  x.strokeStyle='rgba(255,220,150,.55)';x.lineWidth=3;x.setLineDash([8,6]);for(const u of [.25,.75]){x.beginPath();x.moveTo(u*512,0);x.lineTo(u*512,512);x.stroke();}x.setLineDash([]);
+  band(x,legPts,-.98,-.84,'#30508a');});
+{ // Kappe: rot mit weißer Front, grünem Zeichen und Schirm nach vorn
+  const g=new THREE.Group();g.position.set(0,headTop-.16,.01);
+  const red=PM(TR2.red,{roughness:.55,clearcoat:.2}),white=PM(TR2.white,{roughness:.55,clearcoat:.2});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.37,LO?28:44,LO?12:20,0,Math.PI*2,0,Math.PI/2),red);dome.scale.set(1,.78,.62);g.add(dome);
+  const front=new THREE.Mesh(new THREE.SphereGeometry(.374,LO?20:32,LO?10:16,Math.PI/2-Math.PI*.22,Math.PI*.44,.18,Math.PI/2-.18),white);front.scale.set(1,.78,.62);g.add(front);
+  const band0=new THREE.Mesh(new THREE.CylinderGeometry(.372,.372,.05,LO?28:44,1,true),red);band0.scale.set(1,1,.62);band0.position.y=.02;g.add(band0);
+  const logo=new THREE.Mesh(new THREE.TorusGeometry(.055,.016,8,24,Math.PI*1.45),PM(TR2.green,{roughness:.4}));logo.position.set(0,.15,.19);logo.rotation.set(-.55,0,Math.PI*.78);g.add(logo);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.035,LO?24:36,1,false,-Math.PI/2,Math.PI),red);brim.scale.set(1,1,1.05);brim.position.set(0,.0,.17);brim.rotation.x=.1;g.add(brim);
+  const btn=ball(.035,red);btn.position.y=.29;g.add(btn);
   kpart('trainer',headG,g,true);}
-{ // Gürtel mit Lupe und Fangglas (Glas mit blauem Deckel)
+{ // Gürtel mit rot-weißem Fangball
   const g=new THREE.Group();
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.035,8,56),PM(TR2.brown,{roughness:.6}));belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=-.02;g.add(belt);
-  const jar=new THREE.Group();jar.position.set(.36,-.1,.1);
-  const glass=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.17,24),new THREE.MeshPhysicalMaterial({color:0xdff6ff,roughness:.05,transmission:.6,transparent:true,opacity:.55,clearcoat:1}));jar.add(glass);
-  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.082,.082,.04,24),PM(0x2f6bff,{roughness:.3}));lid.position.y=.1;jar.add(lid);
-  const glow=ball(.03,new THREE.MeshStandardMaterial({color:0xfff38a,emissive:0xffd23f,emissiveIntensity:1}));glow.position.y=-.02;jar.add(glow);
-  g.add(jar);
-  const lupe=new THREE.Group();lupe.position.set(-.36,-.08,.12);lupe.rotation.z=.4;
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.065,.014,8,28),PM(0xb8862f,{metalness:.8,roughness:.2}));lupe.add(rim);
-  const lens=new THREE.Mesh(new THREE.CircleGeometry(.062,24),new THREE.MeshPhysicalMaterial({color:0xcff0ff,roughness:.05,transparent:true,opacity:.45}));lupe.add(lens);
-  const hd=cap(.016,.08,PM(TR2.brown));hd.position.y=-.12;lupe.add(hd);g.add(lupe);
-  kpart('trainer',B.spine,g);}
-for(const [k,s] of SIDES){ // Wanderstiefel: dicke Profil-Sohle, orange Schnürsenkel; Lederband am Handgelenk
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.262,.03,8,56),PM(0x5a3a22,{roughness:.6}));belt.rotation.x=Math.PI/2;belt.scale.set(1.45*.252/.262,.78,1);belt.position.y=-.02;g.add(belt);
+  const fb=new THREE.Group();fb.position.set(.33,-.06,.13);
+  const top=new THREE.Mesh(new THREE.SphereGeometry(.075,24,12,0,Math.PI*2,0,Math.PI/2),PM(TR2.red,{clearcoat:1,roughness:.2}));fb.add(top);
+  const bot=new THREE.Mesh(new THREE.SphereGeometry(.075,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),PM(TR2.white,{clearcoat:1,roughness:.2}));fb.add(bot);
+  const mid=new THREE.Mesh(new THREE.CylinderGeometry(.077,.077,.016,24),PM(0x16161c));fb.add(mid);
+  const b0=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.02,16),PM(TR2.white,{roughness:.2}));b0.rotation.x=Math.PI/2;b0.position.z=.075;fb.add(b0);
+  fb.rotation.y=.9;g.add(fb);kpart('trainer',B.spine,g);}
+for(const [k,s] of SIDES){ // Turnschuhe: weiße Sohle, roter Streifen; Handschuhe ohne Finger mit dunkler Kante
   const g=new THREE.Group();
-  const sole=roundBox(.3,.07,.45,.02,PM(0x3a2a1c,{roughness:.8}));sole.position.set(0,-.165,.06);g.add(sole);
-  for(let i=0;i<3;i++){const l=roundBox(.13,.012,.02,.005,PM(0xff8a1e));l.position.set(0,-.02+i*.045,.17-i*.02);l.rotation.x=-.5;g.add(l);}
+  const sole=roundBox(.29,.05,.44,.02,PM(0xffffff,{roughness:.5}));sole.position.set(0,-.165,.06);g.add(sole);
+  const st=roundBox(.012,.07,.22,.006,PM(TR2.red));st.position.set(s*.137,-.08,.04);g.add(st);
+  const tongue=roundBox(.14,.08,.08,.03,PM(TR2.red));tongue.position.set(0,.0,.18);tongue.rotation.x=-.5;g.add(tongue);
   kpart('trainer',B['ft'+k],g);
-  const w=new THREE.Mesh(new THREE.TorusGeometry(.09,.022,8,24),PM(TR2.brown));w.rotation.x=Math.PI/2;w.position.y=-.4;kpart('trainer',B['fa'+k],w);}
+  const w=new THREE.Mesh(new THREE.TorusGeometry(.09,.022,8,24),PM(0x1f6e33));w.rotation.x=Math.PI/2;w.position.y=-.4;kpart('trainer',B['fa'+k],w);}
 
-// Drachi: kleiner lila Baby-Drache, Begleiter des Monster-Forschers (seit 26.12.2026 statt Funki, eigene Figur). Steht links
-// neben Bürsti, wippt, hüpft, schlägt mit den Flügelchen, wedelt mit dem Schwanz und pustet ab und zu kleine Sterne.
+// Funki: kleiner gelber Elektro-Begleiter des Monster-Trainers (eigene Figur). Steht links neben Bürsti, wippt, hüpft,
+// wedelt mit seinem Zahnbürsten-Schwanz und knistert ab und zu mit blauen Funken.
 const buddy=(()=>{const grp=new THREE.Group(),body=new THREE.Group();grp.add(body);
-  const pur=PM(0xa07cff,{roughness:.45,clearcoat:.5}),cream=PM(0xffdcb4,{roughness:.5}),dark=PM(0x1d1e25,{roughness:.3,clearcoat:1}),
-    horn=PM(0xff9a3d,{roughness:.35,clearcoat:.8}),white=PM(0xffffff,{roughness:.4}),wingM=PM(0x7fd6ff,{roughness:.4,side:THREE.DoubleSide});
-  const spark=new THREE.MeshStandardMaterial({color:0xfff38a,emissive:0xffc928,emissiveIntensity:1,roughness:.4});
-  const torso=ball(.26,pur);torso.scale.set(1,1.05,.95);torso.position.y=.3;body.add(torso);
+  const yel=PM(0xffd23f,{roughness:.45,clearcoat:.5}),cream=PM(0xfff2b8,{roughness:.5}),dark=PM(0x1d1e25,{roughness:.3,clearcoat:1}),
+    blue=PM(0x2f8cff,{roughness:.3,clearcoat:.8}),white=PM(0xffffff,{roughness:.4});
+  const spark=new THREE.MeshStandardMaterial({color:0x7fe0ff,emissive:0x2aa8ff,emissiveIntensity:1,roughness:.4});
+  const torso=ball(.26,yel);torso.scale.set(1,1.05,.95);torso.position.y=.3;body.add(torso);
   const belly=ball(.19,cream);belly.scale.set(1,1.1,.5);belly.position.set(0,.27,.16);body.add(belly);
-  // Rückenzacken
-  for(let i=0;i<3;i++){const z=new THREE.Mesh(new THREE.ConeGeometry(.04,.09,8),horn);z.position.set(0,.48-i*.12,-.22+i*.02);z.rotation.x=-.9;body.add(z);}
+  // blauer Blitz-Streifen auf dem Rücken
+  const bolt=new THREE.Shape();[[0,.12],[.06,.12],[.02,.02],[.07,.02],[-.03,-.14],[0,-.03],[-.05,-.03],[0,.12]].forEach(([x,y],i)=>i?bolt.lineTo(x,y):bolt.moveTo(x,y));
+  const back=slab(bolt,.015,.008,blue);back.position.set(0,.34,-.245);back.rotation.y=Math.PI;back.scale.setScalar(1.3);body.add(back);
   const head=new THREE.Group();head.position.y=.68;body.add(head);
-  const skull=ball(.25,pur);skull.scale.set(1.12,.95,1);head.add(skull);
-  const snout=ball(.13,cream);snout.scale.set(1.3,.8,.7);snout.position.set(0,-.07,.17);head.add(snout);
-  for(const s of [-1,1]){const n=ball(.014,dark);n.position.set(s*.04,-.04,.26);head.add(n);
-    const h=new THREE.Mesh(new THREE.ConeGeometry(.04,.13,10),horn);h.position.set(s*.13,.22,-.02);h.rotation.z=-s*.3;head.add(h);}
-  // Flügelchen (heißen ants, damit die alte Bewegung weiterläuft)
-  const wing=new THREE.Shape();wing.moveTo(0,0);wing.quadraticCurveTo(.12,.2,.26,.16);wing.quadraticCurveTo(.2,.08,.24,.02);wing.quadraticCurveTo(.15,.0,.17,-.07);wing.quadraticCurveTo(.08,-.04,0,0);
-  const ants=[];for(const s of [-1,1]){const a=new THREE.Group();a.position.set(s*.14,.45,-.14);body.add(a);
-    const w=slab(wing,.01,.006,wingM);w.scale.set(s,1,1);w.rotation.y=-s*.5;a.add(w);ants.push(a);}
-  const eyes=[];for(const s of [-1,1]){const e=ball(.058,dark);e.scale.set(.9,1.1,.5);e.position.set(s*.1,.06,.215);head.add(e);
-    const hl=ball(.018,white);hl.position.set(s*.1+.02,.09,.245);head.add(hl);eyes.push(e);
-    const ck=ball(.04,PM(0xff8fc4));ck.scale.set(1,1,.35);ck.position.set(s*.19,-.06,.17);ck.rotation.y=s*.6;head.add(ck);}
-  const smile=new THREE.Mesh(new THREE.TorusGeometry(.04,.01,6,16,Math.PI),dark);smile.rotation.z=Math.PI;smile.position.set(0,-.1,.255);head.add(smile);
-  const tooth=roundBox(.025,.025,.01,.006,white);tooth.position.set(.02,-.135,.25);head.add(tooth);
+  const skull=ball(.25,yel);skull.scale.set(1.12,.95,1);head.add(skull);
+  // Blitz-Antennen statt Ohren, mit blauer Kugel an der Spitze
+  const ants=[];for(const s of [-1,1]){const a=new THREE.Group();a.position.set(s*.13,.18,0);a.rotation.z=-s*.35;head.add(a);
+    const b=slab(bolt,.03,.012,yel);b.scale.set(s*1.4,1.6,1);b.position.y=.17;a.add(b);
+    const tip=ball(.045,spark);tip.position.set(0,.39,0);a.add(tip);ants.push(a);}
+  const eyes=[];for(const s of [-1,1]){const e=ball(.058,dark);e.scale.set(.9,1.1,.5);e.position.set(s*.1,.02,.225);head.add(e);
+    const hl=ball(.018,white);hl.position.set(s*.1+.02,.05,.255);head.add(hl);eyes.push(e);
+    const ck=ball(.05,spark);ck.scale.set(1,1,.35);ck.position.set(s*.19,-.07,.19);ck.rotation.y=s*.6;head.add(ck);}
+  const nose=ball(.014,dark);nose.position.set(0,-.03,.25);head.add(nose);
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.045,.01,6,16,Math.PI),dark);smile.rotation.z=Math.PI;smile.position.set(0,-.06,.24);head.add(smile);
+  const tooth=roundBox(.025,.025,.01,.006,white);tooth.position.set(0,-.1,.238);head.add(tooth);
+  // Ärmchen und Füße
   const arms=[];for(const s of [-1,1]){const a=new THREE.Group();a.position.set(s*.23,.4,.04);body.add(a);
-    const c=cap(.045,.1,pur);c.position.y=-.06;a.add(c);a.rotation.z=s*.5;arms.push(a);
-    const f=ball(.08,pur);f.scale.set(1,.55,1.4);f.position.set(s*.12,.04,.06);body.add(f);}
-  // Schwanz mit oranger Spitze
-  const tail=new THREE.Group();tail.position.set(0,.16,-.2);body.add(tail);
-  const tc=new THREE.CatmullRomCurve3([V3(0,0,0),V3(.05,.06,-.14),V3(.16,.1,-.24),V3(.27,.2,-.26)]);
-  tail.add(new THREE.Mesh(new THREE.TubeGeometry(tc,16,.045,10,false),pur));
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.06,.12,4),horn);tip.position.set(.3,.25,-.26);tip.rotation.z=-.8;tail.add(tip);
-  const sparks=[];const star=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.02:.05;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
-  for(let i=0;i<4;i++){const sp=slab(star,.01,.004,spark);const a=i/4*Math.PI*2;
+    const c=cap(.045,.1,yel);c.position.y=-.06;a.add(c);a.rotation.z=s*.5;arms.push(a);
+    const f=ball(.08,yel);f.scale.set(1,.55,1.4);f.position.set(s*.12,.04,.06);body.add(f);}
+  // Schwanz: kleine Zahnbürste mit weißen Borsten
+  const tail=new THREE.Group();tail.position.set(0,.2,-.22);body.add(tail);
+  const handle=cap(.035,.34,blue);handle.position.y=.18;tail.add(handle);
+  const bh=roundBox(.1,.14,.06,.025,blue);bh.position.set(0,.4,0);tail.add(bh);
+  for(let i=0;i<3;i++)for(const x of [-.025,.025]){const br=cap(.014,.05,white);br.rotation.x=Math.PI/2;br.position.set(x,.36+i*.04,-.06);tail.add(br);}
+  tail.rotation.x=-.6;
+  // Funken rund um den Körper
+  const sparks=[];for(let i=0;i<4;i++){const sp=slab(bolt,.01,.004,spark);sp.scale.setScalar(.9);const a=i/4*Math.PI*2;
     sp.position.set(Math.cos(a)*.42,.35+Math.sin(a*2)*.25,Math.sin(a)*.25);sp.rotation.z=a;sp.visible=false;body.add(sp);sparks.push(sp);}
   grp.userData={home:new THREE.Vector3(-.95,0,.55),body,head,ants,eyes,arms,tail,sparks,hop:2,blink:3};
   grp.position.copy(grp.userData.home);grp.rotation.y=.35;
@@ -1398,33 +1384,6 @@ const plFlames=[];
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.143,.025,8,32),or);ring.rotation.x=Math.PI/2;ring.position.y=-.36;kpart('pilot',B['sn'+k],ring);}
   KSTEP.pilot=(dt,t)=>{const on=['fly','jubel','jack','stomp'].includes(clipName);plFlames.forEach((f,i)=>{f.visible=on;f.scale.y=.8+.35*Math.sin(t*40+i*2);});};}
 
-// ---------- Sternen-Wächter (seit 26.12.2026 statt Darth Bürsti, eigene Figur): nachtblaue Rüstung voller Sterne mit goldenen
-// Sternbild-Linien, leuchtendes Sternen-Visier über den Augen, goldene Schulterplatten, leuchtender Stern auf der Brust
-const GW={suit:0x1e2266,gold:0xffc928,glow:0x6ff0ff};
-const gwTex=(n,lines)=>tex(x=>{x.fillStyle=hex(GW.suit);x.fillRect(0,0,512,512);let s=3;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
-  for(let i=0;i<n;i++){x.fillStyle=rnd()<.7?'rgba(255,255,255,.9)':'rgba(140,230,255,.9)';x.beginPath();x.arc(rnd()*512,rnd()*512,1.5+rnd()*2.5,0,7);x.fill();}
-  if(lines){x.strokeStyle='rgba(255,201,40,.75)';x.lineWidth=3;for(let k=0;k<4;k++){let px=60+rnd()*400,py=60+rnd()*400;x.beginPath();x.moveTo(px,py);
-    for(let j=0;j<3;j++){px+=rnd()*90-45;py+=rnd()*70-35;x.lineTo(px,py);}x.stroke();}}});
-const gwTorso=gwTex(160,true),gwArm=gwTex(60),gwLeg=gwTex(60);
-const gwGold=PM(GW.gold,{metalness:.85,roughness:.2}),gwGlow=new THREE.MeshStandardMaterial({color:GW.glow,emissive:0x2ad0ff,emissiveIntensity:.9,roughness:.2,transparent:true,opacity:.8});
-const star5=(R,r)=>{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?r:R;i?sh.lineTo(Math.cos(a)*q,Math.sin(a)*q):sh.moveTo(Math.cos(a)*q,Math.sin(a)*q);}return sh;};
-{ // leuchtender Stern auf der Brust mit goldenem Rand
-  const g=new THREE.Group();g.position.set(0,.16,.335);g.rotation.x=-.08;
-  g.add(slab(star5(.15,.065),.02,.012,gwGold));const in0=slab(star5(.1,.043),.02,.006,gwGlow);in0.position.z=.02;g.add(in0);
-  kpart('sternen',B.chest,g);}
-{ // Sternen-Visier: durchscheinendes, leuchtendes Band über den Augen mit goldener Fassung und kleinem Stern an der Stirn
-  const g=new THREE.Group();
-  const vis=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.17,40,1,true,-1.05,2.1),gwGlow);vis.scale.set(1,1,.6);vis.position.set(0,.07,.0);vis.rotation.y=0;g.add(vis);
-  for(const y of [-.015,.155]){const r=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,48,2.1),gwGold);r.rotation.set(Math.PI/2,0,Math.PI/2-1.05);r.scale.set(1,.6,1);r.position.y=y;g.add(r);}
-  const st=slab(star5(.06,.026),.015,.008,gwGold);st.position.set(0,.28,.17);g.add(st);
-  kpart('sternen',headG,g);}
-for(const [k,s] of SIDES){ // goldene Schulterplatten mit Stern und Sternen-Armreifen
-  const g=new THREE.Group();const pl=ball(.21,gwGold);pl.scale.set(1.1,.55,1.05);pl.position.set(s*.03,.08,0);g.add(pl);
-  const st=slab(star5(.06,.026),.012,.006,gwGlow);st.position.set(s*.12,.12,.12);st.rotation.y=s*.7;g.add(st);
-  kpart('sternen',B['ua'+k],g);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,28),gwGold);cuff.rotation.x=Math.PI/2;cuff.position.y=-.36;kpart('sternen',B['fa'+k],cuff);
-  const bt=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,8,32),gwGold);bt.rotation.x=Math.PI/2;bt.position.y=-.36;kpart('sternen',B['sn'+k],bt);}
-
 // Was die Kostüme an den Körper-Stoffen ändern: Bild je Teil oder eigene Farbe
 const KSKIN={
   fussball:{torso:fbTorso,arm:fbArm,leg:fbLeg,chest:FB.red,elbow:FB.white,knee:FB.white,belt:false,emblem:false,cuffs:false,rough:.55},
@@ -1434,7 +1393,7 @@ const KSKIN={
   einhorn:{torso:uniTorso,arm:uniArm,leg:uniLeg,chest:UNI.suit,elbow:UNI.suit,knee:UNI.suit,belt:false,rough:.3},
   fledermaus:{torso:fmTorso,arm:fmArm,leg:fmLeg,chest:FM.suit,elbow:FM.dark,knee:FM.suit,belt:false,emblem:false,cuffs:false,rough:.45},
   riese:{torso:grTorso,arm:grArm,leg:grLeg,chest:GR.skin,elbow:GR.skin,knee:GR.skin,belt:false,emblem:false,cuffs:false,shaft:false,rough:.55},
-  trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.vest,elbow:TR2.skin,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
+  trainer:{torso:trTorso,arm:trArm,leg:trLeg,chest:TR2.shirt,elbow:TR2.skin,knee:TR2.jeans,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
   // 21.12.2026
   astronaut:{torso:astTorso,arm:astArm,leg:astLeg,chest:AST.white,elbow:AST.white,knee:AST.white,belt:false,emblem:false,cuffs:false,shaft:false,rough:.5},
   ninja:{torso:njTorso,arm:njArm,leg:njLeg,chest:NJ.suit,elbow:NJ.suit,knee:NJ.suit,belt:false,emblem:false,cuffs:false,shaft:false,rough:.6},
@@ -1462,13 +1421,13 @@ const COSTUMES={
   // Neu im Dezember 2026 (Teile und Muster siehe KP und KSKIN)
   fussball:{suit:0xe0262f,suitM:.05,trim:0xffffff,cape:0x2f6bff,head:0x3ee0b0,boot:0x1b1b22,glove:0xffffff,b:'#e0262f',neon:false},
   ballerina:{suit:0xff8fc4,suitM:.15,trim:0xffd9ea,cape:0xffa8d2,head:0x3ee0b0,boot:0xff9ccc,glove:0xffd9ea,b:'#ff4fa0',neon:false},
-  spinne:{suit:0x7ad13a,suitM:.05,trim:0xff8a1e,cape:0xff8a1e,head:0x3ee0b0,boot:0x3f8a1f,glove:0xff8a1e,b:'#3f8a1f',neon:false,mask:0xff8a1e,noTop:true},
+  spinne:{suit:0x1d2a78,suitM:.2,trim:0xe8323c,cape:0xe8323c,head:0x3ee0b0,boot:0x1d2a78,glove:0xe8323c,b:'#1d2a78',neon:false},
   weihnacht:{suit:0xc8102e,suitM:.02,trim:0xffc928,cape:0x1e8a3c,head:0x3ee0b0,boot:0x16161c,glove:0xffffff,b:'#c8102e',neon:false},
   einhorn:{suit:0xfbf7ff,suitM:.1,trim:0xc49bff,cape:0xffa8d2,head:0x3ee0b0,boot:0xc49bff,glove:0xffffff,b:'#a98bff',neon:false},
   // Zweite Runde Dezember 2026
-  fledermaus:{suit:0x2a3170,suitM:.1,trim:0xffc928,cape:0x6e4528,head:0x3ee0b0,boot:0x171b45,glove:0x171b45,b:'#2a3170',neon:false,mask:0x171b45,nomask:true,browZ:.205,noTop:true,sheen:0xffd9a0},
-  riese:{suit:0x8e939e,suitM:.02,trim:0x6a707c,cape:0x2f8ac8,head:0x8e939e,boot:0x8e939e,glove:0x8e939e,b:'#8e939e',neon:false,mask:0x6a707c,nomask:true,big:1.95,noTop:true,sheen:0x9fe8ff},
-  trainer:{suit:0xc8a96a,suitM:.05,trim:0x2f7a3f,cape:0x2f7a3f,head:0x3ee0b0,boot:0x6b4424,glove:0x3ee0b0,b:'#2f7a3f',neon:false,mask:0x2fb08c,nomask:true,noTop:true,sheen:0xd8ffb0},
+  fledermaus:{suit:0x30333d,suitM:.15,trim:0xffd23f,cape:0x15161c,head:0x3ee0b0,boot:0x15161c,glove:0x15161c,b:'#30333d',neon:false,mask:0x0c0d11,nomask:true,browZ:.205,noTop:true,sheen:0x6a7080},
+  riese:{suit:0x5fae3c,suitM:.02,trim:0x4f9a30,cape:0x6c34a8,head:0x5fae3c,boot:0x5fae3c,glove:0x5fae3c,b:'#5fae3c',neon:false,mask:0x4a9230,nomask:true,big:1.95,noTop:true,sheen:0xd2b0ff},
+  trainer:{suit:0x2f6fd8,suitM:.05,trim:0xffd23f,cape:0xe0262f,head:0x3ee0b0,boot:0x22232b,glove:0x2fae4f,b:'#2f6fd8',neon:false,mask:0x2fb08c,nomask:true,noTop:true,sheen:0xffb0b0},
   // 21.12.2026: zwölf neue Kostüme
   astronaut:{suit:0xeef1f6,suitM:.05,trim:0xff8a00,cape:0x2f6bff,head:0x3ee0b0,boot:0xe2e6ee,glove:0xeef1f6,b:'#2f6bff',neon:false,nomask:true},
   ninja:{suit:0x1d2030,suitM:.05,trim:0xe0262f,cape:0xe0262f,head:0x3ee0b0,boot:0x11131c,glove:0x11131c,b:'#e0262f',neon:false,noTop:true,browZ:.205},
@@ -1489,7 +1448,7 @@ const CAPES=[0xff3d7f,0x2f6bff,0xffc928,0x4cd964,0x9b5bff,0x2a2a3a,0xff3b30,0xdd
 // Umhang: Nummer = Farbe, Name = Muster (CAPE_MUSTER), null = Farbe des Kostüms (die setzt costume())
 function capeLook(sel){if(typeof sel==='string'&&CAPE_MUSTER.keys.indexOf(sel)>=0){mat.cape.map=capeTex(sel);mat.cape.color.setHex(0xffffff);mat.cape.sheen=.3;}
   else{mat.cape.map=capeWhite;mat.cape.sheen=1;if(typeof sel==='number')mat.cape.color.setHex(CAPES[sel]);}}
-function applyGear(){const darth=!!COSTUMES[currentCostume].darth;Object.entries(ACC).forEach(([k,g])=>{g.visible=!darth&&(k===hatSel||k===glassSel);});capeLook(capeSel);
+function applyGear(){const darth=currentCostume==='darth';Object.entries(ACC).forEach(([k,g])=>{g.visible=!darth&&(k===hatSel||k===glassSel);});capeLook(capeSel);
   // Mütze, Horn und Diadem der Kostüme weichen einem echten Hut
   (KHEAD[currentCostume]||[]).forEach(o=>{o.visible=!hatSel;});}
 function skinFor(k,c){const ks=KSKIN[k]||{};
@@ -1670,7 +1629,7 @@ CLIPS.netz={T:1.2,stiff:2.6,keys:(()=>{
 for(const c of Object.values(CLIPS))c.packed=c.keys.map(pack);
 
 let clipName='idle',clip=CLIPS.idle,clipT=0;
-function setClip(n){if(!CLIPS[n])return;if(n==='sixseven'&&clipName!==n&&APP&&window.Android&&Android.sixSeven)Android.sixSeven();clipName=n;clip=CLIPS[n];clipT=0;mini.visible=!!clip.brush&&!COSTUMES[currentCostume].darth;}
+function setClip(n){if(!CLIPS[n])return;if(n==='sixseven'&&clipName!==n&&APP&&window.Android&&Android.sixSeven)Android.sixSeven();clipName=n;clip=CLIPS[n];clipT=0;mini.visible=!!clip.brush&&currentCostume!=='darth';}
 const crom=(p0,p1,p2,p3,u)=>{const u2=u*u,u3=u2*u;return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);};
 function evalClip(c,t,out){const K=c.packed,n=K.length;if(n===1){out.set(K[0]);return;}
   const x=(t/c.T)*n,i=Math.floor(x),u0=x-i;let u=u0;
@@ -2125,7 +2084,7 @@ const clock=new THREE.Clock();
 // --- Knöpfe ---
 if(!APP){
 function group(prefix,keys,fn){keys.forEach(k=>{const b=document.getElementById(prefix+k);b.addEventListener('click',()=>{keys.forEach(o=>document.getElementById(prefix+o).setAttribute('aria-pressed',o===k));fn(k);});});}
-group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer','astronaut','ninja','dino','roboter','ritter','hai','magier','feuerwehr','pharao','eiscreme','blitz','pilot'],k=>{costume(k);mini.visible=!!clip.brush&&!COSTUMES[k].darth;});
+group('c-',['gold','chrom','neon','darth','feuer','eis','fussball','ballerina','spinne','weihnacht','einhorn','fledermaus','riese','trainer','astronaut','ninja','dino','roboter','ritter','hai','magier','feuerwehr','pharao','eiscreme','blitz','pilot'],k=>{costume(k);mini.visible=!!clip.brush&&k!=='darth';});
 group('h-',['none','party','cowboy','wikinger','feuerwehr','bauhelm','pirat','krone','zauberer','sombrero','kochmuetze','propeller','hasenohren','diadem'],k=>{hatSel=k==='none'?null:k;applyGear();});
 group('g-',['none','sonnenbrille','herzbrille','taucher','sternbrille','nasenbrille','augenklappe'],k=>{glassSel=k==='none'?null:k;applyGear();});
 (()=>{const last=document.getElementById('u-10');CAPE_MUSTER.keys.slice().reverse().forEach(k=>{const b=document.createElement('button');b.type='button';b.className='swb';b.id='u-'+k;
@@ -2159,7 +2118,7 @@ function appDirector(t){
 const applyGear0=applyGear;
 applyGear=function(){applyGear0();if(capeSel!==null)return;if(capePat)capeLook(capePat);else if(capeHex!==null){mat.cape.map=capeWhite;mat.cape.sheen=1;mat.cape.color.set(capeHex);}};
 function appSet(o){
-  if(o.costume&&COSTUMES[o.costume]&&o.costume!==currentCostume){costume(o.costume);mini.visible=!!clip.brush&&!COSTUMES[o.costume].darth;if(clipName==='kickup')setClip('idle');}
+  if(o.costume&&COSTUMES[o.costume]&&o.costume!==currentCostume){costume(o.costume);mini.visible=!!clip.brush&&o.costume!=='darth';if(clipName==='kickup')setClip('idle');}
   if('hat' in o)hatSel=ACC[o.hat]?o.hat:null;
   if('glasses' in o)glassSel=ACC[o.glasses]?o.glasses:null;
   if(o.cape)capeHex=o.cape;
@@ -2208,7 +2167,7 @@ async function prepare(){
   // auch die Anzüge, Hüte und Brillen der anderen Kinder gleich mit übersetzen (sonst stockt es später beim Wechsel)
   const looks=[now,...warmLooks];
   for(let li=0;li<looks.length;li++){const l=looks[li];
-    try{appSet({costume:l.costume,hat:l.hat||null,glasses:l.glasses||null});mini.visible=!COSTUMES[currentCostume].darth;
+    try{appSet({costume:l.costume,hat:l.hat||null,glasses:l.glasses||null});mini.visible=currentCostume!=='darth';
       // alles Sichtbare sammeln, verstecken und in Portionen wieder zeigen: jede Portion übersetzt nur ihre neuen Programme
       const ms=[];scene.traverseVisible(o=>{if(o.material)ms.push(o);});ms.forEach(o=>{o.visible=false;});
       const B=Math.max(1,Math.ceil(ms.length/24));
