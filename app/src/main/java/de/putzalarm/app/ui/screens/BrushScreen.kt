@@ -332,18 +332,22 @@ private class Tracking {
 }
 
 /** Rechnet Mund-Koordinaten aus dem Kamerabild auf den Bildschirm um (Füllen + Spiegeln wie die Vorschau). */
-private fun toView(r: FaceReading, w: Float, h: Float): Offset {
+private fun toView(r: FaceReading, w: Float, h: Float): Offset = toViewPoint(r, r.mouthX, r.mouthY, w, h)
+
+/** Wie [toView], für einen beliebigen Punkt (normiert im aufrechten Kamerabild). */
+private fun toViewPoint(r: FaceReading, x: Float, y: Float, w: Float, h: Float): Offset {
     val iw = r.imageW.toFloat()
     val ih = r.imageH.toFloat()
     val sc = max(w / iw, h / ih)
     val dx = (w - iw * sc) / 2
     val dy = (h - ih * sc) / 2
-    return Offset(w - (r.mouthX * iw * sc + dx), r.mouthY * ih * sc + dy)
+    return Offset(w - (x * iw * sc + dx), y * ih * sc + dy)
 }
 
 @Composable
 private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter: de.putzalarm.app.data.Sensitivity?, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
+    val errorStyle = TextStyle(fontSize = with(LocalDensity.current) { (LocalU.current * 1.3f).toSp() }, color = Color.White)
     // Kontur und Füllung getrennt messen: TextMeasurer legt Layouts, die sich nur in Farbe oder Stift unterscheiden,
     // im Zwischenspeicher zusammen. Dann teilen sie sich den Stift, und auf dem Tablet kam die Füllung als Kontur heraus.
     val outlineMeasurer = rememberTextMeasurer()
@@ -447,6 +451,26 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                         drawHandMark(c, 1.6f * u, Color.White.copy(alpha = 0.25f + 0.25f * sin(game.time * 6f)))
                     face.handAtMouth -> drawHandMark(c, 1.6f * u, M.Yellow)
                     else -> drawHandMark(c, 1.6f * u, Color(0xFFB4B4C4))
+                }
+                // Ausgefallen: den genauen Fehler klein darunter, damit man ihn ohne PC ablesen kann
+                face.handError?.let { err ->
+                    val layout = measurer.measure(
+                        err, errorStyle,
+                        constraints = androidx.compose.ui.unit.Constraints(maxWidth = (40f * u).toInt()),
+                    )
+                    drawRect(Color.Black.copy(alpha = 0.6f), Offset(bx - 0.5f * u, c.y + 2.2f * u), Size(layout.size.width + u, layout.size.height + 0.6f * u))
+                    drawText(layout, topLeft = Offset(bx, c.y + 2.5f * u))
+                }
+                // Gestrichelter Rahmen = Bereich, in dem die Hand zählt
+                if (face.hasFace && st == de.putzalarm.app.camera.HandDetector.Status.RUNNING) {
+                    val (x0, y0, x1, y1) = de.putzalarm.app.camera.HandDetector.searchBox(face.mouthX, face.mouthY, face.faceW, face.faceH)
+                    val a = toViewPoint(face, x0, y0, size.width, size.height)
+                    val b = toViewPoint(face, x1, y1, size.width, size.height)
+                    drawRect(
+                        if (face.handAtMouth) M.Yellow else Color.White.copy(alpha = 0.6f),
+                        Offset(min(a.x, b.x), min(a.y, b.y)), Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)),
+                        style = Stroke(0.3f * u, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(u, 0.7f * u))),
+                    )
                 }
             }
         }

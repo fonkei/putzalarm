@@ -31,6 +31,10 @@ class HandDetector(private val context: Context) {
     @Volatile var status = Status.STARTING
         private set
 
+    /** Kurzer Fehlertext für die Messanzeige, wenn die Erkennung ausgefallen ist. */
+    @Volatile var error: String? = null
+        private set
+
     /** Wann zuletzt eine Hand am Mund war (Uhrzeit in ms, 0 = noch nie). */
     @Volatile var lastAtMouthMs = 0L
         private set
@@ -58,9 +62,22 @@ class HandDetector(private val context: Context) {
 
     private fun fail(e: Throwable) {
         // Ohne Handerkennung bleibt die normale Bewegungserkennung, die App stürzt nicht ab
-        Log.e(Tag, "Handerkennung AUSGEFALLEN (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})", e)
+        val where = "${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE}"
+        Log.e(Tag, "Handerkennung AUSGEFALLEN ($where)", e)
+        // Den genauen Fehler lesbar festhalten (Messanzeige und Datei), das Log wird beim Putzen oft gedrosselt
+        val root = generateSequence(e) { it.cause }.last()
+        error = "${root.javaClass.simpleName}: ${root.message ?: ""}".take(160)
         failed = true
         status = Status.FAILED
+        writeReport("AUSGEFALLEN ($where)\n${Log.getStackTraceString(e)}")
+    }
+
+    /** Schreibt den Stand nach Android/data/de.putzalarm.app/files/handerkennung.txt (vom PC aus lesbar). */
+    private fun writeReport(text: String) {
+        runCatching {
+            val dir = context.getExternalFilesDir(null) ?: return
+            java.io.File(dir, "handerkennung.txt").writeText("${java.util.Date()}\n$text\n")
+        }
     }
 
     /** Gibt ein Kamerabild zur Handsuche ab. Muss vor dem Schließen von [image] aufgerufen werden. */
@@ -100,6 +117,7 @@ class HandDetector(private val context: Context) {
                 landmarker = it
                 status = Status.RUNNING
                 Log.w(Tag, "Handerkennung LÄUFT, Modell geladen in ${SystemClock.uptimeMillis() - t0} ms")
+                writeReport("LÄUFT, Modell geladen in ${SystemClock.uptimeMillis() - t0} ms (${android.os.Build.SUPPORTED_ABIS.joinToString()}, Android ${android.os.Build.VERSION.RELEASE})")
             }
         }
 
@@ -110,7 +128,8 @@ class HandDetector(private val context: Context) {
         // Aufrechtes Bild (wie FaceReading), dann ein Quadrat um Mund und Kinn, verkleinert auf höchstens 256 Pixel
         val upW = if (rot % 180 == 0) raw.width else raw.height
         val upH = if (rot % 180 == 0) raw.height else raw.width
-        val side = (2.6f * max(fw * upW, fh * upH)).coerceIn(96f, minOf(upW, upH).toFloat())
+        // Groß genug für den ganzen Suchbereich (die Hand hält den Griff oft deutlich neben dem Gesicht)
+        val side = (4.2f * max(fw * upW, fh * upH)).coerceIn(96f, minOf(upW, upH).toFloat())
         val cx = (mx * upW).coerceIn(side / 2, upW - side / 2)
         val cy = ((my + fh * 0.15f) * upH).coerceIn(side / 2, upH - side / 2)
         val left = cx - side / 2
@@ -133,11 +152,8 @@ class HandDetector(private val context: Context) {
         val result = lm.detectForVideo(BitmapImageBuilder(crop).build(), SystemClock.uptimeMillis())
         crop.recycle()
 
-        // Hand am Mund: genug Punkte der Hand im Bereich um Mund und Kinn (der Griff hält die Faust etwas darunter)
-        val x0 = mx - fw * 0.8f
-        val x1 = mx + fw * 0.8f
-        val y0 = my - fh * 0.4f
-        val y1 = my + fh * 0.6f
+        // Hand am Mund: genug Punkte der Hand im Suchbereich (siehe [searchBox])
+        val (x0, y0, x1, y1) = searchBox(mx, my, fw, fh)
         val atMouth = result.landmarks().any { hand ->
             hand.count { p ->
                 val ux = (left + p.x() * side) / upW
@@ -161,8 +177,16 @@ class HandDetector(private val context: Context) {
         worker.shutdown()
     }
 
-    private companion object {
-        const val Model = "hand_landmarker.task"
-        const val Tag = "PutzalarmHand"
+    companion object {
+        /**
+         * Suchbereich (normiert, aufrechtes Bild) für die Hand: Mit elektrischer Zahnbürste hält die Hand den Griff,
+         * die Bürste zeigt zur Seite. Darum weit nach links und rechts (1,8 Gesichtsbreiten) und bis unters Kinn
+         * (0,9 Gesichtshöhen unter dem Mund), aber nicht bis zum Bauch oder Schoß.
+         */
+        fun searchBox(mx: Float, my: Float, fw: Float, fh: Float) =
+            listOf(mx - fw * 1.8f, my - fh * 0.6f, mx + fw * 1.8f, my + fh * 0.9f)
+
+        private const val Model = "hand_landmarker.task"
+        private const val Tag = "PutzalarmHand"
     }
 }
