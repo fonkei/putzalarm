@@ -427,24 +427,24 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 scale(u / 9f, u / 9f, Offset.Zero) { rotate(-20f, Offset.Zero) { drawToothbrush() } }
             }
         }
-        // Messanzeige für Eltern: Balken = Bewegung am Mund, Strich = Schwelle, Punkt oben = Gesicht erkannt
+        // Messanzeige für Eltern (Konni, 27.12.2026: oben waagerecht in der Mitte, links sitzt das Gebiss):
+        // Balken = Bewegung am Mund, Strich = Schwelle, links ein Gesicht (erkannt?), rechts bei „Elektrisch“ eine Hand
         if (meter != null) {
-            // Rechts neben dem Gebiss-Kasten (der links mittig sitzt: 3,5 u Rand + 18 u breit), damit er den Balken nicht verdeckt
-            val bx = 23.5f * u
-            val bh = 22f * u
-            val top = size.height / 2 - bh / 2
-            val bwid = 2.2f * u
+            val bwid = 26f * u
+            val bh = 2.2f * u
+            val bx = size.width / 2 - bwid / 2
+            val top = 4.6f * u
             drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bx, top), Size(bwid, bh), CornerRadius(0.6f * u))
             val lv = face.motion.coerceIn(0f, 1f)
-            drawRoundRect(if (track.active) M.Mint else M.Pink, Offset(bx, top + bh * (1f - lv)), Size(bwid, bh * lv), CornerRadius(0.6f * u))
-            val ty = top + bh * (1f - meter.on)
-            drawLine(Color.White, Offset(bx - 0.6f * u, ty), Offset(bx + bwid + 0.6f * u, ty), 0.35f * u)
-            // Oben ein Gesicht: grün = Gesicht erkannt, rot = keins
-            drawFaceMark(Offset(bx + bwid / 2, top - 2.2f * u), 1.5f * u, if (face.hasFace) M.Mint else Color.Red)
-            // Unten (nur elektrische Zahnbürste) eine Hand: gelb = Hand am Mund, grau = Erkennung läuft, aber keine Hand
+            drawRoundRect(if (track.active) M.Mint else M.Pink, Offset(bx, top), Size(bwid * lv, bh), CornerRadius(0.6f * u))
+            val tx = bx + bwid * meter.on
+            drawLine(Color.White, Offset(tx, top - 0.6f * u), Offset(tx, top + bh + 0.6f * u), 0.35f * u)
+            // Links ein Gesicht: grün = Gesicht erkannt, rot = keins
+            drawFaceMark(Offset(bx - 2.6f * u, top + bh / 2), 1.5f * u, if (face.hasFace) M.Mint else Color.Red)
+            // Rechts (nur elektrische Zahnbürste) eine Hand: gelb = Hand am Mund, grau = Erkennung läuft, aber keine Hand
             // am Mund, blass blinkend = Erkennung lädt noch, rot durchgestrichen = Erkennung ausgefallen
             face.handStatus?.let { st ->
-                val c = Offset(bx + bwid / 2, top + bh + 2.4f * u)
+                val c = Offset(bx + bwid + 2.8f * u, top + bh / 2 + 0.3f * u)
                 when {
                     st == de.putzalarm.app.camera.HandDetector.Status.FAILED -> drawHandMark(c, 1.6f * u, Color.Red, crossed = true)
                     st == de.putzalarm.app.camera.HandDetector.Status.STARTING ->
@@ -456,21 +456,11 @@ private fun GameLayer(game: BrushGame, track: Tracking, cameraOk: Boolean, meter
                 face.handError?.let { err ->
                     val layout = measurer.measure(
                         err, errorStyle,
-                        constraints = androidx.compose.ui.unit.Constraints(maxWidth = (40f * u).toInt()),
+                        constraints = androidx.compose.ui.unit.Constraints(maxWidth = bwid.toInt()),
                     )
-                    drawRect(Color.Black.copy(alpha = 0.6f), Offset(bx - 0.5f * u, c.y + 2.2f * u), Size(layout.size.width + u, layout.size.height + 0.6f * u))
-                    drawText(layout, topLeft = Offset(bx, c.y + 2.5f * u))
-                }
-                // Gestrichelter Rahmen = Bereich, in dem die Hand zählt
-                if (face.hasFace && st == de.putzalarm.app.camera.HandDetector.Status.RUNNING) {
-                    val (x0, y0, x1, y1) = de.putzalarm.app.camera.HandDetector.searchBox(face.mouthX, face.mouthY, face.faceW, face.faceH)
-                    val a = toViewPoint(face, x0, y0, size.width, size.height)
-                    val b = toViewPoint(face, x1, y1, size.width, size.height)
-                    drawRect(
-                        if (face.handAtMouth) M.Yellow else Color.White.copy(alpha = 0.6f),
-                        Offset(min(a.x, b.x), min(a.y, b.y)), Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)),
-                        style = Stroke(0.3f * u, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(u, 0.7f * u))),
-                    )
+                    val ey = top + bh + 1.4f * u
+                    drawRect(Color.Black.copy(alpha = 0.6f), Offset(bx - 0.5f * u, ey - 0.3f * u), Size(layout.size.width + u, layout.size.height + 0.6f * u))
+                    drawText(layout, topLeft = Offset(bx, ey))
                 }
             }
         }
