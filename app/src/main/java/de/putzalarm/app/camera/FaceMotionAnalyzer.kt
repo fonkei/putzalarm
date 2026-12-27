@@ -32,6 +32,8 @@ data class FaceReading(
     val handAtMouth: Boolean = false,
     /** Stand der Handerkennung (null = Handzahnbürste, keine Handerkennung). */
     val handStatus: HandDetector.Status? = null,
+    /** Fehlertext, wenn die Handerkennung ausgefallen ist (für die Messanzeige). */
+    val handError: String? = null,
 )
 
 /**
@@ -104,7 +106,7 @@ class FaceMotionAnalyzer(
             motion *= 0.5f
             strength *= 0.5f
         }
-        latest.set(FaceReading(hasFace, mx, my, fw, fh, motion, strength, upW, upH, now, handNow && hasFace, hands?.status))
+        latest.set(FaceReading(hasFace, mx, my, fw, fh, motion, strength, upW, upH, now, handNow && hasFace, hands?.status, hands?.error))
         // Höchstens etwa viermal pro Sekunde und nur, wenn die letzte Suche fertig ist (das Tablet ist langsam)
         if (hands != null && lastFaceMs > 0) hands.offer(image, rot, mx, my, fw, fh)
 
