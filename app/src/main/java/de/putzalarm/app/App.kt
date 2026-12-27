@@ -139,10 +139,18 @@ fun App(store: ProfileStore, teilen: de.putzalarm.app.data.Teilen, voice: Voice,
         else -> voice.say(text)
     }
 
-    // „Six seven“ (Konni, 21.12.2026): fängt Bürsti den Move an, ruft er es dazu, aber nie mitten in eine Ansage hinein
+    // „Six seven“ (Konni, 21.12.2026): fängt Bürsti den Move an, ruft er manchmal dazu, aber nie mitten in eine Ansage hinein
     val suitNow by androidx.compose.runtime.rememberUpdatedState(costume)
     androidx.compose.runtime.DisposableEffect(Unit) {
-        de.putzalarm.app.ui.art.BuerstiBus.onSixSeven = { if (!voice.speaking) sayAs(suitNow, "Six seven!") }
+        // Nicht bei jedem Mal (Konni, 27.12.2026: „kommt zu oft“): etwa jedes dritte Mal, höchstens alle 3 Minuten
+        var lastSixSeven = 0L
+        de.putzalarm.app.ui.art.BuerstiBus.onSixSeven = {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!voice.speaking && (lastSixSeven == 0L || now - lastSixSeven > 180_000L) && kotlin.random.Random.nextInt(3) == 0) {
+                lastSixSeven = now
+                sayAs(suitNow, "Six seven!")
+            }
+        }
         onDispose { de.putzalarm.app.ui.art.BuerstiBus.onSixSeven = null }
     }
 
