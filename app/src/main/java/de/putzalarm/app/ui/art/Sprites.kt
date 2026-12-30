@@ -51,7 +51,9 @@ enum class Costume(val key: String) { GOLD("gold"), CHROM("chrom"), NEON("neon")
     FEUERWEHR("feuerwehr"), PHARAO("pharao"), EISCREME("eiscreme"), BLITZ("blitz"), PILOT("pilot"),
     // 26.12.2026: eigene Figuren. In der Familienversion zusätzlich, in der Playstore-Version statt Darth, Spinnen-Held,
     // Fledermaus-Held, grünem Riesen und Monster-Trainer (siehe Marken)
-    WHITE("white"), NASHORN("nashorn"), WERWOLF("werwolf"), BROCKI("brocki"), ZAHNULA("zahnula");
+    WHITE("white"), NASHORN("nashorn"), WERWOLF("werwolf"), BROCKI("brocki"), ZAHNULA("zahnula"),
+    // 30.12.2026: sieben neue Kostüme
+    SCHNEEMANN("schneemann"), PINGUIN("pinguin"), DRACHE("drache"), BIENE("biene"), POLIZEI("polizei"), LOEWE("loewe"), RENNFAHRER("rennfahrer");
 
     companion object {
         /** Die Kostüme dieser Version (die Playstore-Version hat die Marken-Figuren nicht). */
@@ -71,7 +73,11 @@ enum class Gear(val key: String, val slot: GearSlot) {
     // Neu am 21.12.2026: die zweite Runde Schätze aus den Schatzkisten (ChestGear2)
     SOMBRERO("sombrero", GearSlot.HAT), KOCHMUETZE("kochmuetze", GearSlot.HAT), PROPELLER("propeller", GearSlot.HAT),
     HASENOHREN("hasenohren", GearSlot.HAT), DIADEM("diadem", GearSlot.HAT),
-    STERNBRILLE("sternbrille", GearSlot.GLASSES), NASENBRILLE("nasenbrille", GearSlot.GLASSES), AUGENKLAPPE("augenklappe", GearSlot.GLASSES);
+    STERNBRILLE("sternbrille", GearSlot.GLASSES), NASENBRILLE("nasenbrille", GearSlot.GLASSES), AUGENKLAPPE("augenklappe", GearSlot.GLASSES),
+    // 30.12.2026: die dritte Runde Schätze aus den Schatzkisten (ChestGear3)
+    PUDELMUETZE("pudelmuetze", GearSlot.HAT), OHRENSCHUETZER("ohrenschuetzer", GearSlot.HAT), ZYLINDER("zylinder", GearSlot.HAT),
+    BLUMENKRANZ("blumenkranz", GearSlot.HAT), DETEKTIV("detektiv", GearSlot.HAT),
+    SKIBRILLE("skibrille", GearSlot.GLASSES), BRILLE3D("brille3d", GearSlot.GLASSES), MONOKEL("monokel", GearSlot.GLASSES);
 
     companion object {
         fun of(key: String): Gear? = entries.firstOrNull { it.key == key }

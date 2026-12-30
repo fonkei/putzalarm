@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..');
 const out = process.argv[3] ? path.resolve(process.argv[3]) : path.join(root, 'app/src/main/res/drawable-nodpi');
 // Gleiche Reihenfolge wie in tools/render_sprites.js
 const PALETTE = [0xff5d8f, 0x7bdc5a, 0xffb627, 0x5ac8fa, 0xb57bff, 0xff7a5c, 0x3ee0b0, 0xffd23f];
-const KINDS = ['blob', 'spike', 'bean', 'cyclops', 'cube', 'star', 'drop', 'jelly'];
+const KINDS = ['blob', 'spike', 'bean', 'cyclops', 'cube', 'star', 'drop', 'jelly', 'heart', 'cloud', 'flake'];
 // Ärmchen-Drehung um die Schulter (Bogenmaß): das untere hängt außen nach unten (weiter raus würde es am Bildrand abgeschnitten), das obere ein Stück höher
 const DOWN = +(process.env.DOWN || 1.9), UP = +(process.env.UP || 0.15);
 

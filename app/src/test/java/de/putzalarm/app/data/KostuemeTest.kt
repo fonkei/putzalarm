@@ -27,9 +27,9 @@ class KostuemeTest {
     fun bisherigeGewinneBleibenAnIhremPlatz() {
         for (seed in 1..200) {
             val vorher = rewardsFor(seed, 120, remember = false, base2 = 300, base3 = 300, base4 = 2000)
-                .filterNot { it is CostumeReward && it.costume in neu }
+                .filterNot { it is CostumeReward && (it.costume in neu || it.costume in Winter) }
             val nachher = rewardsFor(seed, 120, remember = false, base2 = 300, base3 = 300, base4 = 450)
-                .filterNot { it is CostumeReward && it.costume in neu }
+                .filterNot { it is CostumeReward && (it.costume in neu || it.costume in Winter) }
             assertEquals(vorher, nachher)
         }
     }

@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 
 /** Formen der Monster. Neue immer hinten anhängen: die Reihenfolge steckt in gespeicherten Alben. */
-enum class GermKind { BLOB, SPIKE, BEAN, CYCLOPS, CUBE, STAR, DROP, JELLY }
+/** Formen der Monster; der Name (klein) steht in den Bildnamen germ_<form>_*. Nur hinten anhängen. HEART, CLOUD, FLAKE seit 30.12.2026. */
+enum class GermKind { BLOB, SPIKE, BEAN, CYCLOPS, CUBE, STAR, DROP, JELLY, HEART, CLOUD, FLAKE }
 
 /** Hautmuster (gestreift und getupft gibt es als Album-Bild ohne Zappel-Bild). EGG = Schlüpfling in der Eierschale. Nur hinten anhängen. */
 enum class Pattern { PLAIN, STRIPES, DOTS, EGG }

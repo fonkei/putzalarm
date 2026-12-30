@@ -39,6 +39,7 @@ class EigeneFigurenTest {
             val ohne = { base5: Int ->
                 rewardsFor(seed, 120, remember = false, base2 = 300, base3 = 300, base4 = 450, base5 = base5)
                     .filterNot { it is CostumeReward && it.costume in neu && Marken.neueKostueme.isNotEmpty() }
+                    .filterNot { it is CostumeReward && it.costume in Winter }
             }
             assertEquals(ohne(2000), ohne(300))
         }
