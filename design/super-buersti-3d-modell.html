@@ -578,6 +578,57 @@ const ACC={};
     const patch=slab(p,.02,.012,blk);patch.position.set(.14,glassesY,glassesZ);g.add(patch);
     const sk=ball(.03,M(0xffffff,{roughness:.5}));sk.scale.z=.4;sk.position.set(.14,glassesY+.01,glassesZ+.04);g.add(sk);
     const strap=new THREE.Mesh(new THREE.TorusGeometry(.36,.014,8,48),blk);strap.rotation.x=Math.PI/2;strap.rotation.y=-.38;strap.scale.set(1,.68,1);strap.position.set(0,glassesY+.03,-.02);g.add(strap);});
+  // --- Dritte Runde Schätze (30.12.2026, Vorschau für Konni) ---
+  // Pudelmütze: gestrickt, geringelt, mit dickem Bommel
+  add('pudelmuetze',g=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
+    for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff':'#2f6bff';x.fillRect(0,i*32,64,32);}
+    x.fillStyle='rgba(0,0,0,.08)';for(let j=0;j<256;j+=8)for(let i=0;i<64;i+=8){x.beginPath();x.arc(i+4,j+4,3,0,7);x.fill();}
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.repeat.x=8;
+    const knit=M(0xffffff,{map:t,roughness:.85,clearcoat:0});
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.36,48,24,0,Math.PI*2,0,Math.PI*.55),knit);dome.scale.set(1,1.05,.64);dome.position.y=top-.14;g.add(dome);
+    const cuff=new THREE.Mesh(new THREE.TorusGeometry(.35,.06,12,48),M(0xe8322b,{roughness:.85,clearcoat:0}));cuff.rotation.x=Math.PI/2;cuff.scale.set(1,.64,1);cuff.position.y=top-.13;g.add(cuff);
+    const pom=ball(.12,M(0xe8322b,{roughness:1,clearcoat:0,sheen:1,sheenColor:new THREE.Color(0xffb0b0)}));pom.position.y=top+.3;g.add(pom);});
+  // Ohrenschützer: flauschige Puschel an einem Bügel
+  add('ohrenschuetzer',g=>{const fur=M(0xff8fc4,{roughness:1,clearcoat:0,sheen:1,sheenColor:new THREE.Color(0xffffff)});
+    const bow=new THREE.Mesh(new THREE.TorusGeometry(.36,.028,10,40,Math.PI),M(0xffffff,{metalness:.6,roughness:.2}));bow.position.y=-.02;bow.scale.set(1.04,1.32,1);g.add(bow);
+    for(const s of [-1,1]){const p=ball(.15,fur);p.scale.set(.75,1,1);p.position.set(s*.38,-.04,0);g.add(p);}});
+  // Zylinder mit Schleife
+  add('zylinder',g=>{const blk=M(0x1e1a26,{roughness:.35,clearcoat:.5});
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.035,48),blk);brim.scale.z=.7;brim.position.y=top;g.add(brim);
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.26,.27,.5,48),blk);tube.scale.z=.75;tube.position.y=top+.26;g.add(tube);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.08,48,1,true),M(0x9b5bff,{roughness:.4}));band.scale.z=.76;band.position.y=top+.07;g.add(band);
+    const bowM=M(0x9b5bff,{roughness:.4});for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.ConeGeometry(.05,.1,4),bowM);w.rotation.z=s*Math.PI/2;w.position.set(.14+s*.05,top+.07,.2);w.scale.z=.5;g.add(w);}});
+  // Blumenkranz
+  add('blumenkranz',g=>{const leaf=M(0x4cd964,{roughness:.5});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.33,.03,8,48),leaf);ring.rotation.x=Math.PI/2;ring.scale.set(1,.66,1);ring.position.y=top-.04;g.add(ring);
+    const cols=[0xff3d7f,0xffd23f,0xffffff,0x9b5bff,0xff8a00,0x5ac8fa];
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2,fx=Math.cos(a)*.33,fz=Math.sin(a)*.33*.66;const f=new THREE.Group();f.position.set(fx,top-.02,fz);
+      for(let k=0;k<5;k++){const pa=k/5*Math.PI*2;const p=ball(.05,M(cols[i%cols.length],{roughness:.5}));p.scale.set(1,.5,1);p.position.set(Math.cos(pa)*.06,0,Math.sin(pa)*.06);f.add(p);}
+      const c=ball(.035,M(0xffd23f));c.position.y=.015;f.add(c);f.rotation.x=.25*Math.sin(a);f.rotation.z=-.25*Math.cos(a);g.add(f);}});
+  // Detektivmütze (karierte Mütze mit Schirm vorn und hinten)
+  add('detektiv',g=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#a8844f';x.fillRect(0,0,128,128);
+    x.strokeStyle='#6b4c25';x.lineWidth=4;for(let i=0;i<128;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i,128);x.moveTo(0,i);x.lineTo(128,i);x.stroke();}
+    x.strokeStyle='#d7262b';x.lineWidth=1.5;for(let i=8;i<128;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,128);x.moveTo(0,i);x.lineTo(128,i);x.stroke();}
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,2);const tw=M(0xffffff,{map:t,roughness:.85,clearcoat:0});
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.36,48,24,0,Math.PI*2,0,Math.PI/2),tw);dome.scale.set(1.02,.95,.68);dome.position.y=top-.12;g.add(dome);
+    for(const s of [-1,1]){const v=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.025,32,1,false,-Math.PI/2.4,Math.PI/1.2),tw);v.scale.z=.9;v.position.set(0,top-.1,s*.14);v.rotation.y=s>0?0:Math.PI;g.add(v);}
+    for(const s of [-1,1]){const fl=ball(.05,tw);fl.scale.set(.6,.3,1.4);fl.position.set(s*.33,top-.02,0);fl.rotation.z=s*.6;g.add(fl);}
+    const b=ball(.035,tw);b.position.y=top+.17;g.add(b);});
+  // Skibrille: große, verspiegelte Scheibe mit breitem Band
+  add('skibrille',g=>{const band=M(0xff3d7f,{roughness:.5,clearcoat:.2}),fr=M(0xffffff,{roughness:.3});
+    const frame=roundBox(.6,.24,.07,.1,fr);frame.position.set(0,glassesY,glassesZ-.02);g.add(frame);
+    const lens=roundBox(.54,.18,.03,.08,M(0xffb03d,{metalness:.3,roughness:.05,clearcoat:1,emissive:0x7a3a00,emissiveIntensity:.6}));lens.position.set(0,glassesY,glassesZ+.025);g.add(lens);
+    const sh=roundBox(.12,.02,.01,.008,M(0xffffff,{roughness:0}));sh.position.set(-.14,glassesY+.05,glassesZ+.045);sh.rotation.z=.4;g.add(sh);
+    const strap=new THREE.Mesh(new THREE.TorusGeometry(.36,.045,10,48),band);strap.rotation.x=Math.PI/2;strap.scale.set(1,.62,1.6);strap.position.set(0,glassesY,0);g.add(strap);});
+  // 3D-Brille aus Pappe: ein rotes und ein blaues Glas
+  add('brille3d',g=>{const card=M(0xffffff,{roughness:.8,clearcoat:0});
+    const fr=roundBox(.6,.2,.02,.03,card);fr.position.set(0,glassesY,glassesZ);g.add(fr);
+    for(const [sx,c] of [[-1,0xff2e4d],[1,0x2fb8ff]]){const l=roundBox(.2,.13,.01,.02,M(c,{roughness:.05,clearcoat:1,emissive:c,emissiveIntensity:.35}));l.position.set(sx*.14,glassesY,glassesZ+.012);g.add(l);}
+    for(const sx of [-1,1]){const arm=roundBox(.02,.04,.3,.005,card);arm.position.set(sx*.31,glassesY+.02,glassesZ-.14);g.add(arm);}});
+  // Monokel mit goldener Kette
+  add('monokel',g=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,10,36),gold);r.position.set(.14,glassesY,glassesZ+.01);g.add(r);
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(.09,32),new THREE.MeshPhysicalMaterial({color:0xdff4ff,transparent:true,opacity:.35,roughness:0}));gl.position.set(.14,glassesY,glassesZ+.012);g.add(gl);
+    const ch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.2,glassesY-.08,glassesZ],[.28,-.2,.22],[.3,-.38,.18]].map(p=>new THREE.Vector3(...p))),20,.007,6,false),gold);g.add(ch);});
 }
 
 // --- Kostüme ---
@@ -767,14 +818,24 @@ function monster(kind,hex,pattern='plain'){
     // Neue Formen: Würfel (abgerundet), Stern (fünf dicke Zacken), Tropfen (oben spitz), Qualle (flacher Boden)
     if(kind==='cube'){const q=Math.pow(Math.pow(Math.abs(n.x),6)+Math.pow(Math.abs(n.y),6)+Math.pow(Math.abs(n.z),6),1/6);s=.92/q;}
     if(kind==='star'){const side=Math.hypot(n.x,n.y),a=Math.atan2(n.y,n.x)-Math.PI/2;s=1+.3*Math.pow(Math.max(0,Math.cos(a*5)),3)*side*side;}
+    // Neu im Dezember 2026 (30.12.): Herz (zwei Bögen oben, Spitze unten), Wolke (Bauschen rundum, flacher Boden), Schneeflocke (sechs Zacken)
+    if(kind==='heart'){const a=Math.atan2(n.x,n.y),side=Math.hypot(n.x,n.y);
+      const lobe=Math.pow(Math.max(0,Math.cos((Math.abs(a)-.75)*2.2)),3),tip=Math.pow(Math.max(0,-n.y),6),dip=Math.pow(Math.max(0,Math.cos(a)),40);
+      s=1+(.2*lobe+.42*tip-.22*dip)*side;}
+    if(kind==='cloud'){const a=Math.atan2(n.y,n.x),side=Math.hypot(n.x,n.y);s=1+.13*Math.pow(Math.abs(Math.cos(a*3.5)),.6)*side-.05;
+      const az=Math.atan2(n.z,n.x);s+=.06*Math.pow(Math.abs(Math.cos(az*3)),2)*(1-side);}
+    if(kind==='flake'){const side=Math.hypot(n.x,n.y),a=Math.atan2(n.y,n.x)-Math.PI/2;s=1+.42*Math.pow(Math.max(0,Math.cos(a*6)),10)*side*side;}
     v.copy(n).multiplyScalar(R*s);if(kind==='bean')v.set(v.x*.885,v.y*1.057,v.z*.86);
     if(kind==='star')v.z*=.78;
+    if(kind==='heart'){v.x*=1.1;v.z*=.8;v.y+=.02;}
+    if(kind==='flake')v.z*=.72;
+    if(kind==='cloud'){v.x*=1.18;v.z*=.95;if(v.y<-R*.6)v.y=-R*.6-(v.y+R*.6)*.15;}
     if(kind==='drop'){const up=Math.max(0,n.y);v.x*=1-up*up*.72;v.z*=1-up*up*.72;v.y*=n.y>0?1.32:.92;v.y-=.03;}
     if(kind==='jelly'){if(v.y<-R*.75)v.y=-R*.75-(v.y+R*.75)*.12;v.y+=.04;v.x*=1.08;v.z*=1.08;}
     p.setXYZ(i,v.x,v.y,v.z);}
   geo.computeVertexNormals();const bodyMesh=new THREE.Mesh(geo,skin);body.add(bodyMesh);
   const RZ=kind==='bean'?.86:1;
-  const ray=new THREE.Raycaster(),NEW=['cube','star','drop','jelly'].includes(kind);
+  const ray=new THREE.Raycaster(),NEW=['cube','star','drop','jelly','heart','cloud','flake'].includes(kind);
   // Dinge auf die Oberfläche setzen und nach außen drehen. Bei den neuen Formen wird die Oberfläche angepeilt.
   const onSurf=(m,x,y,lift)=>{
     if(NEW){ray.set(new THREE.Vector3(x,y,2),new THREE.Vector3(0,0,-1));const hit=ray.intersectObject(bodyMesh)[0];
@@ -892,6 +953,46 @@ function giant(kind,hex,o={}){
       const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const disc=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.04,48),[P(0xff3d7f),P(0xffffff,{map:tx}),P(0xffffff,{map:tx})]);
       disc.rotation.x=Math.PI/2;const hand=m.arms[1];const lg=new THREE.Group();lg.position.set(.14,.3,.03);hand.add(lg);
       const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,10),P(0xffffff));st.position.y=.12;lg.add(st);disc.position.y=.32;lg.add(disc);}
+  }
+  // Neu am 30.12.2026: Extras für die Winter-Bosse 16 bis 23
+  { const bm=b.children.find(x=>x.isMesh),ray=new THREE.Raycaster();
+    const hitF=(x,y)=>{ray.set(new THREE.Vector3(x,y,2),new THREE.Vector3(0,0,-1));return ray.intersectObject(bm)[0];};
+    const hitT=(x,z)=>{ray.set(new THREE.Vector3(x,2,z),new THREE.Vector3(0,-1,0));return ray.intersectObject(bm)[0];};
+    const rnd=(()=>{let s=(hex>>>0)%7919+13;return()=>((s=s*16807%2147483647)/2147483647);})();
+    const ice=P(0xcff3ff,{roughness:.05,clearcoat:1,transparent:true,opacity:.85});
+    // Zottelfell rund um den Körper (Yeti)
+    if(o.fur){const fm=P(o.furColor||0xf4f8ff,{roughness:.9,clearcoat:0,sheen:1,sheenColor:new THREE.Color(0xffffff)});
+      for(let i=0;i<40;i++){const a=rnd()*Math.PI*2,el=(rnd()-.5)*2.2;const x=Math.cos(a)*Math.cos(el)*.37,y=Math.sin(el)*.37,z=Math.sin(a)*Math.cos(el)*.37;
+        if(z>.05&&Math.abs(x)<.3&&y>-.3&&y<.32)continue;const t=cap(.05,.1,fm);t.position.set(x,y,z);t.lookAt(x*3,y*3,z*3);t.rotateX(Math.PI/2);b.add(t);}
+      for(let i=0;i<7;i++){const x=-.2+i*.066;const h=hitT(x,0);const t=cap(.045,.12,fm);t.position.set(x,(h?h.point.y:.35)+.02,0);t.rotation.z=-x*2;b.add(t);}}
+    // Eiszapfen hängen unten am Körper und an den Brauen
+    if(o.icicles){for(let i=0;i<9;i++){const x=-.28+i*.07;const h=hitF(x,-.24+Math.abs(x)*.3);if(!h)continue;const L=.08+rnd()*.12;const c=new THREE.Mesh(new THREE.ConeGeometry(.025,L,8),ice);c.rotation.x=Math.PI;c.position.set(x,h.point.y-L/2,h.point.z-.02);b.add(c);}
+      for(let i=0;i<6;i++){const a=-.8+i*.32;const c=new THREE.Mesh(new THREE.ConeGeometry(.04,.16,8),ice);c.position.set(Math.sin(a)*.36,Math.cos(a)*.36+.04,-.05);c.rotation.z=-a;b.add(c);}}
+    // Schneeball in der Hand
+    if(o.snowball){const sb=ball(.13,P(0xffffff,{roughness:.95,clearcoat:0}));sb.position.set(.14,.36,.03);m.arms[1].add(sb);
+      for(let i=0;i<6;i++){const f=ball(.03,P(0xffffff,{roughness:.95,clearcoat:0}));const a=i;f.position.set(.14+Math.cos(a)*.13,.36+Math.sin(a)*.13,.03);m.arms[1].add(f);}}
+    // Ohrenschützer
+    if(o.earmuffs){const fm=P(o.muffColor||0xff8fc4,{roughness:1,clearcoat:0,sheen:1,sheenColor:new THREE.Color(0xffffff)});
+      const bow=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,36,Math.PI),P(0xdde3ec,{metalness:.7,roughness:.2}));bow.position.y=.06;bow.scale.y=1.05;b.add(bow);
+      for(const sx of [-1,1]){const p=ball(.11,fm);p.scale.set(.7,1,1);p.position.set(sx*.37,.06,0);b.add(p);}}
+    // Pudelmütze und Schal
+    if(o.bobble){const h=hitT(0,0),y0=h?h.point.y:.35;const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
+      for(let i=0;i<4;i++){x.fillStyle=i%2?'#ffffff':'#'+(o.bobbleColor||0x2f6bff).toString(16).padStart(6,'0');x.fillRect(0,i*32,64,32);}
+      const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const km=P(0xffffff,{map:tx,roughness:.85,clearcoat:0});
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(.26,40,20,0,Math.PI*2,0,Math.PI/2),km);dome.scale.set(1,1.2,1);dome.position.y=y0-.08;b.add(dome);
+      const cuff=new THREE.Mesh(new THREE.TorusGeometry(.25,.05,10,36),P(0xe8322b,{roughness:.85,clearcoat:0}));cuff.rotation.x=Math.PI/2;cuff.position.y=y0-.07;b.add(cuff);
+      const pom=ball(.09,P(0xe8322b,{roughness:1,clearcoat:0}));pom.position.y=y0+.25;b.add(pom);}
+    if(o.scarf){const sm=P(0xe8322b,{roughness:.85,clearcoat:0});const r=new THREE.Mesh(new THREE.TorusGeometry(.3,.065,12,40),sm);r.rotation.x=Math.PI/2+.25;r.position.y=-.2;r.scale.set(1.05,1,1);b.add(r);
+      const e=roundBox(.12,.32,.04,.02,sm);e.position.set(.16,-.36,.3);e.rotation.z=.2;b.add(e);}
+    // Eiskristall-Krone
+    if(o.frost){for(let i=0;i<5;i++){const a=-.7+i*.35;const L=i===2?.3:.2;const c=new THREE.Mesh(new THREE.OctahedronGeometry(.07,0),ice);c.scale.set(.6,L/.07*.5,.6);c.position.set(Math.sin(a)*.3,Math.cos(a)*.3+.1,0);c.rotation.z=-a;b.add(c);}}
+    // Blitze unten aus der Gewitterwolke
+    if(o.bolts){const ym=P(0xffe14d,{roughness:.2,emissive:0xffb000,emissiveIntensity:.5});const bs=new THREE.Shape();[[.02,.5],[.3,.5],[.1,.08],[.32,.08],[-.18,-.55],[-.02,-.05],[-.26,-.05]].forEach(([x,y],i)=>i?bs.lineTo(x,y):bs.moveTo(x,y));
+      for(const [x,r] of [[-.2,.2],[.05,-.1],[.25,.15]]){const g=new THREE.Mesh(new THREE.ExtrudeGeometry(bs,{depth:.03,bevelEnabled:false}),ym);g.scale.setScalar(.25);g.position.set(x,-.42,.05);g.rotation.z=r;b.add(g);}
+      for(let i=0;i<6;i++){const d=ball(.025,P(0x7fd0ff,{roughness:.05}));d.scale.y=1.5;d.position.set(-.28+i*.11,-.5-rnd()*.1,-.05);b.add(d);}}
+    // Marshmallows obendrauf (Kakao)
+    if(o.marshmallows){const mm=P(0xfff6f0,{roughness:.6,clearcoat:.1}),pm=P(0xffc4dc,{roughness:.6,clearcoat:.1});
+      for(let i=0;i<7;i++){const x=(rnd()-.5)*.36,z=(rnd()-.5)*.2;const h=hitT(x,z);const c=roundBox(.15,.12,.15,.045,i%3?mm:pm);c.position.set(x,(h?h.point.y:.3)+.03,z);c.rotation.set(rnd(),rnd()*3,rnd());b.add(c);}}
   }
   // Böse Augenbrauen: dick, dunkel und zur Mitte hin tief gezogen
   { const bm=b.children.find(x=>x.isMesh),ray=new THREE.Raycaster(),browM=P(0x1d0d22,{roughness:.4});
