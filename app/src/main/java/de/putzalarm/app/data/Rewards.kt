@@ -82,6 +82,14 @@ val Gear.spoken: String
         Gear.STERNBRILLE -> "eine Sternenbrille"
         Gear.NASENBRILLE -> "eine lustige Nasenbrille mit Schnurrbart"
         Gear.AUGENKLAPPE -> "eine Piraten-Augenklappe"
+        Gear.PUDELMUETZE -> "eine warme Pudelmütze"
+        Gear.OHRENSCHUETZER -> "kuschelige Ohrenschützer"
+        Gear.ZYLINDER -> "ein feiner Zylinder"
+        Gear.BLUMENKRANZ -> "ein Blumenkranz"
+        Gear.DETEKTIV -> "eine Detektivmütze"
+        Gear.SKIBRILLE -> "eine Skibrille"
+        Gear.BRILLE3D -> "eine 3D-Brille"
+        Gear.MONOKEL -> "ein feines Monokel"
     }
 
 /** Ausrüstung, die es nur in den Schatzkisten der Schatzkarte gibt, in dieser Reihenfolge (eine pro Kiste). */
@@ -94,6 +102,15 @@ val ChestGear = listOf(Gear.PIRAT, Gear.KRONE, Gear.TAUCHER, Gear.ZAUBERER)
 val ChestGear2 = listOf(
     Gear.SOMBRERO, Gear.KOCHMUETZE, Gear.PROPELLER, Gear.HASENOHREN, Gear.DIADEM,
     Gear.STERNBRILLE, Gear.NASENBRILLE, Gear.AUGENKLAPPE,
+)
+
+/**
+ * Dritte Runde Kisten-Schätze (30.12.2026). Sie liegen in den Kisten ab [Child.chestStart3]: nach der zweiten Runde und
+ * erst in der nächsten Kiste nach dem Update.
+ */
+val ChestGear3 = listOf(
+    Gear.PUDELMUETZE, Gear.OHRENSCHUETZER, Gear.ZYLINDER, Gear.BLUMENKRANZ, Gear.DETEKTIV,
+    Gear.SKIBRILLE, Gear.BRILLE3D, Gear.MONOKEL,
 )
 
 /** Super Bürsti erzählt Witze, wenn man ihn antippt. */
@@ -189,7 +206,20 @@ private val RewardDecl: List<Reward> = listOf(
     CostumeReward(1080, Costume.PILOT, "der Weltraum-Piloten-Anzug"),
     // Neue Gewinne nur hier unten anhängen: sie werden nicht gemischt (siehe MixedCount), damit sich bei den Kindern
     // die gemischte Reihenfolge der bisherigen Gewinne nicht verschiebt.
-) + Marken.neueKostueme // 26.12.2026: die fünf eigenen Figuren (nur Familienversion), Index ab 74, siehe placeCostumes5
+) + Marken.neueKostueme + // 26.12.2026: die fünf eigenen Figuren (nur Familienversion), Index ab 74, siehe placeCostumes5
+    NeueKostueme6 // 30.12.2026: sieben neue Kostüme, siehe placeCostumes6
+
+/** Die sieben Kostüme vom 30.12.2026 (in beiden Versionen). Einreihen je Kind über den Stand beim Update, siehe placeCostumes6. */
+private val NeueKostueme6: List<CostumeReward>
+    get() = listOf(
+        CostumeReward(95, Costume.SCHNEEMANN, "der Schneemann"),
+        CostumeReward(205, Costume.PINGUIN, "das Pinguin-Kostüm"),
+        CostumeReward(360, Costume.DRACHE, "das Drachen-Kostüm"),
+        CostumeReward(490, Costume.BIENE, "das Bienen-Kostüm"),
+        CostumeReward(640, Costume.POLIZEI, "die Polizei-Uniform"),
+        CostumeReward(810, Costume.LOEWE, "das Löwen-Kostüm"),
+        CostumeReward(990, Costume.RENNFAHRER, "der Rennfahrer-Anzug"),
+    )
 
 /** Alle Gewinne nach Sternen sortiert, in der Grund-Reihenfolge. */
 val Rewards: List<Reward> = RewardDecl.sortedBy { it.stars }
@@ -208,10 +238,12 @@ private val PatternCapeSet: Set<Reward> = PatternCapes.toSet()
 private val NewCostumes4: List<Reward> = RewardDecl.subList(62, 74)
 private val NewCostume4Set: Set<Reward> = NewCostumes4.toSet()
 /** Die fünf eigenen Figuren vom 26.12.2026 (nur Familienversion; in der Playstore-Version leer). */
-private val NewCostumes5: List<Reward> = RewardDecl.drop(74)
+private val NewCostumes5: List<Reward> = Marken.neueKostueme
+private val NewCostumes6: List<Reward> = NeueKostueme6
+private val NewCostume6Set: Set<Reward> = NewCostumes6.toSet()
 private val NewCostume5Set: Set<Reward> = NewCostumes5.toSet()
 /** Alle Gewinne bis zu den Helden-Anzügen: daraus wird wie bisher gemischt, damit sich dort nichts verschiebt. */
-private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet || it in NewCostume4Set || it in NewCostume5Set }
+private val OldRewards: List<Reward> = Rewards.filterNot { it in PatternCapeSet || it in NewCostume4Set || it in NewCostume5Set || it in NewCostume6Set }
 
 /** Derselbe Gewinn, nur bei einer anderen Sternzahl. */
 private fun Reward.at(stars: Int): Reward = when (this) {
@@ -232,11 +264,41 @@ private val Shuffled = listOf(MoveReward::class, CapeReward::class, CostumeRewar
  * an welcher Stelle kommt, ist je Kind gemischt. Alles bis [base] Sterne bleibt wie bisher, damit niemand etwas verliert.
  * [seed] 0 = die feste Grund-Reihenfolge.
  */
-fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1, base4: Int = -1, base5: Int = -1): List<Reward> {
+fun rewardsFor(seed: Int, base: Int, remember: Boolean = true, base2: Int = -1, base3: Int = -1, base4: Int = -1, base5: Int = -1, base6: Int = -1): List<Reward> {
     if (seed == 0) return Rewards
-    fun make() = placeCostumes5(placeCostumes4(placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3), seed, base4), seed, base5)
+    fun make() = placeCostumes6(placeCostumes5(placeCostumes4(placeCapes(swapWished(placeHeroes(mixRewards(seed, base), seed, base2), seed), seed, base3), seed, base4), seed, base5), seed, base6)
     if (!remember) return make()
-    return rewardCache.getOrPut(listOf(seed, base, base2, base3, base4, base5)) { make() }
+    return rewardCache.getOrPut(listOf(seed, base, base2, base3, base4, base5, base6)) { make() }
+}
+
+/**
+ * Die sieben Kostüme vom 30.12.2026: wie [placeCostumes5] je Kind gemischt; Plätze, die beim Update schon unter den Sternen
+ * des Kindes lagen ([base6]), rücken darüber: ab der nächsten vollen 50 (+40) etwa alle 50 Sterne eines.
+ */
+private fun placeCostumes6(list: List<Reward>, seed: Int, base6: Int): List<Reward> {
+    var x = seed.toLong() * 1103515245L + 12345L
+    fun next(bound: Int): Int {
+        x = x * 6364136223846793005L + 1442695040888963407L
+        return ((x ushr 33) % bound).toInt()
+    }
+    val slots = NewCostumes6.map { it.stars }
+    val order = NewCostumes6.toMutableList()
+    for (i in order.size - 1 downTo 1) {
+        val j = next(i + 1)
+        val t = order[i]; order[i] = order[j]; order[j] = t
+    }
+    val late = { s: Int -> base6 >= 0 && s <= base6 }
+    val taken = list.map { it.stars }.toMutableSet()
+    val start = (maxOf(base6, 0) / 50 + 1) * 50 + 40
+    var moved = 0
+    val placed = order.mapIndexed { i, r ->
+        var s = slots[i]
+        if (late(s)) s = start + 50 * moved++
+        while (s in taken) s += 5
+        taken += s
+        r.at(s)
+    }
+    return (list + placed).sortedBy { it.stars }
 }
 
 /**
@@ -411,7 +473,7 @@ private val rewardCache = java.util.concurrent.ConcurrentHashMap<List<Int>, List
 /** Die Gewinne in der Reihenfolge dieses Kindes. */
 val Child.rewards: List<Reward>
     get() {
-        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3, base4 = rewardBase4, base5 = rewardBase5)
+        val list = rewardsFor(rewardSeed, rewardBase, base2 = rewardBase2, base3 = rewardBase3, base4 = rewardBase4, base5 = rewardBase5, base6 = rewardBase6)
         if (!isChristmasYet()) return list
         // Ab Heiligabend 2026 hat jedes Kind den Weihnachtsmann-Anzug, auch wenn es ihn noch nicht verdient hat (bleibt danach frei)
         return list.map { if (it is CostumeReward && it.costume == Costume.WEIHNACHT && it.stars > 0) it.copy(stars = 0) else it }
@@ -437,21 +499,29 @@ val Child.chestGear2: List<Gear>
     get() = chestOrder2.mapNotNull { Gear.of(it) }.takeIf { it.toSet() == ChestGear2.toSet() && it.size == ChestGear2.size } ?: ChestGear2
 /** Ab welcher Kiste (Nummer ab 0) die zweite Runde Schätze liegt; Int.MAX_VALUE = noch nicht festgehalten. */
 val Child.chestStart2: Int get() = if (chestBase2 < 0) Int.MAX_VALUE else maxOf(ChestGear.size, chestBase2)
+/** Die dritte Runde Kisten-Schätze (30.12.2026) in der Reihenfolge dieses Kindes. */
+val Child.chestGear3: List<Gear>
+    get() = chestOrder3.mapNotNull { Gear.of(it) }.takeIf { it.toSet() == ChestGear3.toSet() && it.size == ChestGear3.size } ?: ChestGear3
+/** Ab welcher Kiste die dritte Runde liegt: nach der zweiten Runde, frühestens in der nächsten Kiste nach dem Update. */
+val Child.chestStart3: Int get() = if (chestBase3 < 0 || chestBase2 < 0) Int.MAX_VALUE else maxOf(chestStart2 + ChestGear2.size, chestBase3)
 /** Der Schatz in Kiste Nummer [i] (ab 0), oder null, wenn darin Sterne liegen. */
 fun Child.chestTreasure(i: Int): Gear? = when {
     i < 0 -> null
     i < ChestGear.size -> chestGear[i]
     i >= chestStart2 && i - chestStart2 < ChestGear2.size -> chestGear2[i - chestStart2]
+    i >= chestStart3 && i - chestStart3 < ChestGear3.size -> chestGear3[i - chestStart3]
     else -> null
 }
 /** In welcher Kiste (Nummer ab 0) [g] liegt, oder -1, wenn es kein Kisten-Schatz ist. */
 fun Child.chestSlot(g: Gear): Int = chestGear.indexOf(g).takeIf { it >= 0 }
     ?: chestGear2.indexOf(g).takeIf { it >= 0 && chestBase2 >= 0 }?.let { chestStart2 + it }
-    ?: if (g in ChestGear2) Int.MAX_VALUE else -1
+    ?: chestGear3.indexOf(g).takeIf { it >= 0 && chestStart3 != Int.MAX_VALUE }?.let { chestStart3 + it }
+    ?: if (g in ChestGear2 || g in ChestGear3) Int.MAX_VALUE else -1
 /** Alle Kisten-Schätze mit ihrer Kisten-Nummer (ab 0): die alten vier, dann die neuen acht (ohne festgehaltenen Stand nur die vier). */
 val Child.chestAll: List<Pair<Int, Gear>>
     get() = chestGear.mapIndexed { i, g -> i to g } +
-        if (chestBase2 < 0) emptyList() else chestGear2.mapIndexed { i, g -> chestStart2 + i to g }
+        (if (chestBase2 < 0) emptyList() else chestGear2.mapIndexed { i, g -> chestStart2 + i to g }) +
+        if (chestStart3 == Int.MAX_VALUE) emptyList() else chestGear3.mapIndexed { i, g -> chestStart3 + i to g }
 fun Child.hasGear(g: Gear): Boolean = chestSlot(g).let { i -> if (i >= 0) chests > i else stars >= gearStars(g) }
 /** Zieht [g] an (ersetzt den Hut bzw. die Brille). */
 fun Child.wearing(g: Gear): Child = if (g.slot == GearSlot.HAT) copy(hat = g.key) else copy(glasses = g.key)

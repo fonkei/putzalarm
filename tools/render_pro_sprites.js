@@ -13,7 +13,9 @@ const POSES = { flex: 2, wave: 4, jubel: 4, dance: 4, brush: 4, box: 4, moonwalk
 const ALL_COSTUMES = ['gold', 'chrom', 'neon', 'darth', 'feuer', 'eis', 'fussball', 'ballerina', 'spinne', 'weihnacht', 'einhorn', 'fledermaus', 'riese', 'trainer',
   'astronaut', 'ninja', 'dino', 'roboter', 'ritter', 'hai', 'magier', 'feuerwehr', 'pharao', 'eiscreme', 'blitz', 'pilot',
   // 26.12.2026: eigene Figuren (die Marken-Figuren oben schiebt tools/to_webp.py danach nach app/src/family)
-  'white', 'nashorn', 'werwolf', 'brocki', 'zahnula'];
+  'white', 'nashorn', 'werwolf', 'brocki', 'zahnula',
+  // 30.12.2026: sieben neue Kostüme
+  'schneemann', 'pinguin', 'drache', 'biene', 'polizei', 'loewe', 'rennfahrer'];
 // Nur einzelne Kostüme neu rendern (der Rest bleibt, wie er ist): NUR=fussball,ballerina node tools/render_pro_sprites.js ...
 const ONLY = process.env.NUR ? process.env.NUR.split(',') : null;
 const COSTUMES = ONLY || ALL_COSTUMES;

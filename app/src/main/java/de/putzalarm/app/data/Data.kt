@@ -103,7 +103,25 @@ val Monsters: List<Monster> = listOf(
     Triple("Guckiküken", GermKind.CYCLOPS, 5),
 ).mapIndexed { i, (name, kind, c) ->
     Monster(64 + i, name, Palette[c], kind, pattern = Pattern.EGG, egg = true)
-}
+} + listOf(
+    // 30.12.2026: drei neue Formen (Herz, Wolke, Schneeflocke), Farbe = Palettenplatz wie in der Vorschau
+    Monster(72, "Herzi", Palette[0], GermKind.HEART),
+    Monster(73, "Wolki", Palette[3], GermKind.CLOUD),
+    Monster(74, "Flocki", Palette[6], GermKind.FLAKE),
+    Monster(75, "Schmusi", Palette[4], GermKind.HEART, pattern = Pattern.STRIPES),
+    Monster(76, "Pustewind", Palette[1], GermKind.CLOUD, pattern = Pattern.STRIPES),
+    Monster(77, "Frostfratz", Palette[3], GermKind.FLAKE, pattern = Pattern.STRIPES),
+    Monster(78, "Knuddelkrümel", Palette[5], GermKind.HEART, pattern = Pattern.DOTS),
+    Monster(79, "Nieselnase", Palette[4], GermKind.CLOUD, pattern = Pattern.DOTS),
+    Monster(80, "Glitzerflöckchen", Palette[7], GermKind.FLAKE, pattern = Pattern.DOTS),
+    Monster(81, "Herzklopf", Palette[2], GermKind.HEART),
+    Monster(82, "Plusterplumps", Palette[7], GermKind.CLOUD),
+    Monster(83, "Bibberbert", Palette[1], GermKind.FLAKE),
+    Monster(84, "Königin Herzleckerli", Palette[0], GermKind.HEART, rare = true, pattern = Pattern.DOTS),
+    Monster(85, "Wolkenkaiser Wattebausch", Palette[6], GermKind.CLOUD, rare = true, pattern = Pattern.STRIPES),
+    Monster(86, "Eisprinz Frostzahn", Palette[3], GermKind.FLAKE, rare = true),
+    Monster(87, "Fürstin Frostglitzer", Palette[4], GermKind.FLAKE, rare = true, pattern = Pattern.DOTS),
+)
 
 /** Album-Monster werden größer, je öfter man sie wieder verjagt: ab so vielen Malen gibt es Stufe 2, 3, 4 und 5. */
 val LevelSteps = listOf(3, 8, 15, 25)
@@ -122,6 +140,9 @@ val Giants = listOf(
     // Neu im Dezember 2026
     Giant(8, "Zuckerwatte-Zottel"), Giant(9, "Streusel-Stinker"), Giant(10, "Cola-Kribbler"), Giant(11, "Pudding-Prinz"),
     Giant(12, "Keks-Krawallo"), Giant(13, "Brause-Brüller"), Giant(14, "Zuckerstangen-Zyklop"), Giant(15, "Sahne-Schreck"),
+    // 30.12.2026: Winter-Bosse
+    Giant(16, "Yeti-Zottel"), Giant(17, "Eiszapfen-Igel"), Giant(18, "Schneeball-Schorsch"), Giant(19, "Mützen-Muffel"),
+    Giant(20, "Herzbrecher"), Giant(21, "Frost-Flocke"), Giant(22, "Donner-Wolke"), Giant(23, "Kakao-Klops"),
 )
 
 /** Bonus-Sterne für einen besiegten Riesen-Boss. */
@@ -235,6 +256,11 @@ data class Child(
      */
     val chestOrder2: List<String> = emptyList(),
     val chestBase2: Int = -1,
+    /** Sterne beim Update mit den sieben Kostümen vom 30.12.2026 (Schneemann bis Rennfahrer); -1 = noch nicht festgehalten. */
+    val rewardBase6: Int = -1,
+    /** Dritte Runde Kisten-Schätze (30.12.2026, ChestGear3): eigene Reihenfolge und Kisten beim Update (wie chestOrder2/chestBase2). */
+    val chestOrder3: List<String> = emptyList(),
+    val chestBase3: Int = -1,
     /**
      * Putzt mit einer elektrischen Zahnbürste (26.12.2026). Dann wird nicht geschrubbt: Es zählt als Putzen, solange
      * eine Hand am Mund ist. Standard false = Handzahnbürste, wie bisher.
@@ -430,6 +456,9 @@ class ProfileStore(context: Context) {
             .let { if (it.rewardBase5 < 0) it.copy(rewardBase5 = it.stars) else it }
             .let { if (!hasValidOrder2(it)) chestOrder2For(it, others) else it }
             .let { if (it.chestBase2 < 0) it.copy(chestBase2 = it.chests) else it }
+            .let { if (it.rewardBase6 < 0) it.copy(rewardBase6 = it.stars) else it }
+            .let { if (!hasValidOrder3(it)) chestOrder3For(it, others) else it }
+            .let { if (it.chestBase3 < 0) it.copy(chestBase3 = it.chests) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -545,6 +574,19 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = all[i].copy(chestBase2 = all[i].chests)
         }
+        // 30.12.2026: sieben neue Kostüme und dritte Runde Kisten-Schätze, genauso
+        for (i in all.indices) if (all[i].rewardBase6 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(rewardBase6 = all[i].stars)
+        }
+        for (i in all.indices) if (!hasValidOrder3(all[i])) {
+            chestOrdersAdded = true
+            all[i] = chestOrder3For(all[i], all.filterIndexed { k, o -> k != i && hasValidOrder3(o) })
+        }
+        for (i in all.indices) if (all[i].chestBase3 < 0) {
+            chestOrdersAdded = true
+            all[i] = all[i].copy(chestBase3 = all[i].chests)
+        }
         return all
     }
 
@@ -563,6 +605,16 @@ class ProfileStore(context: Context) {
 
     private fun hasValidOrder(c: Child) = c.chestOrder.sorted() == ChestGear.map { it.key }.sorted()
     private fun hasValidOrder2(c: Child) = c.chestOrder2.sorted() == ChestGear2.map { it.key }.sorted()
+    private fun hasValidOrder3(c: Child) = c.chestOrder3.sorted() == ChestGear3.map { it.key }.sorted()
+
+    /** Wie [chestOrder2For], für die dritte Runde Kisten-Schätze (30.12.2026). */
+    private fun chestOrder3For(c: Child, others: List<Child>): Child {
+        val keys = ChestGear3.map { it.key }
+        val taken = others.map { it.chestOrder3 }.filter { it.isNotEmpty() }
+        val best = List(300) { keys.shuffled() }
+            .minBy { o -> taken.sumOf { t -> o.indices.sumOf { i -> if (t.getOrNull(i) == o[i]) keys.size - i else 0 } } }
+        return c.copy(chestOrder3 = best)
+    }
 
     /**
      * Reihenfolge der zweiten Runde Kisten-Schätze für [c]: von vielen zufälligen die, bei der an den ersten Stellen
@@ -636,6 +688,9 @@ class ProfileStore(context: Context) {
                     cardColor = o.optInt("cardColor", -1),
                     chestOrder2 = o.optJSONArray("chestOrder2").strings(),
                     chestBase2 = o.optInt("chestBase2", -1),
+                    rewardBase6 = o.optInt("rewardBase6", -1),
+                    chestOrder3 = o.optJSONArray("chestOrder3").strings(),
+                    chestBase3 = o.optInt("chestBase3", -1),
                     electric = o.optBoolean("elektrisch", false),
                 )
             }
@@ -671,6 +726,7 @@ class ProfileStore(context: Context) {
                     .put("rewardBase4", c.rewardBase4).put("rewardBase5", c.rewardBase5)
                     .put("cardColor", c.cardColor)
                     .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2)
+                    .put("rewardBase6", c.rewardBase6).put("chestOrder3", JSONArray(c.chestOrder3)).put("chestBase3", c.chestBase3)
                     .put("elektrisch", c.electric),
             )
         }

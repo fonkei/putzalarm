@@ -41,6 +41,8 @@ private const val Basis = "https://firestore.googleapis.com/v1/projects/putzalar
 data class Start(
     val stand: Stand, val seed: Int, val base: Int, val kisten: List<String>, val base2: Int = -1, val base3: Int = -1, val base4: Int = -1,
     val kisten2: List<String> = emptyList(), val kistenBase2: Int = -1, val base5: Int = -1,
+    /** 30.12.2026: sieben neue Kostüme und dritte Runde Kisten-Schätze (wie base5 bzw. kisten2/kistenBase2). */
+    val base6: Int = -1, val kisten3: List<String> = emptyList(), val kistenBase3: Int = -1,
 )
 
 /** Was dieses Tablet zu einem geteilten Kind weiß. */
@@ -169,11 +171,25 @@ fun Child.mitStart(start: Start): Child {
         val nachher = c.copy(chestOrder2 = start.kisten2, chestBase2 = start.kistenBase2)
         if (ChestGear2.filter { vorher.hasGear(it) }.all { nachher.hasGear(it) }) c = nachher
     }
+    // 30.12.2026: sieben neue Kostüme und dritte Runde Kisten-Schätze genauso
+    if (start.base6 >= 0 && start.base6 != c.rewardBase6) {
+        val vorher = c
+        val nachher = c.copy(rewardBase6 = start.base6)
+        val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
+        if (frei.all { nachher.stars >= nachher.costumeStars(it) }) c = nachher
+    }
+    if (start.kisten3.isNotEmpty() && start.kistenBase3 >= 0 &&
+        (start.kisten3 != c.chestOrder3 || start.kistenBase3 != c.chestBase3)
+    ) {
+        val vorher = c
+        val nachher = c.copy(chestOrder3 = start.kisten3, chestBase3 = start.kistenBase3)
+        if (ChestGear3.filter { vorher.hasGear(it) }.all { nachher.hasGear(it) }) c = nachher
+    }
     return c
 }
 
 /** Das Kind ohne Fortschritt (Name, Alter, Foto bleiben): Grundlage für "Stand vom anderen Tablet übernehmen". */
-fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2, electric = electric)
+fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2, rewardBase6 = rewardBase6, chestOrder3 = chestOrder3, chestBase3 = chestBase3, electric = electric)
 
 // ---------- JSON ----------
 
@@ -195,15 +211,18 @@ private fun JSONObject?.stand(): Stand {
 
 private fun Start.json(): JSONObject = JSONObject().put("stand", stand.json()).put("seed", seed).put("base", base).put("kisten", JSONArray(kisten))
     .put("base2", base2).put("base3", base3).put("base4", base4).put("kisten2", JSONArray(kisten2)).put("kistenBase2", kistenBase2).put("base5", base5)
+    .put("base6", base6).put("kisten3", JSONArray(kisten3)).put("kistenBase3", kistenBase3)
 
 private fun JSONObject?.start(): Start? {
     if (this == null || !has("stand")) return null
     val k = optJSONArray("kisten")
     val k2 = optJSONArray("kisten2")
+    val k3 = optJSONArray("kisten3")
     return Start(
         optJSONObject("stand").stand(), optInt("seed"), optInt("base"), if (k == null) emptyList() else (0 until k.length()).map { k.getString(it) },
         optInt("base2", -1), optInt("base3", -1), optInt("base4", -1),
         if (k2 == null) emptyList() else (0 until k2.length()).map { k2.getString(it) }, optInt("kistenBase2", -1), optInt("base5", -1),
+        optInt("base6", -1), if (k3 == null) emptyList() else (0 until k3.length()).map { k3.getString(it) }, optInt("kistenBase3", -1),
     )
 }
 
@@ -262,7 +281,7 @@ class Teilen(context: Context, private val store: ProfileStore) {
     fun beginnen(childId: String) {
         val c = store.get(childId) ?: return
         val st = c.stand()
-        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder, c.rewardBase2, c.rewardBase3, c.rewardBase4, c.chestOrder2, c.chestBase2, c.rewardBase5), starter = true)
+        val g = Geteilt(code = neuerCode(), zuletzt = st, start = Start(st, c.rewardSeed, c.rewardBase, c.chestOrder, c.rewardBase2, c.rewardBase3, c.rewardBase4, c.chestOrder2, c.chestBase2, c.rewardBase5, c.rewardBase6, c.chestOrder3, c.chestBase3), starter = true)
         speichern(kinder + (childId to g))
         abgleichen()
     }
@@ -359,8 +378,13 @@ class Teilen(context: Context, private val store: ProfileStore) {
             val alt4 = if (alt3.starter && alt3.start != null && alt3.start.kistenBase2 < 0 && c.chestBase2 >= 0 && c.chestOrder2.isNotEmpty())
                 alt3.copy(start = alt3.start.copy(kisten2 = c.chestOrder2, kistenBase2 = c.chestBase2)) else alt3
             // und für die fünf eigenen Figuren (26.12.2026)
-            val alt = if (alt4.starter && alt4.start != null && alt4.start.base5 < 0 && c.rewardBase5 >= 0)
+            val alt5 = if (alt4.starter && alt4.start != null && alt4.start.base5 < 0 && c.rewardBase5 >= 0)
                 alt4.copy(start = alt4.start.copy(base5 = c.rewardBase5)) else alt4
+            // und für die sieben Kostüme und die dritte Runde Kisten-Schätze (30.12.2026)
+            val alt6 = if (alt5.starter && alt5.start != null && alt5.start.base6 < 0 && c.rewardBase6 >= 0)
+                alt5.copy(start = alt5.start.copy(base6 = c.rewardBase6)) else alt5
+            val alt = if (alt6.starter && alt6.start != null && alt6.start.kistenBase3 < 0 && c.chestBase3 >= 0 && c.chestOrder3.isNotEmpty())
+                alt6.copy(start = alt6.start.copy(kisten3 = c.chestOrder3, kistenBase3 = c.chestBase3)) else alt6
             g = alt.copy(beitrag = alt.beitrag.dazu(aenderung(st, alt.zuletzt, System.currentTimeMillis())), zuletzt = st)
             speichern(kinder + (id to g!!))
         }

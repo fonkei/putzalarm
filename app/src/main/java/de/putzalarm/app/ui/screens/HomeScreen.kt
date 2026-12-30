@@ -448,7 +448,8 @@ private object Greetings {
     }
 
     private val KostuemeNeu = setOf(Costume.ASTRONAUT, Costume.NINJA, Costume.DINO, Costume.ROBOTER, Costume.RITTER, Costume.HAI,
-        Costume.MAGIER, Costume.FEUERWEHR, Costume.PHARAO, Costume.EISCREME, Costume.BLITZ, Costume.PILOT)
+        Costume.MAGIER, Costume.FEUERWEHR, Costume.PHARAO, Costume.EISCREME, Costume.BLITZ, Costume.PILOT,
+        Costume.SCHNEEMANN, Costume.PINGUIN, Costume.DRACHE, Costume.BIENE, Costume.POLIZEI, Costume.LOEWE, Costume.RENNFAHRER)
 
     private fun kostuem(c: Child, suit: Costume): List<String> {
         val n = c.name
@@ -548,6 +549,63 @@ private object Greetings {
                 "Kurs auf die Backenzähne, volle Kraft voraus!",
                 "Pilot an $n: Zuckermonster auf drei Uhr!",
                 "Landung geglückt. Jetzt wird geputzt!",
+            )
+            // 30.12.2026
+            Costume.SCHNEEMANN -> listOf(
+                "Brrr, ist das schön kalt! Genau richtig für einen Schneemann.",
+                "Meine Nase ist eine Möhre. Und meine Zähne putze ich trotzdem jeden Tag, $n!",
+                "Achtung, Schneeball-Alarm für alle Zuckermonster!",
+                "Ich schmelze nur bei einem: deinem strahlenden Lächeln, $n!",
+                "Schnee ist weiß, und deine Zähne gleich auch!",
+                "Mein Zylinder ist schick, oder? Jetzt ab ins Bad!",
+            )
+            Costume.PINGUIN -> listOf(
+                "Watschel, watschel! Ich komme zum Zähneputzen, $n!",
+                "Pinguine lieben Fisch. Zuckermonster lieben wir gar nicht!",
+                "Zack, ein Bauchrutscher! Und schon bin ich bei dir.",
+                "Im Eis ist es kalt, aber sauber putzen hält warm!",
+                "Mit Fliege und Frack putzt es sich am feinsten, $n!",
+                "Fliegen kann ich nicht. Aber Monster verjagen kann ich super!",
+            )
+            Costume.DRACHE -> listOf(
+                "Fauch! Ich bin ein freundlicher Drache, $n. Nur Monster mag ich nicht!",
+                "Drachen bewachen Schätze. Deine Zähne sind mein größter Schatz!",
+                "Meine Flügel sind bereit. Ab zur Monsterjagd!",
+                "Ein bisschen Feuer, und die Zuckermonster rennen weg!",
+                "Auch Drachen putzen zweimal am Tag, $n!",
+                "Hast du meinen Schwanz gesehen? Der wedelt vor Freude!",
+            )
+            Costume.BIENE -> listOf(
+                "Summ, summ! Fleißige Bienen putzen fleißig Zähne, $n!",
+                "Honig ist süß. Darum putzen wir danach ganz gründlich!",
+                "Ich fliege von Zahn zu Zahn, wie von Blume zu Blume!",
+                "Bienen arbeiten im Team. Du und ich, $n, wir sind ein Super-Team!",
+                "Summ! Die Monster hören mich schon kommen.",
+                "Gelb und schwarz, und gleich blitzeblank!",
+            )
+            Costume.POLIZEI -> listOf(
+                "Halt, Polizei! Alle Zuckermonster sofort stehen bleiben!",
+                "Achtung, $n! Wir haben eine Monster-Bande im Mund gemeldet bekommen.",
+                "Ich passe auf deine Zähne auf. Das ist mein Job!",
+                "Trillerpfeife bereit! Gleich geht der Einsatz los.",
+                "Die Zuckermonster sind verhaftet, wenn du gut putzt, $n!",
+                "Einsatz beendet, wenn alle Zähne glänzen!",
+            )
+            Costume.LOEWE -> listOf(
+                "Roaaar! Ich bin der König der Zahnbürsten, $n!",
+                "Meine Mähne ist wild, aber meine Zähne sind sauber!",
+                "Ein Löwe hat starke Zähne. Und du gleich auch!",
+                "Die Monster zittern schon, wenn sie mich brüllen hören!",
+                "Zeig mal deine Löwenzähne, $n!",
+                "Auf in den Dschungel, auf zur Monsterjagd!",
+            )
+            Costume.RENNFAHRER -> listOf(
+                "Auf die Plätze, fertig, putzen!",
+                "Brumm, brumm! Ich gebe Vollgas gegen die Monster, $n!",
+                "Boxenstopp im Bad: Zähne putzen und weiter geht's!",
+                "Die Zielflagge gibt es erst, wenn alle Zähne sauber sind!",
+                "Schnell fahren ja, schnell putzen nein. Schön gründlich, $n!",
+                "Mein Helm sitzt, die Bürste ist bereit. Start!",
             )
             else -> emptyList()
         }
