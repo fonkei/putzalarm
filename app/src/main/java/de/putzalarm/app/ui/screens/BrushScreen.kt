@@ -243,12 +243,14 @@ fun BrushScreen(
                 val face = cameraOk && fresh && r.hasFace
                 // Elektrische Zahnbürste: Eine Hand am Mund zählt wie kräftiges Schrubben (Schrubben zählt auch weiter)
                 val hand = child.electric && face && r.handAtMouth
-                onTime = if (face && (hand || r.motion > sensitivity.on)) onTime + dt else 0f
+                // Ein einzelnes ruhiges Bild im Schrubb-Rhythmus setzt den Anlauf nicht mehr ganz zurück, und kurze Pausen
+                // (Bürste umsetzen, Hand verdeckt den Mund) halten das Putzen länger an (Konni, 01.01.2027: Erkennung brach ab)
+                onTime = if (face && (hand || r.motion > sensitivity.on)) onTime + dt else (onTime - dt).coerceAtLeast(0f)
                 offTime = if (!face || (!hand && r.motion < sensitivity.off)) offTime + dt else 0f
                 active = when {
                     !cameraOk -> true
                     !active -> onTime > 0.25f
-                    else -> offTime < 0.6f
+                    else -> offTime < 1.0f
                 }
                 track.active = active
                 val target = if (cameraOk && fresh && r.hasFace) toView(r, w, h) else Offset(w / 2, h * 0.55f)

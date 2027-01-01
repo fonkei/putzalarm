@@ -296,13 +296,13 @@ class BrushGame(
     private fun chargeSuper(dt: Float, active: Boolean, intensity: Float, mouth: Offset, u: Float, w: Float, h: Float) {
         val m = superMove ?: return
         if (superOn) return
-        // Wer schrubbt, lädt auf; wer lange Pause macht, verliert langsam etwas.
+        // Wer schrubbt, lädt auf. Der Balken sinkt nie (Konni, 01.01.2027).
         // „active“ bleibt nach dem Schrubben schon bei kleinen Bewegungen am Mund an (Reden, Kopf drehen),
-        // darum lädt der Balken nur so stark, wie wirklich geschrubbt wird (Konni, 26.12.2026: stieg auch ohne Putzen).
-        val scrub = ((intensity - 0.06f) / 0.12f).coerceIn(0f, 1f)
+        // darum lädt der Balken nur, wenn wirklich geschrubbt wird (Konni, 26.12.2026: stieg auch ohne Putzen).
+        // Schon leichtes Schrubben knapp über der Erkennungsschwelle lädt mit voller Geschwindigkeit.
+        val scrub = ((intensity - 0.03f) / 0.05f).coerceIn(0f, 1f)
         if (superWithoutBrushing) superCharge = (superCharge + dt / superLen).coerceAtMost(1f)
         else if (active && scrub > 0f) superCharge = (superCharge + dt * scrub / superLen).coerceAtMost(1f)
-        else if (idle) superCharge = (superCharge - dt * 0.03f).coerceAtLeast(0f)
         if (superCharge >= 1f && elapsed < duration - m.total - 1f && giantPhase != GiantPhase.ARRIVING) startSuper(m, mouth, u, w, h)
     }
 
