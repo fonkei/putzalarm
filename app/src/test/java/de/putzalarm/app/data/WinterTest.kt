@@ -74,4 +74,37 @@ class WinterTest {
         assertEquals(24, Giants.size)
         Giants.forEachIndexed { i, g -> assertEquals(i, g.id) }
     }
+
+    /** 2.1.2027: Adrian bekam nach dem Update sieben neue Kostüme auf einmal (Stand beim Update 1060, danach 1206 Sterne; hier 1300, damit es auch in der Playstore-Version mehrere sind). */
+    private val adrian = Child(id = "a", name = "A", stars = 1300, rewardSeed = 21, rewardBase = 186, rewardBase2 = 314, rewardBase3 = 864,
+        rewardBase4 = 864, rewardBase5 = 992, rewardBase6 = 1060)
+    // Die fünf eigenen Figuren sind nur in der Familienversion eine eigene Runde (in der Playstore-Version liegen sie auf alten Plätzen)
+    private val neu12 = Winter + (if (Costume.DARTH in Costume.Available) setOf(Costume.WHITE, Costume.NASHORN, Costume.WERWOLF, Costume.BROCKI, Costume.ZAHNULA) else emptySet())
+
+    @Test
+    fun aufEinmalFreieKostuemeRueckenWiederNachOben() {
+        assertTrue(neu12.count { adrian.stars >= adrian.costumeStars(it) } >= 2)
+        val k = adrian.kostuemeKorrigiert()
+        assertTrue(neu12.none { k.stars >= k.costumeStars(it) })
+        // Alles andere bleibt frei wie vorher
+        val alt = Costume.entries.filter { it !in neu12 && adrian.stars >= adrian.costumeStars(it) }
+        assertTrue(alt.all { k.stars >= k.costumeStars(it) })
+        assertEquals(k, k.kostuemeKorrigiert())
+    }
+
+    @Test
+    fun einzelnVerdientesKostuemBleibt() {
+        // Profil mit einem nach und nach verdienten Kostüm der fünf eigenen Figuren
+        val c = Child(id = "k", name = "K", stars = 274, rewardSeed = 1845958638, rewardBase = 14, rewardBase2 = 14, rewardBase3 = 71,
+            rewardBase4 = 71, rewardBase5 = 193, rewardBase6 = 274)
+        assertEquals(c, c.kostuemeKorrigiert())
+    }
+
+    @Test
+    fun startMitNiedrigeremStandSchenktNichts() {
+        val k = adrian.kostuemeKorrigiert()
+        val s = Start(Stand(), 21, 186, emptyList(), base5 = 992, base6 = 1060)
+        assertEquals(k.rewardBase5, k.mitStart(s).rewardBase5)
+        assertEquals(k.rewardBase6, k.mitStart(s).rewardBase6)
+    }
 }

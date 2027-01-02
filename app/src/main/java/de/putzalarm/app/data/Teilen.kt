@@ -156,8 +156,8 @@ fun Child.mitStart(start: Start): Child {
         val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
         if (frei.all { nachher.stars >= nachher.costumeStars(it) }) c = nachher
     }
-    // Die fünf eigenen Figuren genauso
-    if (start.base5 >= 0 && start.base5 != c.rewardBase5) {
+    // Die fünf eigenen Figuren genauso, aber nur einen höheren Stand (2.1.2027: ein niedrigerer würde Kostüme auf einmal schenken)
+    if (start.base5 > c.rewardBase5) {
         val vorher = c
         val nachher = c.copy(rewardBase5 = start.base5)
         val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
@@ -171,8 +171,8 @@ fun Child.mitStart(start: Start): Child {
         val nachher = c.copy(chestOrder2 = start.kisten2, chestBase2 = start.kistenBase2)
         if (ChestGear2.filter { vorher.hasGear(it) }.all { nachher.hasGear(it) }) c = nachher
     }
-    // 30.12.2026: sieben neue Kostüme und dritte Runde Kisten-Schätze genauso
-    if (start.base6 >= 0 && start.base6 != c.rewardBase6) {
+    // 30.12.2026: sieben neue Kostüme und dritte Runde Kisten-Schätze genauso (Kostüme wie oben nur einen höheren Stand)
+    if (start.base6 > c.rewardBase6) {
         val vorher = c
         val nachher = c.copy(rewardBase6 = start.base6)
         val frei = Costume.entries.filter { vorher.stars >= vorher.costumeStars(it) }
@@ -189,7 +189,7 @@ fun Child.mitStart(start: Start): Child {
 }
 
 /** Das Kind ohne Fortschritt (Name, Alter, Foto bleiben): Grundlage für "Stand vom anderen Tablet übernehmen". */
-fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2, rewardBase6 = rewardBase6, chestOrder3 = chestOrder3, chestBase3 = chestBase3, electric = electric)
+fun Child.ohneFortschritt(): Child = Child(id = id, name = name, age = age, photo = photo, avatar = avatar, eggTimer = eggTimer, giantTimer = giantTimer, rewardBase2 = rewardBase2, rewardBase3 = rewardBase3, rewardBase4 = rewardBase4, rewardBase5 = rewardBase5, chestOrder2 = chestOrder2, chestBase2 = chestBase2, rewardBase6 = rewardBase6, chestOrder3 = chestOrder3, chestBase3 = chestBase3, kostuemFix = kostuemFix, electric = electric)
 
 // ---------- JSON ----------
 
@@ -378,10 +378,10 @@ class Teilen(context: Context, private val store: ProfileStore) {
             val alt4 = if (alt3.starter && alt3.start != null && alt3.start.kistenBase2 < 0 && c.chestBase2 >= 0 && c.chestOrder2.isNotEmpty())
                 alt3.copy(start = alt3.start.copy(kisten2 = c.chestOrder2, kistenBase2 = c.chestBase2)) else alt3
             // und für die fünf eigenen Figuren (26.12.2026)
-            val alt5 = if (alt4.starter && alt4.start != null && alt4.start.base5 < 0 && c.rewardBase5 >= 0)
+            val alt5 = if (alt4.starter && alt4.start != null && alt4.start.base5 < c.rewardBase5)
                 alt4.copy(start = alt4.start.copy(base5 = c.rewardBase5)) else alt4
             // und für die sieben Kostüme und die dritte Runde Kisten-Schätze (30.12.2026)
-            val alt6 = if (alt5.starter && alt5.start != null && alt5.start.base6 < 0 && c.rewardBase6 >= 0)
+            val alt6 = if (alt5.starter && alt5.start != null && alt5.start.base6 < c.rewardBase6)
                 alt5.copy(start = alt5.start.copy(base6 = c.rewardBase6)) else alt5
             val alt = if (alt6.starter && alt6.start != null && alt6.start.kistenBase3 < 0 && c.chestBase3 >= 0 && c.chestOrder3.isNotEmpty())
                 alt6.copy(start = alt6.start.copy(kisten3 = c.chestOrder3, kistenBase3 = c.chestBase3)) else alt6

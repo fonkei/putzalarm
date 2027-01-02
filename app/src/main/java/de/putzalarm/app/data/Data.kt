@@ -262,6 +262,11 @@ data class Child(
     val chestOrder3: List<String> = emptyList(),
     val chestBase3: Int = -1,
     /**
+     * Einmalige Korrektur vom 2.1.2027 (0 = noch nicht geprüft): Wer beim Update noch nicht den Stand vom anderen Tablet hatte,
+     * bekam danach mehrere neue Kostüme auf einmal. Die rücken dann wieder über die jetzigen Sterne.
+     */
+    val kostuemFix: Int = 0,
+    /**
      * Putzt mit einer elektrischen Zahnbürste (26.12.2026). Dann wird nicht geschrubbt: Es zählt als Putzen, solange
      * eine Hand am Mund ist. Standard false = Handzahnbürste, wie bisher.
      */
@@ -459,6 +464,7 @@ class ProfileStore(context: Context) {
             .let { if (it.rewardBase6 < 0) it.copy(rewardBase6 = it.stars) else it }
             .let { if (!hasValidOrder3(it)) chestOrder3For(it, others) else it }
             .let { if (it.chestBase3 < 0) it.copy(chestBase3 = it.chests) else it }
+            .let { if (it.kostuemFix < 1) it.copy(kostuemFix = 1) else it }
         val old = get(child.id)
         if (old?.photo != null && old.photo != child.photo) File(photoDir, old.photo).delete()
         children = if (old == null) children + child else children.map { if (it.id == child.id) child else it }
@@ -587,6 +593,11 @@ class ProfileStore(context: Context) {
             chestOrdersAdded = true
             all[i] = all[i].copy(chestBase3 = all[i].chests)
         }
+        // 2.1.2027: neue Kostüme, die auf einmal frei wurden, wieder zum Freispielen machen (einmalig je Kind)
+        for (i in all.indices) if (all[i].kostuemFix < 1) {
+            chestOrdersAdded = true
+            all[i] = all[i].kostuemeKorrigiert().copy(kostuemFix = 1)
+        }
         return all
     }
 
@@ -691,6 +702,9 @@ class ProfileStore(context: Context) {
                     rewardBase6 = o.optInt("rewardBase6", -1),
                     chestOrder3 = o.optJSONArray("chestOrder3").strings(),
                     chestBase3 = o.optInt("chestBase3", -1),
+                    // Ohne rewardBase6 in der Datei lief das Update vom 30.12. auf diesem Tablet nie: dann gab es hier auch keinen
+                    // Sprung, und nach und nach Verdientes darf die Korrektur nicht sperren (gleich als erledigt markieren).
+                    kostuemFix = o.optInt("kostuemFix", if (o.has("rewardBase6")) 0 else 1),
                     electric = o.optBoolean("elektrisch", false),
                 )
             }
@@ -726,7 +740,7 @@ class ProfileStore(context: Context) {
                     .put("rewardBase4", c.rewardBase4).put("rewardBase5", c.rewardBase5)
                     .put("cardColor", c.cardColor)
                     .put("chestOrder2", JSONArray(c.chestOrder2)).put("chestBase2", c.chestBase2)
-                    .put("rewardBase6", c.rewardBase6).put("chestOrder3", JSONArray(c.chestOrder3)).put("chestBase3", c.chestBase3)
+                    .put("rewardBase6", c.rewardBase6).put("chestOrder3", JSONArray(c.chestOrder3)).put("chestBase3", c.chestBase3).put("kostuemFix", c.kostuemFix)
                     .put("elektrisch", c.electric),
             )
         }
