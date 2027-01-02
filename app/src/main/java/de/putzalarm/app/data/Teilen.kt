@@ -119,7 +119,7 @@ fun Child.mit(m: Stand): Child {
         giantWins = auffuellen(giantWins, m, "gw."),
         bossWeek = if (schaden > 0 || bossWeek == woche) woche else bossWeek,
         bossDamage = if (schaden > 0 || bossWeek == woche) schaden else bossDamage,
-        sessions = (sessions.toSet() + m.s).sorted().takeLast(200),
+        sessions = (sessions.toSet() + m.s).sorted().takeLast(MaxSessions),
         costume = wahl("costume", costume),
         cape = wahlInt("cape", cape),
         backdrop = wahlInt("backdrop", backdrop),

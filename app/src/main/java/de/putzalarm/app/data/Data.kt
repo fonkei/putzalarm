@@ -184,6 +184,9 @@ val Bosses: List<Boss> get() = Giants
 /** Lebenspunkte eines Bosses: zweimal am Tag gut putzen schafft ihn in etwa fünf Tagen, einmal am Tag reicht nicht. */
 const val BossHp = 80
 
+/** Höchstens so viele Putzzeiten je Kind merken (vorher 200, das hätte die Flamme nach gut drei Monaten gekürzt). 20000 reicht für Jahrzehnte. */
+const val MaxSessions = 20000
+
 /** Kennung der laufenden Woche, z. B. "2026-44". */
 fun weekKey(day: LocalDate = LocalDate.now()): String =
     "${day.get(IsoFields.WEEK_BASED_YEAR)}-${day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
@@ -297,16 +300,12 @@ data class Child(
     private val days: Set<LocalDate>
         get() = sessions.map { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }.toSet()
 
-    /** Tage in Folge geputzt; wer heute noch nicht dran war, verliert die Serie nicht. */
-    val streak: Int
-        get() {
-            val d = days
-            var day = LocalDate.now()
-            if (day !in d) day = day.minusDays(1)
-            var n = 0
-            while (day in d) { n++; day = day.minusDays(1) }
-            return n
-        }
+    /**
+     * Flamme: an wie vielen Tagen insgesamt geputzt wurde (2.1.2027, Konnis Wunsch). Ein Tag ohne Putzen setzt nichts
+     * zurück, z. B. wenn ein Kind bei jemandem ohne Tablet ist. Ein Tag zählt einmal, auch bei mehreren Runden oder
+     * Runden auf zwei Tablets (Abgleich). Dafür dürfen alte Putzzeiten nie weggekürzt werden, siehe MaxSessions.
+     */
+    val flameDays: Int get() = days.size
 
     /** Für Mo bis So der laufenden Woche: wurde an dem Tag geputzt? */
     val week: List<Boolean>
@@ -519,7 +518,7 @@ class ProfileStore(context: Context) {
                 bossWeek = weekKey(),
                 bossDamage = c.bossDamageNow + total,
                 bossWins = c.bossWins + (c.bossDamageNow / BossHp until (c.bossDamageNow + total) / BossHp).map { bossOfWeek(it).id },
-                sessions = (c.sessions + System.currentTimeMillis()).takeLast(200),
+                sessions = (c.sessions + System.currentTimeMillis()).takeLast(MaxSessions),
                 stickers = c.stickers + listOfNotNull(fresh, eggMonster),
                 chases = chases,
                 eggTimer = if (eggNow) 0 else c.eggTimer + 1,
