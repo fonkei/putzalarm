@@ -702,7 +702,9 @@ class ProfileStore(context: Context) {
                     rewardBase6 = o.optInt("rewardBase6", -1),
                     chestOrder3 = o.optJSONArray("chestOrder3").strings(),
                     chestBase3 = o.optInt("chestBase3", -1),
-                    kostuemFix = o.optInt("kostuemFix", 0),
+                    // Ohne rewardBase6 in der Datei lief das Update vom 30.12. auf diesem Tablet nie: dann gab es hier auch keinen
+                    // Sprung, und nach und nach Verdientes darf die Korrektur nicht sperren (gleich als erledigt markieren).
+                    kostuemFix = o.optInt("kostuemFix", if (o.has("rewardBase6")) 0 else 1),
                     electric = o.optBoolean("elektrisch", false),
                 )
             }
