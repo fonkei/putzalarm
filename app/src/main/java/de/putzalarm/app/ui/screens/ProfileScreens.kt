@@ -146,13 +146,13 @@ fun ProfilePickerScreen(
                         }
                     }) {
                         BasicText(c.name, style = lilita(if (editMode) 2.8 else 3.8, if (editMode) Color.White else M.Ink, TextAlign.Center), maxLines = 1)
-                        // Flamme mit Tagen in Folge, wie oben rechts auf dem Start-Bildschirm, als kleine rosa Pille
+                        // Flamme mit allen geputzten Tagen, wie oben rechts auf dem Start-Bildschirm, als kleine rosa Pille
                         Row(
                             if (editMode) Modifier else Modifier.background(Color(0xFFFFE6EF), RoundedCornerShape(2.u)).padding(horizontal = 1.2.u, vertical = 0.3.u),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.5.u),
                         ) {
                             PicArt(Pic.FLAME, Modifier.size(2.6.u))
-                            BasicText("${c.streak}", style = lilita(2.4, if (editMode) Color(0xFFFF8FB1) else M.Pink))
+                            BasicText("${c.flameDays}", style = lilita(2.4, if (editMode) Color(0xFFFF8FB1) else M.Pink))
                         }
                     }
                 }

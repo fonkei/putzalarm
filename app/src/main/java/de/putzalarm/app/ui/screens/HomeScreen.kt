@@ -133,15 +133,15 @@ fun HomeScreen(
                 }
             }
         }
-        // Oben rechts nur die Flamme: so viele Tage in Folge geputzt (Sterne stehen auf der Schrank-Kachel)
+        // Oben rechts nur die Flamme: an so vielen Tagen insgesamt geputzt (Sterne stehen auf der Schrank-Kachel)
         ComicButton(
-            { greet(if (child.streak >= 2) "Schon ${child.streak} Tage hintereinander geputzt! Weiter so!" else "Putz jeden Tag, dann wird deine Flamme immer größer!") },
+            { greet(if (child.flameDays >= 2) "Du hast schon an ${child.flameDays} Tagen geputzt! Weiter so!" else "Putz jeden Tag, dann wird deine Flamme immer größer!") },
             Modifier.align(Alignment.TopEnd).padding(top = 3.5.u, end = 4.u),
             bg = Color.White, radius = 5.u, border = 0.35.u, shadow = 0.6.u, padding = 0.u,
         ) {
             Row(Modifier.padding(start = 1.2.u, end = 2.u, top = 0.6.u, bottom = 0.6.u), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.6.u)) {
                 PicArt(Pic.FLAME, Modifier.size(4.u))
-                BasicText("${child.streak}", style = lilita(3))
+                BasicText("${child.flameDays}", style = lilita(3))
             }
         }
         Column(
@@ -268,8 +268,8 @@ private object Greetings {
                 hour < 11 -> add("Guten Morgen, $n! Nach dem Frühstück kommen die Monster. Wir sind schneller!")
                 hour >= 17 -> add("Guten Abend, $n! Vor dem Schlafen jagen wir noch schnell die Monster weg.")
             }
-            val s = c.streak
-            if (s >= 2) add("Wow, $n! Schon $s Tage hintereinander geputzt. Du bist ein echter Held!")
+            val s = c.flameDays
+            if (s >= 2) add("Wow, $n! Du hast schon an $s Tagen geputzt. Du bist ein echter Held!")
             if (c.stickers.isNotEmpty()) add("Hallo $n! Schon ${c.stickers.size} Monster im Album. Wer kommt heute dazu?")
             if (de.putzalarm.app.ui.art.isChristmasSeason()) {
                 add("Ho ho ho, $n! Der Weihnachtsmann hat mir verraten: Er liebt blitzsaubere Zähne!")
