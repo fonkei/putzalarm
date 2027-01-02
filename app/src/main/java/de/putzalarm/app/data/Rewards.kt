@@ -483,6 +483,21 @@ val Child.rewards: List<Reward>
 private val ChristmasEve: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 24)
 private fun isChristmasYet(): Boolean = !java.time.LocalDate.now().isBefore(ChristmasEve)
 
+/**
+ * Einmalige Korrektur (Konni, 1.1.2027: "Die neuen Kostüme waren jetzt auf einmal bei den Kindern da"): Lag der Stand beim
+ * Update unter dem vom anderen Tablet, kamen beim nächsten Abgleich mehrere neue Kostüme auf einmal. Sind von einer Runde
+ * (fünf eigene Figuren, sieben Winter-Kostüme) zwei oder mehr über ihrem Stand schon frei, rückt die ganze Runde wieder
+ * über die jetzigen Sterne. Einzelne, nach und nach verdiente Kostüme bleiben.
+ */
+fun Child.kostuemeKorrigiert(): Child {
+    fun frei(runde: List<Reward>, base: Int, c: Child) =
+        runde.filterIsInstance<CostumeReward>().count { r -> c.costumeStars(r.costume).let { it > base && it <= c.stars } }
+    var c = this
+    if (c.rewardBase5 >= 0 && frei(NewCostumes5, c.rewardBase5, c) >= 2) c = c.copy(rewardBase5 = c.stars)
+    if (c.rewardBase6 >= 0 && frei(NewCostumes6, c.rewardBase6, c) >= 2) c = c.copy(rewardBase6 = c.stars)
+    return c
+}
+
 /** Sterne, ab denen ein Kostüm, ein Umhang oder ein Move für dieses Kind frei ist (0 = von Anfang an). */
 fun Child.costumeStars(c: Costume) = rewards.filterIsInstance<CostumeReward>().firstOrNull { it.costume == c }?.stars ?: 0
 fun Child.capeStars(i: Int) = rewards.filterIsInstance<CapeReward>().firstOrNull { it.cape == i }?.stars ?: 0
